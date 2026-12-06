@@ -1,0 +1,75 @@
+# Decisiones
+
+Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alternativas descartadas y consecuencias. Se escribe al resolver un issue con etiqueta `decisión` o al elegir algo costoso de reconstruir. Sirve para poder explicar, más adelante, por qué el proyecto quedó como quedó.
+
+## Tomadas
+
+### Objetivo y alcance
+- **Contexto:** el proyecto fue un trabajo final de Licenciatura, ya aprobado. Un único desarrollador.
+- **Decisión:** el objetivo es mejorar calidad, mantenibilidad y capacidad de explicación. El backlog no agrega funcionalidades: los refactors conservan el comportamiento, salvo los casos marcados `Rompe` en `docs/REFACTOR.md`.
+- **Descartado:** Scrum, ceremonias, documentación corporativa, tablero de proyecto.
+- **Consecuencias:** documentación mínima; cada cambio se justifica con una entrada breve, no con un proceso.
+
+### Documentación mínima
+- **Decisión:** `README.md`, `CLAUDE.md`, `docs/ARQUITECTURA.md`, `docs/DECISIONES.md` y `docs/REFACTOR.md`. La auditoría y su validación quedan congeladas en `docs/historico/`.
+- **Descartado:** `CHANGELOG.md`, `OPERACION.md`, `MODELO-DE-DATOS.md`, ADRs numerados.
+- **Consecuencias:** donde `BACKLOG.md` o un issue dice "línea en CHANGELOG", se entiende entrada en `docs/REFACTOR.md`. El contrato de auditoría y el esquema están en `ARQUITECTURA.md`; los hechos verificados de Supabase, en la sección siguiente. La verificación manual está en `REFACTOR.md`.
+
+### Mejoras incrementales, sin cambio de tecnología
+- **Contexto:** la auditoría sugería SQLAlchemy Core con Alembic para unificar la capa de datos.
+- **Decisión:** se mantienen `sqlite3` y el cliente de Supabase. El issue #12 unifica el punto de decisión del backend dentro de lo existente.
+- **Descartado:** reescribir el proyecto, ORM, herramientas de migración.
+- **Consecuencias:** el esquema sigue definido en dos archivos y un test lo vigila.
+
+### Alcance: solo lo validado
+- **Contexto:** la auditoría tuvo 20 hallazgos. La validación contra el código corrigió 12 imprecisiones y agregó un hallazgo.
+- **Decisión:** el backlog cubre los 18 hallazgos de severidad Alta y Media validados, más las conexiones `sqlite3` directas de `evaluador.py`.
+- **Descartado:** incluir los 2 hallazgos de severidad Baja sin validarlos.
+- **Consecuencias:** nomenclatura, `sys.path` y docstrings desactualizados quedan fuera hasta validarse.
+
+### Orden de ejecución
+- **Contexto:** no hay tests y hay un defecto de auditoría que se agrava con el uso.
+- **Decisión:** #4 → #1 → #7 → #5 → #6 → #2 → #3 → #8 → #14 → #9 → #12 → #13 → #11 → #10. Tests primero; auditoría pronto; código muerto antes de mover código; lo más grande al final.
+- **Descartado:** empezar por las refactorizaciones grandes.
+- **Consecuencias:** hay puntos de corte naturales: tras #4, #1, #7 y #5 el proyecto ya es más seguro; tras #6, #2 y #3 también es más confiable. El resto se hace de a un issue.
+
+### Qué no se guarda en GitHub
+- **Contexto:** el repositorio es público y su historial queda expuesto.
+- **Decisión:** no se versionan secretos, datasets reales, modelos entrenados, `*.db`, notas personales (`docs-private/`), logs ni exportaciones de auditoría. Los tests usan datos sintéticos.
+- **Consecuencias:** #5 deja de versionar `data/`.
+
+### Secreto de sesión fuera del código
+- **Contexto:** el `cookie_key` está escrito en `pages/00_Logueo.py`.
+- **Decisión:** se lee de secrets o de la variable `AUTH_COOKIE_KEY` (#7). El valor anterior se considera comprometido.
+- **Descartado:** un valor por defecto en el código.
+- **Consecuencias:** sin la variable, la app falla con un mensaje claro.
+
+## Hechos de Supabase por verificar
+
+| Qué | Issue |
+|---|---|
+| Si la tabla `auditoria` admite `UPDATE` y `DELETE` (el repo no define triggers ni RLS) | #2 |
+| Qué clave usa realmente el despliegue (el código documenta la `service_role` key) | #13 |
+
+Al verificarlos, se anota aquí el resultado.
+
+## Abiertas
+
+Se resuelven dentro de cada issue y pasan a la sección anterior con el formato completo.
+
+| Issue | Decisión pendiente |
+|---|---|
+| #4 | Reglas de ruff elegidas |
+| #1 | Destino de los registros históricos mal formados |
+| #7 | Política de `rol`, expiración de sesión, carga de credenciales en el login |
+| #5 | Criterio para conservar dependencias; destino del parquet y del historial de Git |
+| #6 | Si `convertir_unidades` se conserva |
+| #2 | Política ante fallo de auditoría; destino de `SQLiteHandler`; inmutabilidad de `auditoria` |
+| #3 | Cuándo un `except` es deliberado |
+| #8 | Dónde vive la configuración y quién toca `st.secrets` |
+| #14 | Métrica de validación cruzada por defecto; clases con pocas muestras |
+| #9 | Nombres canónicos de claves de sesión |
+| #12 | Jerarquía entre backends; cómo se prueba Supabase |
+| #13 | Dónde viven los artefactos; política para modelos sin hash |
+| #11 | Corte entre cálculo y gráficos |
+| #10 | Cómo se evita reentrenar al redibujar y dónde viven los resultados |
