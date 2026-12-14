@@ -445,3 +445,9 @@ Thumbs.db
 __pycache__/
 *.pyc
 .env
+
+# Datasets y modelos generados por la aplicación
+data/datasets/*
+!data/datasets/.gitkeep
+data/modelos/*
+!data/modelos/.gitkeep

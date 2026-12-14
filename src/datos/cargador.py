@@ -12,28 +12,20 @@ from src.audit.logger import log_audit
 
 def _detectar_encoding(archivo) -> str:
     """
-    Auto-detecta el encoding de un archivo usando chardet.
-    Falls back to latin-1 if detection fails or confidence is low.
+    Devuelve 'utf-8' si el archivo se puede leer así y 'latin-1' si no.
+
+    Latin-1 es lo que exporta Excel en Windows en español y acepta cualquier byte,
+    así que alcanza con esta prueba sin adivinar la codificación.
     """
-    try:
-        import chardet
-        raw = archivo.read()
-        archivo.seek(0)
-        detected = chardet.detect(raw)
-        encoding = detected.get('encoding') or 'utf-8'
-        confidence = detected.get('confidence', 0)
-        if confidence < 0.7:
-            encoding = 'latin-1'
-        return encoding
-    except ImportError:
-        archivo.seek(0)
+    contenido = archivo.read()
+    archivo.seek(0)
+    if isinstance(contenido, str):  # abierto en modo texto: ya está decodificado
         return 'utf-8'
-    except Exception:
-        try:
-            archivo.seek(0)
-        except Exception:
-            pass
+    try:
+        contenido.decode('utf-8')
+    except UnicodeDecodeError:
         return 'latin-1'
+    return 'utf-8'
 
 def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
     nombre_archivo = "N/A"

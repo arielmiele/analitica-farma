@@ -388,13 +388,13 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 **Qué hace y cómo lo hace:**
 
 - Ejecuta benchmarking automático de modelos (clasificación/regresión).
-- Utiliza scikit-learn y LazyPredict para entrenamiento y comparación.
+- Utiliza scikit-learn para entrenamiento y comparación.
 - Maneja errores y persistencia de resultados en el backend activo (SQLite/Supabase).
 - Registra el proceso y resultados en el log de auditoría.
 
 **Paquetes y funciones:**
 
-- `scikit-learn`, `lazypredict`, `pandas` para ML.
+- `scikit-learn`, `pandas` para ML.
 - `src/modelos/entrenador.py` para lógica de entrenamiento.
 - `src/audit/logger.py` para auditoría.
 - `src/state/session_manager.py` para estado de modelos.
@@ -499,7 +499,7 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 
 **Paquetes y funciones:**
 
-- `reportlab`, `pandas` para generación de PDF/CSV.
+- `fpdf2`, `matplotlib` para generación del PDF.
 - `src/reportes/generador.py` para lógica de reporte.
 - `src/audit/logger.py` para auditoría.
 
