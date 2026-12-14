@@ -49,7 +49,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Terminado |
 | 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Terminado |
 | 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Terminado |
-| 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
+| 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Terminado |
 | 12 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
 | 13 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
 | 14 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
