@@ -47,7 +47,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 6 | #7 | Secretos y sesión | #4 | 0,5–1 | Terminado |
 | 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Terminado |
 | 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Terminado |
-| 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Pendiente |
+| 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Terminado |
 | 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
 | 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
 | 12 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
