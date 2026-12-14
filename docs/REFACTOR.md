@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-14 · #7 · Secretos y sesión
+- Qué cambió: el `cookie_key` y la contraseña del administrador inicial salen de secrets o de variables de entorno; sin ellos la app avisa qué configurar y se detiene. `secrets.toml.example` pasa a estar versionado.
+- Por qué: los dos estaban publicados y la clave permitía entrar sin contraseña (H8).
+- Resultado medible: credenciales literales en el código 2 → 0; tests 115 → 123.
+- Riesgo y verificación: tests de la lectura, del alta del administrador y del login con cookie válida y falsificada. Las contraseñas ya guardadas se cambian aparte.
+- Rompe: sin `AUTH_COOKIE_KEY` no se puede iniciar sesión; una base sin usuarios exige `AUTH_ADMIN_PASSWORD`; `init_db` recibe una función que entrega la contraseña.
+
 ### 2026-12-14 · #17 · Reporte PDF: interpretabilidad y datos faltantes
 - Qué cambió: las importancias SHAP se guardan como `{variable: valor}`; el reporte toma el nombre del archivo cargado y el criterio con que se recomendó el modelo. El gráfico de comparación muestra los R2 negativos y el de SHAP ya no amplía el ruido de redondeo.
 - Por qué: cada página escribía un dato con un formato o nombre que el generador no leía.
@@ -122,11 +129,12 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Una vez generado el reporte no se puede generar otro sin recargar la app (#17; por lectura) | `10_Reporte` | El PDF descargable puede quedar desactualizado |
 | El reporte anuncia las transformaciones aplicadas, pero ninguna página las guarda (#17; por lectura) | `10_Reporte` | Sección inexistente |
 | `shap_values` no es serializable a JSON; guardar el reporte en Supabase podría fallar (#17; sin verificar) | `09_Explicar_Modelo`, `reportes_db` | El reporte no quedaría registrado |
+| El login no limita los intentos fallidos (#7; por lectura) | `00_Logueo` | Se puede probar contraseñas sin freno |
+| El devcontainer arranca con CORS y protección XSRF desactivados (#7; por lectura) | `.devcontainer/devcontainer.json` | Más expuesto si se publica el puerto |
 | Las filas con clave nula desaparecen al fusionar | `limpiador.fusionar_duplicados` | Pérdida de datos sin aviso; además `grupos_fusionados` cuenta filas, no grupos |
 | Convertir a `bool` en modo automático da `True` para `"False"` y `"0"` | `transformador.corregir_tipo_datos` | Valores invertidos |
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
-| El usuario administrador inicial se crea con una contraseña literal en el código (detectado en #1; corresponde a #7) | `init_db` | Credencial pública en el repositorio |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
 | La detección de unidades solo lee letras, así que `m3` se detecta como `m` (sin test) | `transformador.convertir_unidades` | Falla la conversión; la función está sin uso (#6) |
 
