@@ -33,13 +33,6 @@ def guardar_reporte(
     return id_reporte
 
 
-def obtener_reporte_por_id(id_reporte: str) -> Optional[Dict]:
-    """Devuelve el reporte con ese ID o None si no existe."""
-    if get_backend() == "supabase":
-        return _obtener_reporte_supabase(id_reporte)
-    return _obtener_reporte_sqlite(id_reporte)
-
-
 # ── Implementación SQLite ─────────────────────────────────────────────────────
 
 def _guardar_reporte_sqlite(id_reporte, nombre_archivo, tipo, id_usuario,
@@ -63,18 +56,6 @@ def _guardar_reporte_sqlite(id_reporte, nombre_archivo, tipo, id_usuario,
         conn.close()
 
 
-def _obtener_reporte_sqlite(id_reporte: str) -> Optional[Dict]:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
-        row = conn.execute(
-            "SELECT * FROM reportes WHERE id_reporte = ?", (id_reporte,)
-        ).fetchone()
-        return dict(row) if row else None
-    finally:
-        conn.close()
-
-
 # ── Implementación Supabase ───────────────────────────────────────────────────
 
 def _guardar_reporte_supabase(id_reporte, nombre_archivo, tipo, id_usuario,
@@ -91,13 +72,3 @@ def _guardar_reporte_supabase(id_reporte, nombre_archivo, tipo, id_usuario,
         "id_dataset": id_dataset,
         "contenido": resultados,
     }).execute()
-
-
-def _obtener_reporte_supabase(id_reporte: str) -> Optional[Dict]:
-    from src.database.supabase_conn import get_client
-    client = get_client()
-    result = client.table("reportes").select("*") \
-        .eq("id_reporte", id_reporte).limit(1).execute()
-    if result.data:
-        return result.data[0]
-    return None

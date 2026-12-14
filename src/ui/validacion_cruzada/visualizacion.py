@@ -6,7 +6,6 @@ Contiene funciones para mostrar resultados, diagnósticos y visualizaciones inte
 import streamlit as st
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
 from src.audit.logger import log_audit
 
 
@@ -64,37 +63,6 @@ def mostrar_resultados_analisis(resultados_curvas, modelo, resultados_benchmarki
         usuario=usuario,
         id_sesion=id_sesion
     )
-
-
-def mostrar_metricas_validacion(metricas, cv_scores, tipo_problema):
-    """Muestra las métricas de validación y puntuaciones CV."""
-    if not metricas and not cv_scores:
-        st.info("📊 No hay métricas de validación disponibles")
-        return
-    
-    st.subheader("📈 Métricas de Validación")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.write("**Métricas principales:**")
-        for metrica, valor in metricas.items():
-            if isinstance(valor, (int, float)):
-                st.metric(metrica.replace('_', ' ').title(), f"{valor:.4f}")
-            else:
-                st.write(f"- **{metrica.replace('_', ' ').title()}:** {valor}")
-    
-    with col2:
-        if cv_scores:
-            st.write("**Validación Cruzada:**")
-            cv_mean = np.mean(cv_scores)
-            cv_std = np.std(cv_scores)
-            st.metric("Media CV", f"{cv_mean:.4f}")
-            st.metric("Desviación Estándar CV", f"{cv_std:.4f}")
-            
-            # Mostrar distribución de scores
-            with st.expander("📊 Distribución de puntuaciones CV"):
-                st.bar_chart(cv_scores)
 
 
 def mostrar_informacion_datos(datos_disponibles):
@@ -259,101 +227,6 @@ def mostrar_curvas_aprendizaje_interactivas(resultados_curvas, nombre_modelo):
     else:
         st.warning("⚠️ No hay datos de validación cruzada disponibles para mostrar curvas de aprendizaje")
         st.info("💡 Ejecute el análisis de validación cruzada para ver las curvas completas")
-
-
-def mostrar_interpretacion_detallada(interpretacion, diagnostico):
-    """Muestra interpretación detallada del análisis."""
-    if not interpretacion and not diagnostico:
-        return
-        
-    st.subheader("📋 Interpretación Detallada")
-    
-    # Mostrar resumen del análisis
-    mensaje = diagnostico.get('mensaje', 'No hay mensaje de diagnóstico disponible')
-    st.info(f"**Resumen:** {mensaje}")
-    
-    # Mostrar recomendaciones si están disponibles
-    if 'recomendaciones' in interpretacion:
-        st.write("**Recomendaciones técnicas:**")
-        for rec in interpretacion['recomendaciones']:
-            st.write(f"• {rec}")
-    
-    # Detalles técnicos en expander
-    with st.expander("🔍 Detalles técnicos avanzados", expanded=False):
-        st.write("**Información del diagnóstico:**")
-        for clave, valor in diagnostico.items():
-            if clave != 'mensaje':
-                st.write(f"- **{clave.replace('_', ' ').title()}:** {valor}")
-
-
-def crear_grafico_distribucion_cv(cv_scores, nombre_modelo):
-    """Crea un gráfico de distribución de puntuaciones CV."""
-    if not cv_scores:
-        return None
-    
-    fig = go.Figure()
-    
-    # Agregar histograma
-    fig.add_trace(go.Histogram(
-        x=cv_scores,
-        nbinsx=min(10, len(cv_scores)),
-        name='Distribución CV',
-        marker_color='lightblue',
-        opacity=0.7
-    ))
-    
-    # Línea de la media
-    media = np.mean(cv_scores)
-    fig.add_vline(
-        x=media, 
-        line_dash="dash", 
-        line_color="red",
-        annotation_text=f"Media: {media:.3f}"
-    )
-    
-    fig.update_layout(
-        title=f"Distribución de Puntuaciones CV - {nombre_modelo}",
-        xaxis_title="Puntuación",
-        yaxis_title="Frecuencia",
-        showlegend=False
-    )
-    
-    return fig
-
-
-def mostrar_comparacion_modelos(resultados_comparacion):
-    """Muestra comparación entre múltiples modelos."""
-    if not resultados_comparacion:
-        return
-        
-    st.subheader("⚖️ Comparación de Modelos")
-    
-    # Crear tabla comparativa
-    df_comparacion = pd.DataFrame(resultados_comparacion)
-    st.dataframe(df_comparacion, use_container_width=True)
-    
-    # Gráfico de comparación
-    if len(df_comparacion) > 1:
-        metric_cols = [col for col in df_comparacion.columns if col not in ['Modelo', 'Tipo']]
-        
-        for metric in metric_cols:
-            if df_comparacion[metric].dtype in ['float64', 'int64']:
-                fig = go.Figure()
-                fig.add_trace(go.Bar(
-                    x=df_comparacion['Modelo'],
-                    y=df_comparacion[metric],
-                    name=metric,
-                    marker_color='lightgreen'
-                ))
-                
-                fig.update_layout(
-                    title=f"Comparación: {metric}",
-                    xaxis_title="Modelo",
-                    yaxis_title=metric,
-                    showlegend=False
-                )
-                
-                st.plotly_chart(fig, use_container_width=True)
 
 
 def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):

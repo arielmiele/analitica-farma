@@ -9,8 +9,7 @@ from .analisis import ejecutar_analisis_completo, realizar_analisis_validacion
 from .visualizacion import (
     mostrar_resultados_analisis,
     mostrar_diagnostico_principal,
-    mostrar_curvas_aprendizaje_interactivas,
-    mostrar_interpretacion_detallada
+    mostrar_curvas_aprendizaje_interactivas
 )
 from .recomendaciones import (
     mostrar_recomendaciones_mejora,
@@ -34,7 +33,6 @@ __all__ = [
     "mostrar_resultados_analisis",
     "mostrar_diagnostico_principal",
     "mostrar_curvas_aprendizaje_interactivas",
-    "mostrar_interpretacion_detallada",
     
     # Módulo recomendaciones
     "mostrar_recomendaciones_mejora",

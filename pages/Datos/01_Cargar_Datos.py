@@ -7,7 +7,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 
 from src.audit.logger import setup_logger, log_audit
 from src.datos.cargador import cargar_datos_desde_csv, validar_dataframe_csv
-from src.database.datasets_db import guardar_dataset, listar_datasets, obtener_dataset_por_id, cargar_dataset_fisico, eliminar_dataset
+from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_dataset_fisico, eliminar_dataset
 from src.state.session_manager import SessionManager
 
 # Centralizar obtención de usuario_id e id_sesion
