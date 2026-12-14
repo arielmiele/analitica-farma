@@ -4,9 +4,7 @@ import pytest
 
 from src.datos.transformador import (
     TIPO_POR_OPCION,
-    convertir_unidades,
     corregir_tipo_datos,
-    estandarizar_fechas,
     extraer_variables_fecha,
 )
 from src.datos.validador import validar_tipos_datos
@@ -109,65 +107,12 @@ def test_corregir_tipo_no_soportado_lanza_y_audita(ids, auditoria):
     "funcion, args",
     [
         (corregir_tipo_datos, ("int",)),
-        (estandarizar_fechas, ()),
-        (convertir_unidades, ("g",)),
         (extraer_variables_fecha, ()),
     ],
 )
 def test_columna_inexistente_lanza(ids, funcion, args):
     with pytest.raises(ValueError, match="no existe"):
         funcion(pd.DataFrame({"col": [1]}), "otra", *args, **ids)
-
-
-@pytest.mark.parametrize(
-    "formato, esperado",
-    [
-        ("ISO", "2024-03-05"),
-        ("DMY", "05/03/2024"),
-        ("MDY", "03/05/2024"),
-        ("YMD", "2024/03/05"),
-        ("%Y%m%d", "20240305"),
-    ],
-)
-def test_estandarizar_fechas_formatos(ids, formato, esperado):
-    df = pd.DataFrame({"f": ["2024-03-05"]})
-
-    resultado = estandarizar_fechas(df, "f", formato_destino=formato, **ids)
-
-    assert resultado["f"].tolist() == [esperado]
-
-
-def test_estandarizar_fechas_deja_nulo_lo_invalido(ids):
-    df = pd.DataFrame({"f": ["2024-03-05", "2024-03-06", "2024-03-07", "nada"]})
-
-    resultado = estandarizar_fechas(df, "f", formato_destino="datetime", **ids)
-
-    assert resultado["f"].isna().tolist() == [False, False, False, True]
-
-
-@pytest.mark.parametrize(
-    "valores, origen, destino, esperado",
-    [
-        (["1500 mg", "250 mg"], None, "g", ["1.5 g", "0.25 g"]),
-        ([2, 3], "kg", "g", ["2000.0 g", "3000.0 g"]),
-        (["100 C"], "C", "F", ["212.0 F"]),
-    ],
-)
-def test_convertir_unidades(ids, valores, origen, destino, esperado):
-    df = pd.DataFrame({"v": valores})
-
-    resultado = convertir_unidades(df, "v", destino, unidad_origen=origen, **ids)
-
-    assert resultado["v"].tolist() == esperado
-
-
-@pytest.mark.parametrize(
-    "valores, mensaje",
-    [([1, 2], "detectar la unidad"), (["1 kg"], "No hay factor")],
-)
-def test_convertir_unidades_sin_origen_o_sin_factor_lanza(ids, valores, mensaje):
-    with pytest.raises(ValueError, match=mensaje):
-        convertir_unidades(pd.DataFrame({"v": valores}), "v", "ml", **ids)
 
 
 def test_extraer_todas_las_variables_de_fecha(ids):

@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from src.datos.analizador import analizar_duplicados
-from src.datos.limpiador import detectar_duplicados, fusionar_duplicados
+from src.datos.limpiador import detectar_duplicados
 
 pytestmark = pytest.mark.filterwarnings("error::FutureWarning")
 
@@ -36,10 +36,3 @@ def test_grupos_de_duplicados_con_categoricas(con_categorica, ids, detectar):
 
     assert "error" not in info
     assert info["grupos_duplicados"]["conteo"].tolist() == [2]
-
-
-def test_fusionar_con_categoricas_no_inventa_filas(con_categorica, ids):
-    fusionado, info = fusionar_duplicados(con_categorica, columnas=["linea", "peso"], **ids)
-
-    assert "error" not in info
-    assert len(fusionado) == 2

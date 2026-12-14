@@ -70,23 +70,6 @@ class SessionManager:
         return info
     
     @staticmethod
-    def reset_analysis() -> None:
-        """
-        Reinicia solo variables esenciales del análisis (dataset, configuración y selección de variables).
-        """
-        st.session_state.df = None
-        st.session_state.filename = None
-        st.session_state.upload_timestamp = None
-        st.session_state.paso_carga = 0
-        st.session_state.metodo_carga = None
-        if 'variable_objetivo' in st.session_state:
-            del st.session_state.variable_objetivo
-        if 'predictores' in st.session_state:
-            del st.session_state.predictores
-        if 'tipo_problema' in st.session_state:
-            del st.session_state.tipo_problema
-    
-    @staticmethod
     def is_dataset_loaded() -> bool:
         """
         Verifica si hay un dataset cargado
@@ -251,15 +234,6 @@ class SessionManager:
             "usuario_email": st.session_state.get("usuario_email", None),
         }
 
-    @staticmethod
-    def clear_user():
-        """
-        Limpia solo los datos de usuario de la sesión.
-        """
-        for key in ["usuario_id", "usuario_nombre", "usuario_rol", "usuario_email", "logged_in"]:
-            if key in st.session_state:
-                del st.session_state[key]
-    
     @staticmethod
     def crear_sesion(usuario_id: str) -> str:
         """

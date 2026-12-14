@@ -181,8 +181,8 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 │   │   └── workflow_steps.json    # Definición de pasos del workflow
 │   ├── datos/              # Carga, limpieza y transformación de datos
 │   │   ├── cargador.py     # Carga de datos desde CSV o base de datos
-│   │   ├── formateador.py  # Estandarización de formatos y unidades
-│   │   ├── limpiador.py    # Limpieza de datos
+│   │   ├── formateador.py  # Actualización del DataFrame activo
+│   │   ├── limpiador.py    # Detección de duplicados
 │   │   ├── transformador.py # Transformaciones de datos
 │   │   ├── validador.py    # Validación de datos
 │   ├── modelos/            # Entrenamiento, evaluación y recomendación de modelos ML
@@ -192,8 +192,6 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 │   │   └── recomendador.py # Recomendación del mejor modelo
 │   ├── reportes/           # Generación de reportes PDF/CSV
 │   │   └── generador.py
-│   ├── seguridad/          # Autenticación y control de acceso
-│   │   └── autenticador.py
 │   ├── state/              # Gestión centralizada del estado
 │   │   ├── __init__.py
 │   │   └── session_manager.py # Gestor de sesiones y progreso
@@ -287,7 +285,7 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 **Paquetes y funciones:**
 
 - `streamlit` para UI.
-- `src/seguridad/autenticador.py` para validación de usuario.
+- `streamlit-authenticator` y `src/database/usuarios_db.py` para validar al usuario.
 - `src/state/session_manager.py` para manejo de sesión.
 - `src/audit/logger.py` para registro de auditoría.
 

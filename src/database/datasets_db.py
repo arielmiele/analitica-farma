@@ -40,13 +40,6 @@ def listar_datasets(id_usuario: Optional[int] = None) -> List[Dict]:
     return _listar_datasets_sqlite(id_usuario)
 
 
-def obtener_dataset_por_id(id_dataset: str) -> Optional[Dict]:
-    """Devuelve los metadatos del dataset o None si no existe."""
-    if get_backend() == "supabase":
-        return _obtener_dataset_supabase(id_dataset)
-    return _obtener_dataset_sqlite(id_dataset)
-
-
 def cargar_dataset_fisico(id_dataset: str) -> Optional[pd.DataFrame]:
     """Carga el archivo Parquet asociado al dataset y devuelve el DataFrame."""
     if get_backend() == "supabase":

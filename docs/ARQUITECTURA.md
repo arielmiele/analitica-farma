@@ -8,7 +8,7 @@ Aplicación Streamlit. El usuario inicia sesión, carga un CSV, lo valida y conf
 
 ## Lo que funciona y se conserva
 
-- Carpetas por dominio: `src/datos`, `src/modelos`, `src/database`, `src/audit`, `src/ui`, `src/state`, `src/seguridad`, `src/reportes`.
+- Carpetas por dominio: `src/datos`, `src/modelos`, `src/database`, `src/audit`, `src/ui`, `src/state`, `src/reportes`.
 - Contraseñas con bcrypt y navegación centralizada con `st.navigation` desde `app.py`.
 - Esquema SQL definido para ambos backends, con las mismas 8 tablas.
 
@@ -18,7 +18,7 @@ Las dependencias solo van hacia abajo. No se renombran carpetas: cada una se asi
 
 | Capa | Contenido | Carpetas | Puede importar |
 |---|---|---|---|
-| UI | Páginas, componentes, estado de sesión, autenticación | `app.py`, `pages/`, `src/ui/`, `src/state/`, `src/seguridad/` | Servicios, dominio |
+| UI | Páginas, componentes, estado de sesión, autenticación | `app.py`, `pages/`, `src/ui/`, `src/state/` | Servicios, dominio |
 | Servicios | Casos de uso que orquestan dominio y persistencia y emiten la auditoría | `src/services/` (se crea en #10), `src/reportes/` | Dominio, persistencia |
 | Dominio | Funciones puras sobre DataFrames y modelos: validar, limpiar, transformar, métricas, entrenamiento | `src/datos/`, `src/modelos/` (cálculo) | Solo el propio dominio |
 | Persistencia | Repositorios SQLite y Supabase, auditoría, artefactos de modelo | `src/database/`, `src/audit/` | Nada de UI |
@@ -76,11 +76,10 @@ Al cerrar el issue se borra la fila.
 | `cargador.py` y `formateador.py` importan Streamlit; `st.secrets` se lee desde persistencia | #8 |
 | Estado de sesión: 38 claves, 210 accesos directos en páginas, claves duplicadas | #9 |
 | Cómputo de negocio y función cacheada con efectos secundarios en las páginas 05, 06 y 08 | #10 |
-| `evaluador.py` usa `sqlite3` y `matplotlib`; cinco módulos superan 600 líneas | #11 |
-| 22 puntos de despacho de backend en 7 módulos; 21 sitios abren conexión SQLite | #12 |
+| `evaluador.py` usa `sqlite3` y `matplotlib`; cuatro módulos superan 600 líneas | #11 |
+| 18 puntos de despacho de backend en 7 módulos; cada función de SQLite abre su conexión | #12 |
 | Modelos guardados sin hash ni versión de scikit-learn | #13 |
 | Escalado antes de la validación cruzada, partición sin estratificar, semilla repetida, estimadores globales | #14 |
-| 28 funciones sin referencias | #6 |
 
 ## Reglas para código nuevo
 

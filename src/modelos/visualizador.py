@@ -7,8 +7,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 import seaborn as sns
-import io
-import base64
 from sklearn.metrics import (
     confusion_matrix, 
     roc_curve, 
@@ -675,22 +673,6 @@ def comparar_modelos_roc(
                 ha='center', va='center', fontsize=12, color='red')
         ax.axis('off')
         return fig
-
-def figura_a_base64(fig: Figure) -> str:
-    """
-    Convierte una figura de matplotlib a una cadena base64 para mostrar en HTML.
-    
-    Args:
-        fig: Figura de matplotlib
-        
-    Returns:
-        str: Cadena base64 que representa la imagen
-    """
-    buffer = io.BytesIO()
-    fig.savefig(buffer, format='png')
-    buffer.seek(0)
-    imagen_base64 = base64.b64encode(buffer.read()).decode('utf-8')
-    return imagen_base64
 
 def generar_interpretacion_matriz_confusion(
     matriz: np.ndarray, 
