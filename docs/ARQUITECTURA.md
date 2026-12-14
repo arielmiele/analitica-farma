@@ -22,9 +22,14 @@ Las dependencias solo van hacia abajo. No se renombran carpetas: cada una se asi
 | Servicios | Casos de uso que orquestan dominio y persistencia y emiten la auditoría | `src/services/` (se crea en #10), `src/reportes/` | Dominio, persistencia |
 | Dominio | Funciones puras sobre DataFrames y modelos: validar, limpiar, transformar, métricas, entrenamiento | `src/datos/`, `src/modelos/` (cálculo) | Solo el propio dominio |
 | Persistencia | Repositorios SQLite y Supabase, auditoría, artefactos de modelo | `src/database/`, `src/audit/` | Nada de UI |
+| Base | Configuración y errores comunes | `src/config/`, `src/errores.py` | Nada del proyecto |
+
+Todas las capas pueden importar la base.
 
 Reglas:
-- `import streamlit` solo existe en la capa UI. `st.secrets` se lee en un único adaptador.
+- `import streamlit` solo existe en la capa UI. `st.secrets` se lee solo en `src/state/secretos.py`.
+- La configuración de la base de datos se carga al arrancar: `app.py` la pasa de `st.secrets` a `src/config/ajustes.py`, y lo que no esté allí sale de las variables de entorno.
+- Excepción temporal: `src/state/session_manager.py` importa `sesiones_db` (se mueve a un servicio en #10).
 - El dominio no importa persistencia ni auditoría: audita el servicio.
 - Solo `src/database/` abre conexiones `sqlite3` o decide el backend.
 
@@ -98,7 +103,6 @@ Al cerrar el issue se borra la fila.
 
 | Brecha | Issue |
 |---|---|
-| `cargador.py` y `formateador.py` importan Streamlit; `st.secrets` se lee desde persistencia | #8 |
 | Estado de sesión: 38 claves, 210 accesos directos en páginas, claves duplicadas | #9 |
 | Cómputo de negocio y función cacheada con efectos secundarios en las páginas 05, 06 y 08 | #10 |
 | `evaluador.py` consulta SQLite fuera de `src/database/` y sin mirar el backend; cuatro módulos superan 600 líneas | #11 |

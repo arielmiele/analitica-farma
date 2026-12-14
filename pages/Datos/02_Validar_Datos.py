@@ -192,7 +192,7 @@ else:
                                 )
                     if correcciones_aplicadas:
                         # Persistir y mostrar mensaje
-                        resultado_persistencia = persistir_dataframe(df_corregido, usuario=usuario, id_sesion=id_sesion)
+                        resultado_persistencia = persistir_dataframe(df_corregido, st.session_state, usuario=usuario, id_sesion=id_sesion)
                         if resultado_persistencia['success']:
                             guardar_aviso('correcciones', 'success', f"✅ Se aplicaron {len(correcciones_aplicadas)} correcciones con éxito. {resultado_persistencia['message']}")
                         else:
@@ -263,7 +263,7 @@ else:
                     df_sin_duplicados = st.session_state.df.drop_duplicates()
                     # Antes de persistir, que reemplaza st.session_state.df
                     filas_eliminadas = len(st.session_state.df) - len(df_sin_duplicados)
-                    resultado_persistencia = persistir_dataframe(df_sin_duplicados, usuario=usuario, id_sesion=id_sesion)
+                    resultado_persistencia = persistir_dataframe(df_sin_duplicados, st.session_state, usuario=usuario, id_sesion=id_sesion)
                     if resultado_persistencia['success']:
                         guardar_aviso('duplicados', 'success', f"✅ Se eliminaron {filas_eliminadas} filas duplicadas. Quedan {len(df_sin_duplicados)}.")
                         log_audit(
@@ -318,7 +318,7 @@ else:
                         st.session_state.df, columna_seleccionada,
                         id_sesion=id_sesion, usuario=usuario, variables=variables_seleccionadas
                     )
-                    resultado_persistencia = persistir_dataframe(df_nuevo, usuario=usuario, id_sesion=id_sesion)
+                    resultado_persistencia = persistir_dataframe(df_nuevo, st.session_state, usuario=usuario, id_sesion=id_sesion)
                     if resultado_persistencia['success']:
                         columnas_extraidas = [f"{columna_seleccionada}_{v}" for v in variables_seleccionadas]
                         guardar_aviso('extraccion', 'success', f"✅ Columnas extraídas: {', '.join(columnas_extraidas)}. El dataset tiene ahora {df_nuevo.shape[1]} columnas.")

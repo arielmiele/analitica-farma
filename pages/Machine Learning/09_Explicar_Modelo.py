@@ -53,9 +53,9 @@ columna_objetivo = st.session_state.get('variable_objetivo', None)
 X, y, info = None, None, None
 try:
     if columna_objetivo:
-        X, y = cargar_datos_entrada(columna_objetivo=columna_objetivo)
+        X, y = cargar_datos_entrada(st.session_state.get('df'), columna_objetivo=columna_objetivo)
     else:
-        X, y = cargar_datos_entrada()
+        X, y = cargar_datos_entrada(st.session_state.get('df'))
     if X is not None and not X.empty:
         info = {
             'Filas': X.shape[0],

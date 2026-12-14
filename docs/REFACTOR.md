@@ -49,7 +49,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Terminado |
 | 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Terminado |
 | 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Terminado |
-| 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
+| 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Terminado |
 | 12 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
 | 13 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
 | 14 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
@@ -69,6 +69,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-14 · #8 · Configuración central y negocio sin Streamlit
+- Qué cambió: `src/config/ajustes.py` entrega el backend y las credenciales; solo `secretos.py` lee `st.secrets`; `cargar_datos_entrada` recibe el DataFrame y `persistir_dataframe` el estado donde guardarlo.
+- Por qué: la base de datos y el dominio no se podían usar ni probar sin Streamlit (H6).
+- Resultado medible: módulos fuera de la interfaz que importan Streamlit 4 → 0; lectores de `st.secrets` 3 → 1; tests 138 → 143.
+- Riesgo y verificación: un test importa y ejecuta el negocio con Streamlit bloqueado; la explicación de un modelo sintético y el arranque de la app, sin errores.
+- Rompe: cambian las firmas de `cargar_datos_entrada` y `persistir_dataframe`; fuera de `app.py`, la configuración sale solo de variables de entorno.
 
 ### 2026-12-14 · #3 · Errores explícitos
 - Qué cambió: datasets, serialización, análisis de calidad, evaluación y carga de modelos lanzan `ErrorDeOperacion` y la pantalla muestra el motivo; el reporte avisa si falta un gráfico; los `except` que quedan usan tipos específicos o dejan rastro. La lista de benchmarkings anteriores de Evaluar ahora consulta la base de la aplicación con las columnas correctas.

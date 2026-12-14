@@ -116,6 +116,18 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 - **Descartado:** devolver `{success, error}`.
 - **Consecuencias:** se incluyeron funciones que el issue no nombraba (analizador, evaluador, carga de datos y de modelos).
 
+### Configuración inyectada al arrancar (#8)
+- **Contexto:** la capa de datos importaba Streamlit para leer `st.secrets`.
+- **Decisión:** `src/state/secretos.py` es el único que lee `st.secrets`; `app.py` pasa los valores a `src/config/ajustes.py`, que no depende de Streamlit y usa las variables de entorno para lo que no reciba.
+- **Descartado:** leer `secrets.toml` directamente: duplica la búsqueda de Streamlit y en la nube los secretos pueden no estar en ese archivo.
+- **Consecuencias:** un script que no pase por `app.py` solo ve las variables de entorno.
+
+### El gestor de sesión sigue usando la base de datos (#8)
+- **Contexto:** `session_manager.py`, de la capa de interfaz, registra inicio y fin de sesión con `sesiones_db`.
+- **Decisión:** se mantiene como excepción anotada hasta que #10 cree `src/services/`.
+- **Descartado:** adelantar ese servicio ahora.
+- **Consecuencias:** hay un import que no respeta las capas.
+
 ## Hechos de Supabase por verificar
 
 | Qué | Issue |
@@ -132,7 +144,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #8 | Dónde vive la configuración y quién toca `st.secrets` |
 | #14 | Métrica de validación cruzada por defecto; clases con pocas muestras |
 | #9 | Nombres canónicos de claves de sesión |
 | #12 | Jerarquía entre backends; cómo se prueba Supabase |

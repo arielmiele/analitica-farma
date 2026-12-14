@@ -5,7 +5,6 @@ Proporciona funciones para cargar datos desde archivos CSV y almacenarlos en SQL
 import io
 import os
 import pandas as pd
-import streamlit as st
 from datetime import datetime
 from typing import Optional
 from src.audit.logger import log_audit
@@ -170,19 +169,21 @@ def validar_dataframe_csv(df, id_sesion: str):
     return warnings, metadatos_validacion
 
 
-def cargar_datos_entrada(columna_objetivo: Optional[str] = None, id_sesion: str = "sin_sesion"):
+def cargar_datos_entrada(
+    df: Optional[pd.DataFrame], columna_objetivo: Optional[str] = None, id_sesion: str = "sin_sesion"
+):
     """
-    Carga los datos de entrada (X, y) para explicación de modelos desde la sesión de Streamlit.
+    Separa el dataset activo en (X, y) para la explicación de modelos.
     Args:
+        df (pd.DataFrame): Dataset activo; None si no hay ninguno cargado
         columna_objetivo (str): Nombre de la variable objetivo (si no se especifica, se intenta inferir)
     Returns:
         X (pd.DataFrame): Variables predictoras
         y (pd.Series): Variable objetivo
     """
     try:
-        df = st.session_state.get('df', None)
         if df is None or df.empty:
-            raise ValueError("No hay dataset cargado en la sesión o está vacío.")
+            raise ValueError("No hay dataset cargado o está vacío.")
         # Inferir columna objetivo si no se especifica
         if not columna_objetivo:
             posibles_objetivo = [col for col in df.columns if col.lower() in ['target', 'objetivo', 'y', 'clase']]
@@ -201,7 +202,7 @@ def cargar_datos_entrada(columna_objetivo: Optional[str] = None, id_sesion: str 
             accion="ERROR_CARGA_DATOS_ENTRADA",
             entidad="cargador",
             id_entidad=columna_objetivo if columna_objetivo else 'N/A',
-            detalles=f"Error en cargar_datos_entrada (sesión): {str(e)}",
+            detalles=f"Error en cargar_datos_entrada: {str(e)}",
             id_sesion=id_sesion
         )
         raise ErrorDeOperacion(f"No se pudieron cargar los datos de entrada: {e}") from e
