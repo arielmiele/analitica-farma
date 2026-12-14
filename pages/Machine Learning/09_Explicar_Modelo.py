@@ -1,5 +1,5 @@
 import streamlit as st
-from src.modelos.explicador import obtener_importancias_shap
+from src.modelos.explicador import importancias_por_variable, obtener_importancias_shap
 from src.modelos.entrenador import cargar_modelo_entrenado, preparar_datos_para_ml
 from src.datos.cargador import cargar_datos_entrada
 from src.ui.explicacion import mostrar_grafico_importancias
@@ -222,7 +222,7 @@ if st.button("Explicar modelo"):
                 )
                 # Guardar interpretabilidad en la sesión
                 interpretabilidad_data = {
-                    'importancias': importancias.to_dict() if hasattr(importancias, 'to_dict') else importancias,
+                    'importancias': importancias_por_variable(importancias),
                     'shap_values': shap_values.tolist() if hasattr(shap_values, 'tolist') else shap_values,
                     'columnas': list(X_pre.columns),
                     'modelo_id': modelo_id,

@@ -7,6 +7,13 @@ import numpy as np
 import pandas as pd
 from src.audit.logger import log_audit
 
+def importancias_por_variable(importancias):
+    """
+    Convierte la tabla de importancias en {variable: valor}, el formato que lee el reporte.
+    """
+    return {str(fila.feature): float(fila.importance) for fila in importancias.itertuples()}
+
+
 def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
     """
     Calcula los valores SHAP y la importancia de cada feature para el modelo dado.
