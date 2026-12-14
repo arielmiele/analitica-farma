@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-14 · #6 · Código muerto y funciones paralelas
+- Qué cambió: se borraron las funciones que nada llamaba, incluidas las dos `convertir_unidades` y las dos `estandarizar_fechas`, y el paquete `src/seguridad/`, que quedó vacío. `footer` y `emit` se conservan: los llaman fpdf y logging.
+- Por qué: había que leer y mantener código que no se ejecutaba; en #16 se corrigió una función sin uso.
+- Resultado medible: funciones sin referencias 40 → 0 (salvo las 2 excepciones); líneas de `app.py`, `src/` y `pages/` 13.986 → 11.938; módulos de más de 600 líneas 6 → 4; tests 127 → 108, porque se fueron los de funciones borradas.
+- Riesgo y verificación: un test falla si vuelve a haber una función sin llamar y otro si se importa algo que no existe; `vulture` al 60% solo marca `footer`; todas las pantallas cargan.
+- Rompe: ya no hay funciones para crear usuarios ni para consultar un reporte o una sesión por su identificador. El administrador inicial lo sigue creando `init_db`.
+
 ### 2026-12-14 · #5 · Dependencias y datos fuera del repo
 - Qué cambió: `requirements.txt` declara solo lo que el código usa; el dataset versionado sale del repositorio y `data/` queda ignorado; los CSV en Latin-1 se cargan.
 - Por qué: instalar traía paquetes sin uso y había datos en el repositorio (H16, H18). Sin `chardet`, un CSV de Excel con tildes fallaba.
@@ -138,12 +145,10 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | `shap_values` no es serializable a JSON; guardar el reporte en Supabase podría fallar (#17; sin verificar) | `09_Explicar_Modelo`, `reportes_db` | El reporte no quedaría registrado |
 | El login no limita los intentos fallidos (#7; por lectura) | `00_Logueo` | Se puede probar contraseñas sin freno |
 | El devcontainer arranca con CORS y protección XSRF desactivados (#7; por lectura) | `.devcontainer/devcontainer.json` | Más expuesto si se publica el puerto |
-| Las filas con clave nula desaparecen al fusionar | `limpiador.fusionar_duplicados` | Pérdida de datos sin aviso; además `grupos_fusionados` cuenta filas, no grupos |
 | Convertir a `bool` en modo automático da `True` para `"False"` y `"0"` | `transformador.corregir_tipo_datos` | Valores invertidos |
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
-| La detección de unidades solo lee letras, así que `m3` se detecta como `m` (sin test) | `transformador.convertir_unidades` | Falla la conversión; la función está sin uso (#6) |
 
 ## Verificación manual después de cada refactor
 

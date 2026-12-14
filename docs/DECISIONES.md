@@ -80,6 +80,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 - **Descartado:** un valor por defecto en el código.
 - **Consecuencias:** sin la variable, la app falla con un mensaje claro.
 
+### La conversión de unidades no se conserva
+- **Contexto:** había dos `convertir_unidades` distintas, en `formateador.py` y `transformador.py`, y ninguna pantalla las usaba (#6).
+- **Decisión:** se borran las dos.
+- **Descartado:** conservar una sin uso, o conectarla a una pantalla (sería una funcionalidad nueva).
+- **Consecuencias:** si hace falta, se recupera del historial de Git; `tests/test_codigo_muerto.py` impide dejar funciones sin llamar.
+
 ## Hechos de Supabase por verificar
 
 | Qué | Issue |
@@ -95,7 +101,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #6 | Si `convertir_unidades` se conserva |
 | #2 | Política ante fallo de auditoría; destino de `SQLiteHandler`; inmutabilidad de `auditoria` |
 | #3 | Cuándo un `except` es deliberado |
 | #8 | Dónde vive la configuración y quién toca `st.secrets` |
