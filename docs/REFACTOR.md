@@ -43,7 +43,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 2 | #1 | Orden de argumentos de `log_audit` | #4 | 0,5–1 | Terminado |
 | 3 | #15 | Variables categóricas llegan al modelo | #4 (tras #1) | 0,5–1 | Terminado |
 | 4 | #16 | Correcciones de la página Validar Datos | #4 (tras #15) | 0,5–1 | Terminado |
-| 5 | #17 | Reporte PDF: interpretabilidad y datos faltantes | #4 (tras #16) | 0,5–1 | Pendiente |
+| 5 | #17 | Reporte PDF: interpretabilidad y datos faltantes | #4 (tras #16) | 0,5–1 | Terminado |
 | 6 | #7 | Secretos y sesión | #4 | 0,5–1 | Pendiente |
 | 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Pendiente |
 | 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Pendiente |
