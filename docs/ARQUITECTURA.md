@@ -101,14 +101,15 @@ Al cerrar el issue se borra la fila.
 | `cargador.py` y `formateador.py` importan Streamlit; `st.secrets` se lee desde persistencia | #8 |
 | Estado de sesión: 38 claves, 210 accesos directos en páginas, claves duplicadas | #9 |
 | Cómputo de negocio y función cacheada con efectos secundarios en las páginas 05, 06 y 08 | #10 |
-| `evaluador.py` usa `sqlite3` y `matplotlib`; cuatro módulos superan 600 líneas | #11 |
+| `evaluador.py` consulta SQLite fuera de `src/database/` y sin mirar el backend; cuatro módulos superan 600 líneas | #11 |
 | 18 puntos de despacho de backend en 7 módulos; cada función de SQLite abre su conexión | #12 |
 | Modelos guardados sin hash ni versión de scikit-learn | #13 |
 | Escalado antes de la validación cruzada, partición sin estratificar, semilla repetida, estimadores globales | #14 |
 
 ## Reglas para código nuevo
 
-- Sin `except` que trague la excepción; si es deliberado, un comentario lo justifica. No devolver `None` para indicar un error.
+- No devolver `None` ni datos vacíos para indicar un error: lanzar `ErrorDeOperacion` (`src/errores.py`) con un mensaje que la página pueda mostrar. Vacío significa «no hay datos».
+- Un `except` que no relanza ni informa solo vale en dos casos, con comentario: fallo esperado, con tipo específico y una alternativa válida; o tarea secundaria que no debe cortar el trabajo, y entonces deja rastro.
 - Sin `st.cache_data` en funciones que auditan o leen la sesión.
 - Estimadores de scikit-learn: copias nuevas en cada entrenamiento. Fechas en UTC.
 - Ninguna función de `pages/` con complejidad mayor que 15; ningún módulo con más de 600 líneas.
