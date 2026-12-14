@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-14 · #17 · Reporte PDF: interpretabilidad y datos faltantes
+- Qué cambió: las importancias SHAP se guardan como `{variable: valor}`; el reporte toma el nombre del archivo cargado y el criterio con que se recomendó el modelo. El gráfico de comparación muestra los R2 negativos y el de SHAP ya no amplía el ruido de redondeo.
+- Por qué: cada página escribía un dato con un formato o nombre que el generador no leía.
+- Resultado medible: datos vacíos en el PDF 3 → 0; tests 110 → 115.
+- Riesgo y verificación: un test recorre SHAP sobre un modelo sintético hasta el texto del PDF y otro ejecuta la página de reporte. Los valores SHAP siguen calculándose sobre datos sin escalar (ver hallazgos).
+- Rompe: la tabla `reportes` y la auditoría guardan ahora el nombre del archivo donde antes decía `dataset`.
+
 ### 2026-12-14 · #16 · Correcciones de la página Validar Datos
 - Qué cambió: las opciones de corrección se traducen a tipos; "categórica" convierte a `category` y "fecha" devuelve fechas reales, leídas con un único formato (ISO, luego día/mes/año). La extracción respeta las variables elegidas y los duplicados auditan la sesión correcta. Los mensajes de corrección, duplicados y extracción sobreviven al redibujado e indican cuántas filas se borraron o qué columnas se crearon. Los agrupamientos usan `observed=True`.
 - Por qué: todas las opciones daban error, la selección de variables entraba como `id_sesion` y los mensajes se borraban antes de verse.
@@ -112,8 +119,9 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | El resumen de duplicados no se recalcula después de corregir tipos o extraer variables (#16; por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Puede mostrar datos desactualizados |
 | Algunas filas quedan con `usuario` `sistema` e `id_sesion` `sin_sesion` aunque hay sesión iniciada (verificación de #15) | `visualizacion`, `recomendador` | Trazabilidad incompleta |
 | Cada redibujado vuelve a deserializar los modelos: 54 filas en una sola pasada (verificación de #15; encaja en #10) | páginas 06 a 09 | Ruido en la auditoría |
-| La sección SHAP del PDF sale vacía: recibe la tabla de importancias como `{'feature': …, 'importance': …}` y espera `{variable: valor}` (#17) | `09_Explicar_Modelo` y `reportes/generador` | El reporte no muestra la interpretabilidad |
-| El PDF dice `Dataset: dataset` y `Criterio de seleccion N/D` aunque se cargó un archivo y se eligió un criterio (#17) | `reportes/generador` | Reporte incompleto |
+| Una vez generado el reporte no se puede generar otro sin recargar la app (#17; por lectura) | `10_Reporte` | El PDF descargable puede quedar desactualizado |
+| El reporte anuncia las transformaciones aplicadas, pero ninguna página las guarda (#17; por lectura) | `10_Reporte` | Sección inexistente |
+| `shap_values` no es serializable a JSON; guardar el reporte en Supabase podría fallar (#17; sin verificar) | `09_Explicar_Modelo`, `reportes_db` | El reporte no quedaría registrado |
 | Las filas con clave nula desaparecen al fusionar | `limpiador.fusionar_duplicados` | Pérdida de datos sin aviso; además `grupos_fusionados` cuenta filas, no grupos |
 | Convertir a `bool` en modo automático da `True` para `"False"` y `"0"` | `transformador.corregir_tipo_datos` | Valores invertidos |
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
