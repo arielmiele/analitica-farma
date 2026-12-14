@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-14 · #5 · Dependencias y datos fuera del repo
+- Qué cambió: `requirements.txt` declara solo lo que el código usa; el dataset versionado sale del repositorio y `data/` queda ignorado; los CSV en Latin-1 se cargan.
+- Por qué: instalar traía paquetes sin uso y había datos en el repositorio (H16, H18). Sin `chardet`, un CSV de Excel con tildes fallaba.
+- Resultado medible: paquetes declarados 155 → 15; un entorno nuevo instala 95, contando los de desarrollo; tests 123 → 127.
+- Riesgo y verificación: instalación desde cero en un entorno nuevo con tests y arranque de la app; CI en 3.11 y 3.13. Un test exige declarar todo paquete importado.
+- Rompe: al actualizar una copia del repositorio, Git borra el Parquet que estaba versionado.
+
 ### 2026-12-14 · #7 · Secretos y sesión
 - Qué cambió: el `cookie_key` y la contraseña del administrador inicial salen de secrets o de variables de entorno; sin ellos la app avisa qué configurar y se detiene. `secrets.toml.example` pasa a estar versionado.
 - Por qué: los dos estaban publicados y la clave permitía entrar sin contraseña (H8).
