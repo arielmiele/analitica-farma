@@ -45,7 +45,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 4 | #16 | Correcciones de la página Validar Datos | #4 (tras #15) | 0,5–1 | Terminado |
 | 5 | #17 | Reporte PDF: interpretabilidad y datos faltantes | #4 (tras #16) | 0,5–1 | Terminado |
 | 6 | #7 | Secretos y sesión | #4 | 0,5–1 | Terminado |
-| 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Pendiente |
+| 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Terminado |
 | 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Pendiente |
 | 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Pendiente |
 | 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
@@ -69,6 +69,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-14 · #5 · Dependencias y datos fuera del repo
+- Qué cambió: `requirements.txt` declara solo lo que el código usa; el dataset versionado sale del repositorio y `data/` queda ignorado; los CSV en Latin-1 se cargan.
+- Por qué: instalar traía paquetes sin uso y había datos en el repositorio (H16, H18). Sin `chardet`, un CSV de Excel con tildes fallaba.
+- Resultado medible: paquetes declarados 155 → 15; un entorno nuevo instala 95, contando los de desarrollo; tests 123 → 127.
+- Riesgo y verificación: instalación desde cero en un entorno nuevo con tests y arranque de la app; CI en 3.11 y 3.13. Un test exige declarar todo paquete importado.
+- Rompe: al actualizar una copia del repositorio, Git borra el Parquet que estaba versionado.
 
 ### 2026-12-14 · #7 · Secretos y sesión
 - Qué cambió: el `cookie_key` y la contraseña del administrador inicial salen de secrets o de variables de entorno; sin ellos la app avisa qué configurar y se detiene. `secrets.toml.example` pasa a estar versionado.

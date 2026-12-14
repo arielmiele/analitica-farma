@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Dependencias, datos versionados y codificación de CSV (#5)
+- **Contexto:** `requirements.txt` fijaba 155 paquetes, casi todos transitivos o sobrantes. Había un dataset en Parquet versionado, y bases SQLite antiguas en el historial. `chardet` no estaba declarado, así que todo CSV se leía como UTF-8.
+- **Decisión:** se declaran solo las dependencias directas, con versión fija. El Parquet (datos sintéticos) sale del repositorio y el historial no se purga: no hay datos reales ni credenciales vigentes (la cuenta de Snowflake de un ejemplo antiguo ya no existe). Los CSV se leen como UTF-8 y, si falla, como Latin-1.
+- **Descartado:** congelar todos los transitivos; purgar el historial; declarar `chardet`.
+- **Consecuencias:** las versiones transitivas pueden variar entre instalaciones. El historial conserva el Parquet y las bases antiguas.
+
 ### Sesión, rol y credenciales (#7)
 - **Contexto:** el `cookie_key` y la contraseña del administrador inicial estaban en el código. `streamlit-authenticator` 0.3.3 acepta una cookie firmada con esa clave aunque `cookie_expiry_days` sea 0, así que con el valor publicado se podía entrar sin contraseña.
 - **Decisión:** ambos secretos se leen de `[auth]` en secrets o de `AUTH_COOKIE_KEY` y `AUTH_ADMIN_PASSWORD`, por `src/state/secretos.py`. `cookie_expiry_days` se mantiene en 0. `rol` es un dato informativo. El login sigue cargando las credenciales de todos los usuarios activos.
@@ -89,7 +95,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #5 | Criterio para conservar dependencias; destino del parquet y del historial de Git |
 | #6 | Si `convertir_unidades` se conserva |
 | #2 | Política ante fallo de auditoría; destino de `SQLiteHandler`; inmutabilidad de `auditoria` |
 | #3 | Cuándo un `except` es deliberado |
