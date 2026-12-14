@@ -86,14 +86,33 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 - **Descartado:** conservar una sin uso, o conectarla a una pantalla (sería una funcionalidad nueva).
 - **Consecuencias:** si hace falta, se recupera del historial de Git; `tests/test_codigo_muerto.py` impide dejar funciones sin llamar.
 
+### Fallo de auditoría visible en consola (#2)
+- **Contexto:** dos `except: pass` perdían el evento sin rastro.
+- **Decisión:** `log_audit` es el único que captura; escribe en stderr el evento perdido y el error, y la aplicación sigue.
+- **Descartado:** guardar además un archivo local (en la nube el disco suele borrarse) o cortar la operación.
+- **Consecuencias:** el rastro se pierde al cerrar la consola.
+
+### `SQLiteHandler` eliminado (#2)
+- **Contexto:** cinco páginas lo creaban y ninguna escribía mensajes, así que nunca se ejecutaba.
+- **Decisión:** se borran el handler, `setup_logger` y sus llamadas.
+- **Descartado:** conservarlo y usarlo: dos caminos para escribir la misma tabla.
+- **Consecuencias:** todo registro pasa por `log_audit`.
+
+### La tabla `auditoria` solo admite altas (#2)
+- **Contexto:** con la clave que puede escribir también se podía modificar y borrar.
+- **Decisión:** triggers que impiden `UPDATE` y `DELETE` en SQLite y Supabase, y `TRUNCATE` en Supabase.
+- **Descartado:** solo documentarlo.
+- **Consecuencias:** corregir o depurar filas exige quitar el trigger a propósito. No protege de quien administra la base.
+
 ## Hechos de Supabase por verificar
 
 | Qué | Issue |
 |---|---|
-| Si la tabla `auditoria` admite `UPDATE` y `DELETE` (el repo no define triggers ni RLS) | #2 |
 | Qué clave usa realmente el despliegue (el código documenta la `service_role` key) | #13 |
 
 Al verificarlos, se anota aquí el resultado.
+
+Verificado el 14/12/2026 (#2): `auditoria` tenía RLS sin políticas ni triggers; `anon` y `authenticated` no acceden, pero `service_role` y `postgres` se saltan RLS y podían modificar y borrar. Ese día se aplicaron los triggers de `schema_supabase.sql` (migración `auditoria_solo_altas`) y se comprobó que un `UPDATE` falla.
 
 ## Abiertas
 
@@ -101,7 +120,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #2 | Política ante fallo de auditoría; destino de `SQLiteHandler`; inmutabilidad de `auditoria` |
 | #3 | Cuándo un `except` es deliberado |
 | #8 | Dónde vive la configuración y quién toca `st.secrets` |
 | #14 | Métrica de validación cruzada por defecto; clases con pocas muestras |
