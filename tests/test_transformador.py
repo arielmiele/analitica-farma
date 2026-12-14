@@ -3,11 +3,62 @@ import pandas as pd
 import pytest
 
 from src.datos.transformador import (
+    TIPO_POR_OPCION,
     convertir_unidades,
     corregir_tipo_datos,
     estandarizar_fechas,
     extraer_variables_fecha,
 )
+from src.datos.validador import validar_tipos_datos
+
+
+def test_toda_opcion_del_validador_tiene_traduccion(ids):
+    """Si cambia el texto de una opción en el validador, la pantalla dejaría de aplicarla."""
+    df = pd.DataFrame(
+        {
+            "codigo": [1, 2, 3] * 40,
+            "peso": ["1.5", "2.5", "3.5"] * 40,
+            "alta": ["2024-01-05", "2024-02-06", "2024-03-07"] * 40,
+        }
+    )
+
+    opciones = {o for error in validar_tipos_datos(df, **ids) for o in error["opciones"]}
+    conversiones = {o for o in opciones if not o.startswith("Mantener")}
+
+    assert conversiones == set(TIPO_POR_OPCION)
+
+
+@pytest.mark.parametrize(
+    "valores, esperado",
+    [
+        (["2024-03-05"], ["2024-03-05"]),
+        (["05/03/2024", "25/03/2024"], ["2024-03-05", "2024-03-25"]),  # día/mes
+        (["03/25/2024", "03/05/2024"], ["2024-03-25", "2024-03-05"]),  # solo sirve mes/día
+        (["5 March 2024"], ["2024-03-05"]),
+        (["05-03-2024", None], ["2024-03-05", None]),
+    ],
+)
+def test_convertir_a_fecha_devuelve_fechas_reales(ids, valores, esperado):
+    resultado = corregir_tipo_datos(pd.DataFrame({"col": valores}), "col", "datetime", **ids)
+
+    assert pd.api.types.is_datetime64_any_dtype(resultado["col"])
+    assert [None if pd.isna(v) else v.strftime("%Y-%m-%d") for v in resultado["col"]] == esperado
+
+
+@pytest.mark.parametrize("valores", [["05/03/2024", "lote-7"], ["25/03/2024", "03/25/2024"]])
+def test_convertir_a_fecha_no_vacia_valores_en_silencio(ids, auditoria, valores):
+    df = pd.DataFrame({"col": valores})
+
+    with pytest.raises(ValueError, match="formato"):
+        corregir_tipo_datos(df, "col", "datetime", **ids)
+
+    assert "ERROR_TRANSFORMACION" in [r["accion"] for r in auditoria]
+
+
+def test_convertir_a_categoria(ids):
+    resultado = corregir_tipo_datos(pd.DataFrame({"col": [1, 2, 1]}), "col", "category", **ids)
+
+    assert resultado["col"].cat.categories.tolist() == [1, 2]
 
 
 @pytest.mark.parametrize(

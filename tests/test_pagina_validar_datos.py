@@ -1,0 +1,148 @@
+"""
+Pruebas de la página 02 ejecutándola con AppTest de Streamlit.
+
+La auditoría sigue reemplazada por la fixture de conftest porque la página corre en el mismo proceso.
+"""
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+PAGINA = str(Path(__file__).parent.parent / "pages" / "Datos" / "02_Validar_Datos.py")
+
+
+def _abrir(df):
+    pagina = AppTest.from_file(PAGINA, default_timeout=60)
+    pagina.session_state["df"] = df
+    pagina.session_state["filename"] = "sintetico.csv"
+    pagina.session_state["usuario_id"] = 7
+    pagina.session_state["id_sesion"] = "sesion-123"
+    pagina.run()
+    assert not pagina.exception
+    return pagina
+
+
+def _aplicar(pagina, opcion):
+    pagina.selectbox(key="tipo_0_opcion").select(opcion)
+    next(b for b in pagina.button if "Aplicar correcciones" in b.label).click()
+    pagina.run()
+    assert not pagina.exception
+    return pagina.session_state["df"]
+
+
+def _acciones(auditoria):
+    return [r["accion"] for r in auditoria]
+
+
+CASOS = {
+    "codigo": pd.DataFrame({"codigo": [1, 2, 3] * 40}),
+    "texto_numerico": pd.DataFrame({"peso": ["1.5", "2.5", "3.5"]}),
+    "texto_fecha": pd.DataFrame({"alta": ["05/03/2024", "25/03/2024", "07/04/2024"]}),
+}
+
+
+@pytest.mark.parametrize(
+    "caso, opcion, es_del_tipo",
+    [
+        ("codigo", "Convertir a categórica", lambda s: isinstance(s.dtype, pd.CategoricalDtype)),
+        ("texto_numerico", "Convertir a numérico", pd.api.types.is_float_dtype),
+        ("texto_fecha", "Convertir a fecha", pd.api.types.is_datetime64_any_dtype),
+    ],
+)
+def test_cada_conversion_de_la_pantalla_se_aplica(auditoria, caso, opcion, es_del_tipo):
+    df = CASOS[caso]
+
+    resultado = _aplicar(_abrir(df.copy()), opcion)
+
+    assert es_del_tipo(resultado.iloc[:, 0])
+    assert "CORRECCION_TIPO" in _acciones(auditoria)
+    assert "ERROR_CORRECCION" not in _acciones(auditoria)
+
+
+@pytest.mark.parametrize(
+    "caso, opcion",
+    [
+        ("codigo", "Mantener como numérica"),
+        ("texto_numerico", "Mantener como texto"),
+        ("texto_fecha", "Mantener como texto"),
+    ],
+)
+def test_mantener_no_modifica_ni_audita_una_correccion(auditoria, caso, opcion):
+    df = CASOS[caso]
+
+    resultado = _aplicar(_abrir(df.copy()), opcion)
+
+    pd.testing.assert_frame_equal(resultado, df)
+    assert not {"CORRECCION_TIPO", "ERROR_CORRECCION", "persistir_dataframe"} & set(_acciones(auditoria))
+
+
+def test_la_deteccion_de_duplicados_audita_la_sesion_correcta(auditoria):
+    _abrir(pd.DataFrame({"lote": ["a", "a", "b"]}))
+
+    registro = next(r for r in auditoria if r["accion"] == "duplicados_detectados")
+
+    assert registro["id_sesion"] == "sesion-123"
+
+
+def test_se_extraen_solo_las_variables_de_fecha_elegidas(auditoria):
+    fechas = ["2024-01-01", "2024-01-01", "2024-02-01", "2024-02-01", "2024-03-01"] * 2
+    pagina = _abrir(pd.DataFrame({"fecha": fechas}))
+
+    pagina.multiselect[0].set_value(["anio", "mes"])
+    next(b for b in pagina.button if "Extraer" in b.label).click()
+    pagina.run()
+
+    assert pagina.session_state["df"].columns.tolist() == ["fecha", "fecha_anio", "fecha_mes"]
+    registro = next(r for r in auditoria if r["accion"] == "EXTRACCION_FECHA")
+    assert registro["id_sesion"] == "sesion-123"
+
+
+def _mensajes(elementos):
+    return " | ".join(e.value for e in elementos)
+
+
+def test_el_aviso_de_correccion_sigue_visible_tras_redibujar(auditoria):
+    pagina = _abrir(CASOS["codigo"].copy())
+
+    _aplicar(pagina, "Convertir a categórica")
+
+    assert "Se aplicaron 1 correcciones" in _mensajes(pagina.success)
+
+
+def test_un_error_de_correccion_no_se_pierde_si_otra_columna_se_corrige(auditoria):
+    # Todos parecen fechas (el validador mira 5 al azar), pero ningún formato único los lee
+    df = pd.DataFrame({"codigo": [1, 2, 3] * 40, "alta": ["25/03/2024", "2024-04-07", "07/04/2024"] * 40})
+    pagina = _abrir(df)
+    for selector in pagina.selectbox:
+        for opcion in ("Convertir a categórica", "Convertir a fecha"):
+            if opcion in selector.options:
+                selector.select(opcion)
+
+    next(b for b in pagina.button if "Aplicar correcciones" in b.label).click()
+    pagina.run()
+
+    assert "Se aplicaron 1 correcciones" in _mensajes(pagina.success)
+    assert "columna alta" in _mensajes(pagina.error)
+
+
+def test_al_gestionar_duplicados_se_informa_cuantas_filas_se_borraron(auditoria):
+    pagina = _abrir(pd.DataFrame({"lote": ["a", "a", "a", "b"]}))
+
+    next(b for b in pagina.button if b.label == "Gestionar duplicados").click()
+    pagina.run()
+
+    assert "Se eliminaron 2 filas duplicadas. Quedan 2." in _mensajes(pagina.success)
+
+
+def test_al_extraer_variables_se_informan_las_columnas_creadas(auditoria):
+    fechas = ["2024-01-01", "2024-01-01", "2024-02-01", "2024-02-01", "2024-03-01"] * 2
+    pagina = _abrir(pd.DataFrame({"fecha": fechas}))
+    pagina.multiselect[0].set_value(["anio", "mes"])
+
+    next(b for b in pagina.button if "Extraer" in b.label).click()
+    pagina.run()
+
+    assert "Columnas extraídas: fecha_anio, fecha_mes" in _mensajes(pagina.success)
+    pagina.run()
+    assert "Columnas extraídas" not in _mensajes(pagina.success)

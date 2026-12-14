@@ -215,7 +215,7 @@ def analizar_duplicados(df: pd.DataFrame, columnas: Optional[List[str]] = None, 
         # Contar duplicados por grupo
         if indices_duplicados:
             # Obtener grupos de duplicados
-            grupos = df.groupby(columnas_validas).size().reset_index(name='conteo')
+            grupos = df.groupby(columnas_validas, observed=True).size().reset_index(name='conteo')
             grupos_duplicados = grupos[grupos['conteo'] > 1]
             
             # Ordenar por conteo descendente
