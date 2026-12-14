@@ -408,7 +408,9 @@ FodyWeavers.xsd
 
 # Private Stuff
 docs-private/
-.github/
+# De .github solo se versionan los flujos de CI
+.github/*
+!.github/workflows/
 
 # Virtual Environments - venv
 .venv/

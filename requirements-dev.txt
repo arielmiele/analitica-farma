@@ -1,0 +1,4 @@
+# Herramientas de desarrollo. Van aparte para que el despliegue no las instale.
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.7

@@ -130,6 +130,18 @@ Seguimiento de experimentos, versionado de modelos y auditoría avanzada. Planif
 
 ---
 
+## Tests y lint
+
+```bash
+pip install -r requirements-dev.txt
+pytest          # tests, con datos sintéticos
+ruff check .    # lint
+```
+
+La CI corre ambos en cada push con Python 3.11 y 3.13.
+
+---
+
 ## Notas de Arquitectura y Estructura
 
 - Arquitectura modular, separación estricta Model-View: lógica de negocio en `src/modelos/`, UI en `src/ui/` y `pages/`.
