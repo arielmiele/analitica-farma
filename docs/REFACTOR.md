@@ -39,7 +39,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 
 | Orden | Issue | Refactor | Depende de | Días | Estado |
 |---|---|---|---|---|---|
-| 1 | #4 | pytest, ruff y CI | — | 1,5–2 | En curso |
+| 1 | #4 | pytest, ruff y CI | — | 1,5–2 | Terminado |
 | 2 | #1 | Orden de argumentos de `log_audit` | #4 | 0,5–1 | Pendiente |
 | 3 | #15 | Variables categóricas llegan al modelo | #4 (tras #1) | 0,5–1 | Pendiente |
 | 4 | #16 | Correcciones de la página Validar Datos | #4 (tras #15) | 0,5–1 | Pendiente |
@@ -69,7 +69,11 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
-Aún no hay refactores terminados.
+### 2026-12-14 · #4 · pytest, ruff y CI
+- Qué cambió: `pyproject.toml`, `tests/`, `requirements-dev.txt` y CI en Python 3.11 y 3.13. `.gitignore` ya no oculta `.github/workflows/`.
+- Por qué: no había tests ni CI (H3); los refactores siguientes necesitan una red.
+- Resultado medible: tests 0 → 79; CI ninguna → ruff y pytest en cada push. Quedan 33 hallazgos de ruff exceptuados.
+- Riesgo y verificación: sin cambios en `src/` ni `pages/`. CI en verde en la rama; los tests no escriben en ninguna base.
 
 ## Hallazgos fuera de alcance
 
