@@ -111,17 +111,41 @@ def test_preprocesar_imputa_la_media(ids):
     assert entrenador.preparar_datos_para_ml(X, **ids)["peso"].tolist() == [1.0, 2.0, 3.0]
 
 
-def test_preprocesar_pierde_las_variables_categoricas(ids, auditoria):
-    """
-    Comportamiento actual, casi seguro un bug: las columnas one-hot son bool y el
-    filtro de no numéricas las elimina. Ver hallazgos en docs/REFACTOR.md.
-    """
-    X = pd.DataFrame({"peso": [1.0, 2.0], "linea": ["norte", "sur"]})
+@pytest.mark.parametrize("tipo", ["object", "category"])
+def test_preprocesar_codifica_las_categoricas_como_numeros(ids, auditoria, tipo):
+    X = pd.DataFrame({"peso": [1.0, 2.0, 3.0], "linea": pd.Series(["norte", "sur", None], dtype=tipo)})
 
     resultado = entrenador.preparar_datos_para_ml(X, **ids)
 
-    assert resultado.columns.tolist() == ["peso"]
-    assert "WARNING_COLUMNAS_NO_NUMERICAS" in [r["accion"] for r in auditoria]
+    # drop_first quita "norte"; linea_nan marca los valores faltantes
+    assert resultado.columns.tolist() == ["peso", "linea_sur", "linea_nan"]
+    assert resultado["linea_sur"].tolist() == [0, 1, 0]
+    assert resultado["linea_nan"].tolist() == [0, 0, 1]
+    assert "WARNING_COLUMNAS_NO_NUMERICAS" not in [r["accion"] for r in auditoria]
+
+
+@pytest.mark.parametrize(
+    "valores, tipo, esperado",
+    [
+        ([True, False, True], "bool", [1.0, 0.0, 1.0]),
+        ([True, False, None], "boolean", [1.0, 0.0, 0.5]),  # el nulo se imputa con la media
+    ],
+)
+def test_preprocesar_conserva_las_booleanas(ids, valores, tipo, esperado):
+    X = pd.DataFrame({"piloto": pd.Series(valores, dtype=tipo)})
+
+    assert entrenador.preparar_datos_para_ml(X, **ids)["piloto"].tolist() == esperado
+
+
+def test_benchmarking_solo_con_categoricas_entrena(ids, persistencia):
+    X = pd.DataFrame({"linea": ["norte", "sur", "este"] * 20, "piloto": [True, False] * 30})
+    y = pd.Series(np.where(X["linea"] == "norte", "alto", "bajo"), name="calidad")
+
+    resultados = entrenador.ejecutar_benchmarking(X, y, **ids)
+
+    assert resultados["columnas_entrenamiento"] == ["piloto", "linea_norte", "linea_sur", "linea_nan"]
+    assert len(resultados["modelos_exitosos"]) == resultados["total_modelos"]
+    assert resultados["mejor_modelo"]["metricas"]["accuracy"] == 1.0
 
 
 @pytest.mark.parametrize(

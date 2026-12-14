@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Variables categóricas y modelos ya guardados (#15)
+- **Contexto:** las columnas one-hot y las booleanas se descartaban antes de entrenar. En la base local, los 6 benchmarkings guardados tenían alguna predictora ausente.
+- **Decisión:** ambas llegan al modelo como números. Los benchmarkings guardados se conservan: siguen funcionando como antes, pero no son comparables con los nuevos; para incluir esas variables hay que reentrenar.
+- **Descartado:** avisar en pantalla (agrega interfaz) e invalidar o borrar lo guardado.
+- **Consecuencias:** las métricas cambian en datasets con categóricas o booleanas.
+
 ### Registros de auditoría con campos cruzados (#1)
 - **Contexto:** 42 llamadas a `log_audit` guardaban los campos en columnas equivocadas. En la base local eran 538 de 1027 filas; Supabase no se consultó.
 - **Decisión:** las filas antiguas no se tocan; `ARQUITECTURA.md` explica cómo reconocerlas y leerlas. La firma pasa a ser solo por nombre. En las llamadas corregidas, `id_entidad` es el objeto afectado si la función lo tiene a mano y `N/A` si no.
@@ -71,7 +77,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #15 | Qué pasa con los modelos guardados sin las variables categóricas |
 | #16 | Qué hace cada opción de corrección de tipos, en particular "Convertir a categórica" |
 | #7 | Política de `rol`, expiración de sesión, carga de credenciales en el login |
 | #5 | Criterio para conservar dependencias; destino del parquet y del historial de Git |

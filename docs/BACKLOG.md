@@ -287,13 +287,23 @@ Surgieron al escribir los tests; no son parte de la auditoría original. Se ejec
 
 #### #16. Validar Datos: correcciones de tipo y extracción de fechas no funcionan
 - **Épica:** E3 · **Depende de:** #4 · **Esfuerzo:** 0,5–1 día
-- **Alcance:** `pages/Datos/02_Validar_Datos.py`: pasa el texto de la opción como `tipo_destino` de `corregir_tipo_datos`, y las variables de fecha elegidas como `id_sesion` de `extraer_variables_fecha`.
+- **Alcance:** `pages/Datos/02_Validar_Datos.py`: pasa el texto de la opción como `tipo_destino` de `corregir_tipo_datos`, y como `id_sesion` tanto las variables de fecha elegidas (`extraer_variables_fecha`) como las columnas elegidas para duplicados (`detectar_duplicados`).
 - **Criterios de aceptación:**
   - [ ] Cada opción que muestra la pantalla se aplica sin error; las de "Mantener" no modifican la columna.
   - [ ] Decisión tomada sobre "Convertir a categórica", que hoy no está soportado.
   - [ ] La extracción crea solo las variables elegidas y audita con el `id_sesion` correcto.
+  - [ ] La detección de duplicados usa las columnas elegidas y audita con el `id_sesion` correcto.
   - [ ] Hay tests de la traducción de opciones y de la extracción.
 - **Decisión a registrar:** qué hace cada opción.
+
+#### #17. Reporte PDF: la interpretabilidad sale vacía y faltan datos
+- **Épica:** E3 · **Depende de:** #4 · **Esfuerzo:** 0,5–1 día
+- **Alcance:** `09_Explicar_Modelo.py` guarda las importancias SHAP en un formato que `reportes/generador.py` no entiende; el reporte además pierde el nombre del dataset y el criterio de selección.
+- **Criterios de aceptación:**
+  - [ ] El gráfico y el ranking SHAP muestran cada variable con su importancia.
+  - [ ] El reporte muestra el nombre del dataset cargado y el criterio elegido.
+  - [ ] Un test genera el reporte con datos sintéticos y cubre los tres casos.
+  - [ ] Pasa la verificación manual de `REFACTOR.md`.
 
 ---
 

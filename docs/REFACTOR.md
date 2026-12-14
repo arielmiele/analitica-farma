@@ -29,32 +29,33 @@ Punto de partida: commit `63c4aca`, el estado auditado (6 de diciembre de 2026).
 
 ## Plan, en orden de ejecución
 
-Esfuerzo en días de trabajo enfocado. Total: 25 a 41.
+Esfuerzo en días de trabajo enfocado. Total: 26 a 42.
 
 La numeración de este documento es la del backlog, no la de GitHub. Para `Closes` va el número de GitHub:
 
-| Backlog | #4 | #1 | #15 | #16 | #7 | #5 | #6 | #2 | #3 | #8 | #14 | #9 | #12 | #13 | #11 | #10 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GitHub | #4 | #8 | #20 | #21 | #5 | #6 | #7 | #9 | #10 | #11 | #17 | #12 | #15 | #16 | #14 | #13 |
+| Backlog | #4 | #1 | #15 | #16 | #17 | #7 | #5 | #6 | #2 | #3 | #8 | #14 | #9 | #12 | #13 | #11 | #10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GitHub | #4 | #8 | #20 | #21 | #24 | #5 | #6 | #7 | #9 | #10 | #11 | #17 | #12 | #15 | #16 | #14 | #13 |
 
 | Orden | Issue | Refactor | Depende de | Días | Estado |
 |---|---|---|---|---|---|
 | 1 | #4 | pytest, ruff y CI | — | 1,5–2 | Terminado |
 | 2 | #1 | Orden de argumentos de `log_audit` | #4 | 0,5–1 | Terminado |
-| 3 | #15 | Variables categóricas llegan al modelo | #4 (tras #1) | 0,5–1 | Pendiente |
+| 3 | #15 | Variables categóricas llegan al modelo | #4 (tras #1) | 0,5–1 | Terminado |
 | 4 | #16 | Correcciones de la página Validar Datos | #4 (tras #15) | 0,5–1 | Pendiente |
-| 5 | #7 | Secretos y sesión | #4 | 0,5–1 | Pendiente |
-| 6 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Pendiente |
-| 7 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Pendiente |
-| 8 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Pendiente |
-| 9 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
-| 10 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
-| 11 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
-| 12 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
-| 13 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
-| 14 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
-| 15 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
-| 16 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
+| 5 | #17 | Reporte PDF: interpretabilidad y datos faltantes | #4 (tras #16) | 0,5–1 | Pendiente |
+| 6 | #7 | Secretos y sesión | #4 | 0,5–1 | Pendiente |
+| 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Pendiente |
+| 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Pendiente |
+| 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Pendiente |
+| 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
+| 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
+| 12 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
+| 13 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
+| 14 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
+| 15 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
+| 16 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
+| 17 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
 
 ## Registro de refactores terminados
 
@@ -68,6 +69,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-14 · #15 · Variables categóricas llegan al modelo
+- Qué cambió: las columnas one-hot y las booleanas pasan al modelo como números.
+- Por qué: se descartaban antes de entrenar, sin aviso en pantalla.
+- Resultado medible: en el CSV de verificación entran las 5 predictoras (8 columnas codificadas); tests 82 → 86.
+- Riesgo y verificación: tests y verificación manual completa. La sección SHAP del PDF sale vacía por una causa anterior (ver hallazgos).
+- Rompe: los benchmarkings anteriores con variables categóricas o booleanas no son comparables con los nuevos; para incluirlas hay que reentrenar.
 
 ### 2026-12-14 · #1 · Orden de argumentos de `log_audit`
 - Qué cambió: la firma es solo por nombre y las 78 llamadas posicionales pasaron a ser por nombre.
@@ -88,9 +96,15 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
-| **Las variables categóricas no llegan al modelo** (#15): el one-hot genera columnas `bool` y el filtro de no numéricas las elimina | `entrenador.preparar_datos_para_ml` | Se entrena sin esos predictores; solo queda un evento de auditoría |
+| SHAP recibe los datos sin escalar, pero los modelos se entrenan escalados y el `StandardScaler` no se guarda (detectado en #15; encaja en #14; por lectura, sin test) | `09_Explicar_Modelo` | Las explicaciones probablemente no son fiables |
+| La página compara columnas codificadas con nombres originales (detectado en #15) | `09_Explicar_Modelo` | Avisa que la configuración "difiere" aunque no haya cambiado, con fechas y categóricas |
 | La corrección de tipos pasa el texto de la opción como tipo de dato (#16, por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Las opciones de la pantalla dan error |
 | La selección de variables de fecha entra como `id_sesion` (#16, por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Extrae todas y audita una sesión incorrecta |
+| La detección de duplicados recibe las columnas elegidas en el lugar de `id_sesion` (detectado en la verificación de #15; corresponde a #16) | `pages/Datos/02_Validar_Datos.py` | Ignora la selección y audita una sesión incorrecta |
+| Algunas filas quedan con `usuario` `sistema` e `id_sesion` `sin_sesion` aunque hay sesión iniciada (verificación de #15) | `visualizacion`, `recomendador` | Trazabilidad incompleta |
+| Cada redibujado vuelve a deserializar los modelos: 54 filas en una sola pasada (verificación de #15; encaja en #10) | páginas 06 a 09 | Ruido en la auditoría |
+| La sección SHAP del PDF sale vacía: recibe la tabla de importancias como `{'feature': …, 'importance': …}` y espera `{variable: valor}` (#17) | `09_Explicar_Modelo` y `reportes/generador` | El reporte no muestra la interpretabilidad |
+| El PDF dice `Dataset: dataset` y `Criterio de seleccion N/D` aunque se cargó un archivo y se eligió un criterio (#17) | `reportes/generador` | Reporte incompleto |
 | Las filas con clave nula desaparecen al fusionar | `limpiador.fusionar_duplicados` | Pérdida de datos sin aviso; además `grupos_fusionados` cuenta filas, no grupos |
 | Convertir a `bool` en modo automático da `True` para `"False"` y `"0"` | `transformador.corregir_tipo_datos` | Valores invertidos |
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
