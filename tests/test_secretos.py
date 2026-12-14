@@ -3,17 +3,21 @@ Los secretos salen de la configuración, nunca del código, y sin ellos la app n
 """
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import bcrypt
 import extra_streamlit_components as stx
 import jwt
 import pytest
 import streamlit as st
+import supabase
 from streamlit.testing.v1 import AppTest
 
-from src.database import sqlite_conn
+from src.config import ajustes
+from src.database import sqlite_conn, supabase_conn
+from src.database.backend import get_backend
 from src.database.init_db import init_db
-from src.state.secretos import SecretoFaltante, leer_secreto
+from src.state.secretos import SecretoFaltante, cargar_configuracion, leer_secreto
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "00_Logueo.py")
 CLAVE = "clave-sintetica-de-prueba-de-32-caracteres-o-mas"
@@ -54,6 +58,45 @@ def test_un_secreto_ausente_o_vacio_es_un_error_que_dice_que_configurar(monkeypa
 
     with pytest.raises(SecretoFaltante, match="AUTH_COOKIE_KEY"):
         leer_secreto("auth", "cookie_key", "AUTH_COOKIE_KEY")
+
+
+def test_la_base_de_datos_recibe_lo_cargado_desde_secrets(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "url-del-entorno")
+    monkeypatch.setattr(
+        st, "secrets", {"general": {"DB_BACKEND": "Supabase"}, "supabase": {"key": "clave-de-secrets"}}
+    )
+    assert get_backend() == "sqlite"  # nada se lee de secrets hasta que la app lo carga
+
+    cargar_configuracion()
+
+    assert get_backend() == "supabase"
+    assert ajustes.supabase_credenciales() == ("url-del-entorno", "clave-de-secrets")
+
+
+def test_sin_secrets_toml_la_configuracion_sale_del_entorno(monkeypatch):
+    sin_archivo = MagicMock()
+    sin_archivo.get.side_effect = FileNotFoundError
+    monkeypatch.setattr(st, "secrets", sin_archivo)
+    monkeypatch.setenv("DB_BACKEND", "supabase")
+
+    cargar_configuracion()
+
+    assert get_backend() == "supabase"
+
+
+def test_el_cliente_de_supabase_usa_las_credenciales_configuradas(monkeypatch):
+    crear = MagicMock()
+    monkeypatch.setattr(supabase, "create_client", crear)
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+
+    with pytest.raises(RuntimeError, match="Supabase no configurado"):
+        supabase_conn.get_client.__wrapped__()
+
+    ajustes.configurar(supabase_url="url", supabase_key="clave")
+    supabase_conn.get_client.__wrapped__()
+
+    crear.assert_called_once_with("url", "clave")
 
 
 def test_el_admin_inicial_se_crea_con_la_contrasena_configurada():

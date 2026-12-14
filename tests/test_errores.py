@@ -7,7 +7,7 @@ import pytest
 from sklearn.linear_model import LinearRegression
 from streamlit.testing.v1 import AppTest
 
-from src.database import backend, datasets_db, modelos_db, sqlite_conn, supabase_conn
+from src.database import datasets_db, modelos_db, sqlite_conn, supabase_conn
 from src.database.init_db import _CREATE_TABLES
 from src.datos import analizador, cargador, validador
 from src.errores import ErrorDeOperacion
@@ -191,26 +191,13 @@ def test_el_analizador_lanza_en_lugar_de_devolver_vacio(funcion):
 
 def test_cargar_datos_de_entrada_sin_dataset_lanza():
     with pytest.raises(ErrorDeOperacion, match="datos de entrada"):
-        cargador.cargar_datos_entrada()
+        cargador.cargar_datos_entrada(None)
 
 
 # ── Excepciones deliberadas y secundarias ────────────────────────────────────
 
 def test_un_texto_que_no_es_fecha_se_descarta_sin_error():
     assert validador.es_posible_fecha("lote-7") is False
-
-
-def test_sin_secrets_toml_se_usan_las_variables_de_entorno(monkeypatch):
-    sin_archivo = MagicMock()
-    sin_archivo.get.side_effect = FileNotFoundError
-    monkeypatch.setattr("streamlit.secrets", sin_archivo)
-    monkeypatch.setenv("DB_BACKEND", "supabase")
-    monkeypatch.delenv("SUPABASE_URL", raising=False)
-    monkeypatch.delenv("SUPABASE_KEY", raising=False)
-
-    assert backend.get_backend() == "supabase"
-    with pytest.raises(RuntimeError, match="Supabase no configurado"):
-        supabase_conn.get_client.__wrapped__()
 
 
 def test_salir_funciona_aunque_no_se_pueda_cerrar_la_sesion_en_la_base(monkeypatch, auditoria):

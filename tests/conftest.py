@@ -5,6 +5,7 @@ Los datos son siempre sintéticos.
 """
 import pytest
 
+from src.config import ajustes
 from src.database import auditoria_db, sqlite_conn
 
 
@@ -13,9 +14,11 @@ def auditoria(monkeypatch, tmp_path):
     """
     Reemplaza la escritura de auditoría por una lista en memoria.
 
-    No alcanza con DB_BACKEND=sqlite: st.secrets tiene prioridad sobre la variable
-    de entorno y podría apuntar los tests a Supabase.
+    No alcanza con DB_BACKEND=sqlite: un test que ejecute app.py carga el secrets.toml
+    de la máquina, que tiene prioridad sobre el entorno y podría apuntar a Supabase.
     """
+    # La configuración es global al proceso: cada test empieza sin nada cargado
+    monkeypatch.setattr(ajustes, "_configurado", {})
     registros = []
     monkeypatch.setattr(auditoria_db, "registrar_auditoria", lambda **campos: registros.append(campos))
     # Segunda barrera: cualquier otra conexión SQLite cae en una carpeta temporal.

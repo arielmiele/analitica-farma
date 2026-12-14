@@ -1,26 +1,27 @@
 """
 Módulo para actualizar el DataFrame activo de la sesión.
 """
-import streamlit as st
+from collections.abc import MutableMapping
 from src.audit.logger import log_audit
 
-def persistir_dataframe(df, id_sesion, usuario):
+def persistir_dataframe(df, estado: MutableMapping, id_sesion, usuario):
     """
-    Actualiza el DataFrame en memoria en session_state para que toda la app use la versión más reciente.
+    Actualiza el DataFrame activo para que toda la app use la versión más reciente.
     Args:
         df (pd.DataFrame): DataFrame actualizado
+        estado (MutableMapping): donde vive el dataset activo (en la app, st.session_state)
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
     Returns:
         dict: {'success': bool, 'message': str, 'error': str (opcional)}
     """
     try:
-        st.session_state['df'] = df
+        estado['df'] = df
         log_audit(
             accion="persistir_dataframe",
             entidad="formateador",
             id_entidad=None,
-            detalles="DataFrame actualizado en memoria (session_state['df']) correctamente.",
+            detalles="DataFrame actualizado en memoria correctamente.",
             id_sesion=id_sesion,
             usuario=usuario
         )
