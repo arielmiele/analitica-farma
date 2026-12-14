@@ -2,6 +2,7 @@ import streamlit as st
 
 # Importar módulos del proyecto reorganizado
 from src.database.init_db import init_db
+from src.state.secretos import SecretoFaltante, leer_secreto
 from src.state.session_manager import SessionManager
 from src.ui.sidebar import SidebarComponents
 
@@ -9,7 +10,11 @@ from src.ui.sidebar import SidebarComponents
 st.set_page_config(page_title="Analitica Farma", page_icon=":pill:", layout="wide")
 
 # Inicializar base de datos SQLite (idempotente: solo crea si no existe)
-init_db()
+try:
+    init_db(lambda: leer_secreto("auth", "admin_password", "AUTH_ADMIN_PASSWORD"))
+except SecretoFaltante as e:
+    st.error(str(e))
+    st.stop()
 
 # Inicializar el estado de sesión
 SessionManager.init_session_state()

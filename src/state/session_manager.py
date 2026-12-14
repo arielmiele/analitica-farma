@@ -205,7 +205,7 @@ class SessionManager:
     def logout() -> None:
         """
         Cierra la sesión del usuario actual, actualiza el estado en SQLite y limpia session_state.
-        También invalida la cookie de streamlit-authenticator.
+        No borra la cookie de streamlit-authenticator: con cookie_expiry_days=0 no se escribe ninguna.
         """
         id_sesion = st.session_state.get("id_sesion", None)
         if id_sesion:
@@ -214,7 +214,7 @@ class SessionManager:
             except Exception:
                 pass
 
-        # Limpiar keys de streamlit-authenticator (cookie + auth state)
+        # Limpiar el estado de autenticación de streamlit-authenticator
         auth_keys = ["authentication_status", "username", "name", "logout",
                      "id_sesion", "authenticated", "current_user"]
         for key in auth_keys:

@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Sesión, rol y credenciales (#7)
+- **Contexto:** el `cookie_key` y la contraseña del administrador inicial estaban en el código. `streamlit-authenticator` 0.3.3 acepta una cookie firmada con esa clave aunque `cookie_expiry_days` sea 0, así que con el valor publicado se podía entrar sin contraseña.
+- **Decisión:** ambos secretos se leen de `[auth]` en secrets o de `AUTH_COOKIE_KEY` y `AUTH_ADMIN_PASSWORD`, por `src/state/secretos.py`. `cookie_expiry_days` se mantiene en 0. `rol` es un dato informativo. El login sigue cargando las credenciales de todos los usuarios activos.
+- **Descartado:** sesión de 8 horas (cambia el comportamiento y obliga a borrar la cookie al salir); permisos por rol (funcionalidad nueva); reemplazar la librería de login.
+- **Consecuencias:** recargar la página pide la contraseña. Cambiar el código no cambia las contraseñas ya guardadas.
+
 ### Opciones de corrección de tipos (#16)
 - **Contexto:** la página pasaba el texto de la opción como tipo de dato. "Categórica" no estaba soportada y la conversión a fecha devolvía texto, leído primero como mes/día.
 - **Decisión:** "categórica" convierte a `category`. "Fecha" devuelve fechas reales, con el primer formato que lea todos los valores (ISO, luego día/mes/año); si ninguno lo hace, error y la columna no cambia.
@@ -83,7 +89,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #7 | Política de `rol`, expiración de sesión, carga de credenciales en el login |
 | #5 | Criterio para conservar dependencias; destino del parquet y del historial de Git |
 | #6 | Si `convertir_unidades` se conserva |
 | #2 | Política ante fallo de auditoría; destino de `SQLiteHandler`; inmutabilidad de `auditoria` |

@@ -428,7 +428,8 @@ analitica_farma.db
 
 # Ignorar secretos y configuraciones locales de Streamlit
 .streamlit/secrets.toml
-.streamlit/
+.streamlit/*
+!.streamlit/secrets.toml.example
 # Ignorar archivos de base de datos y backups
 *.db
 *.sqlite
