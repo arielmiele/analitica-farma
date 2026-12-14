@@ -45,7 +45,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 4 | #16 | Correcciones de la página Validar Datos | #4 (tras #15) | 0,5–1 | Terminado |
 | 5 | #17 | Reporte PDF: interpretabilidad y datos faltantes | #4 (tras #16) | 0,5–1 | Terminado |
 | 6 | #7 | Secretos y sesión | #4 | 0,5–1 | Terminado |
-| 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Pendiente |
+| 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Terminado |
 | 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Pendiente |
 | 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Pendiente |
 | 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
