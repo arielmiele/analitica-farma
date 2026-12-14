@@ -110,11 +110,11 @@ def main():
                         
                         # Registrar en el log
                         log_audit(
-                            session.obtener_estado("usuario_id", "sistema"),
-                            "CARGAR_BENCHMARKING",
-                            "Evaluar_Modelos",
-                            selected_id,
-                            f"Cargando benchmarking ID: {selected_id}",
+                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                            accion="CARGAR_BENCHMARKING",
+                            entidad="Evaluar_Modelos",
+                            id_entidad=selected_id,
+                            detalles=f"Cargando benchmarking ID: {selected_id}",
                             id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                         )
                         
@@ -153,11 +153,11 @@ def main():
                     except Exception as error:
                         st.error(f"❌ Error al cargar benchmarking: {str(error)}")
                         log_audit(
-                            session.obtener_estado("usuario_id", "sistema"),
-                            "ERROR_CARGAR_BENCHMARKING",
-                            "Evaluar_Modelos",
-                            selected_id,
-                            f"Error al cargar benchmarking ID {selected_id}: {str(error)}",
+                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                            accion="ERROR_CARGAR_BENCHMARKING",
+                            entidad="Evaluar_Modelos",
+                            id_entidad=selected_id,
+                            detalles=f"Error al cargar benchmarking ID {selected_id}: {str(error)}",
                             id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                         )
             else:
@@ -393,11 +393,11 @@ def main():
                     except Exception as e:
                         st.error(f"Error al generar visualizaciones: {str(e)}")
                         log_audit(
-                            session.obtener_estado("usuario_id", "sistema"),
-                            "ERROR_VISUALIZACION",
-                            "Evaluar_Modelos",
-                            modelo['nombre'] if modelo else "N/A",
-                            f"Error al generar visualizaciones para {modelo['nombre'] if modelo else 'N/A'}: {str(e)}",
+                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                            accion="ERROR_VISUALIZACION",
+                            entidad="Evaluar_Modelos",
+                            id_entidad=modelo['nombre'] if modelo else "N/A",
+                            detalles=f"Error al generar visualizaciones para {modelo['nombre'] if modelo else 'N/A'}: {str(e)}",
                             id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                         )
                         return
@@ -797,11 +797,11 @@ def main():
                                     except Exception as e:
                                         st.error(f"Error al calcular residuos: {str(e)}")
                                         log_audit(
-                                            session.obtener_estado("usuario_id", "sistema"),
-                                            "ERROR_CALCULO_RESIDUOS",
-                                            "Evaluar_Modelos",
-                                            modelo['nombre'] if modelo else "N/A",
-                                            f"Error al calcular residuos: {str(e)}",
+                                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                                            accion="ERROR_CALCULO_RESIDUOS",
+                                            entidad="Evaluar_Modelos",
+                                            id_entidad=modelo['nombre'] if modelo else "N/A",
+                                            detalles=f"Error al calcular residuos: {str(e)}",
                                             id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                                         )
                         
@@ -833,11 +833,11 @@ def main():
                                 except Exception as e:
                                     st.error(f"Error al generar visualización de distribuciones: {str(e)}")
                                     log_audit(
-                                        session.obtener_estado("usuario_id", "sistema"),
-                                        "ERROR_VISUALIZACIONES",
-                                        "Evaluar_Modelos",
-                                        modelo['nombre'] if modelo else "N/A",
-                                        f"Error al generar visualización de distribuciones: {str(e)}",
+                                        usuario=session.obtener_estado("usuario_id", "sistema"),
+                                        accion="ERROR_VISUALIZACIONES",
+                                        entidad="Evaluar_Modelos",
+                                        id_entidad=modelo['nombre'] if modelo else "N/A",
+                                        detalles=f"Error al generar visualización de distribuciones: {str(e)}",
                                         id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                                     )
                             else:
@@ -914,11 +914,11 @@ def main():
                                     except Exception as e:
                                         st.error(f"Error al comparar modelos: {str(e)}")
                                         log_audit(
-                                            session.obtener_estado("usuario_id", "sistema"),
-                                            "ERROR_COMPARACION_MODELOS",
-                                            "Evaluar_Modelos",
-                                            modelo['nombre'] if modelo else "N/A",
-                                            f"Error al comparar modelos: {str(e)}",
+                                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                                            accion="ERROR_COMPARACION_MODELOS",
+                                            entidad="Evaluar_Modelos",
+                                            id_entidad=modelo['nombre'] if modelo else "N/A",
+                                            detalles=f"Error al comparar modelos: {str(e)}",
                                             id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                                         )
                                 else:
@@ -929,11 +929,11 @@ def main():
                     except Exception as e:
                         st.error(f"Error al generar visualizaciones: {str(e)}")
                         log_audit(
-                            session.obtener_estado("usuario_id", "sistema"),
-                            "ERROR_VISUALIZACION",
-                            "Evaluar_Modelos",
-                            modelo['nombre'] if modelo else "N/A",
-                            f"Error al generar visualizaciones para {modelo['nombre'] if modelo else 'N/A'}: {str(e)}",
+                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                            accion="ERROR_VISUALIZACION",
+                            entidad="Evaluar_Modelos",
+                            id_entidad=modelo['nombre'] if modelo else "N/A",
+                            detalles=f"Error al generar visualizaciones para {modelo['nombre'] if modelo else 'N/A'}: {str(e)}",
                             id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                         )
                 else:

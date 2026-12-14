@@ -55,11 +55,11 @@ def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
         # Validar que el DataFrame no esté vacío
         if df.empty:
             log_audit(
-                "sistema",
-                "CARGA_CSV_VACIO",
-                "cargador",
-                nombre_archivo,
-                f"El archivo {nombre_archivo} está vacío o no contiene datos válidos",
+                usuario="sistema",
+                accion="CARGA_CSV_VACIO",
+                entidad="cargador",
+                id_entidad=nombre_archivo,
+                detalles=f"El archivo {nombre_archivo} está vacío o no contiene datos válidos",
                 id_sesion=id_sesion
             )
             return df, {"error": "El archivo está vacío", "nombre_archivo": nombre_archivo, "origen": "csv"}
@@ -76,11 +76,11 @@ def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
         }
         
         log_audit(
-            "sistema",
-            "CARGA_CSV_EXITOSA",
-            "cargador",
-            nombre_archivo,
-            f"Archivo CSV cargado exitosamente: {nombre_archivo}, {df.shape[0]} filas, {df.shape[1]} columnas",
+            usuario="sistema",
+            accion="CARGA_CSV_EXITOSA",
+            entidad="cargador",
+            id_entidad=nombre_archivo,
+            detalles=f"Archivo CSV cargado exitosamente: {nombre_archivo}, {df.shape[0]} filas, {df.shape[1]} columnas",
             id_sesion=id_sesion
         )
         
@@ -89,11 +89,11 @@ def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
     except Exception as e:
         error_msg = f"Error al cargar el archivo CSV: {str(e)}"
         log_audit(
-            "sistema",
-            "ERROR_CARGA_CSV",
-            "cargador",
-            nombre_archivo,
-            error_msg,
+            usuario="sistema",
+            accion="ERROR_CARGA_CSV",
+            entidad="cargador",
+            id_entidad=nombre_archivo,
+            detalles=error_msg,
             id_sesion=id_sesion
         )
         raise Exception(error_msg)
@@ -111,11 +111,11 @@ def validar_dataframe_csv(df, id_sesion: str):
     if df.empty:
         warnings.append("El DataFrame está vacío.")
         log_audit(
-            "sistema",
-            "VALIDACION_CSV_VACIO",
-            "cargador",
-            "N/A",
-            "El DataFrame está vacío.",
+            usuario="sistema",
+            accion="VALIDACION_CSV_VACIO",
+            entidad="cargador",
+            id_entidad="N/A",
+            detalles="El DataFrame está vacío.",
             id_sesion=id_sesion
         )
         return warnings, {}
@@ -125,11 +125,11 @@ def validar_dataframe_csv(df, id_sesion: str):
         warning_msg = f"El archivo contiene {filas_vacias} filas completamente vacías"
         warnings.append(warning_msg)
         log_audit(
-            "sistema",
-            "VALIDACION_FILAS_VACIAS",
-            "cargador",
-            "N/A",
-            warning_msg,
+            usuario="sistema",
+            accion="VALIDACION_FILAS_VACIAS",
+            entidad="cargador",
+            id_entidad="N/A",
+            detalles=warning_msg,
             id_sesion=id_sesion
         )
     # Verificar columnas con valores faltantes
@@ -138,11 +138,11 @@ def validar_dataframe_csv(df, id_sesion: str):
         warning_msg = f"Columnas con valores faltantes: {columnas_con_nulos}"
         warnings.append(warning_msg)
         log_audit(
-            "sistema",
-            "VALIDACION_COLUMNAS_NULOS",
-            "cargador",
-            "N/A",
-            warning_msg,
+            usuario="sistema",
+            accion="VALIDACION_COLUMNAS_NULOS",
+            entidad="cargador",
+            id_entidad="N/A",
+            detalles=warning_msg,
             id_sesion=id_sesion
         )
     # Verificar duplicados
@@ -151,21 +151,21 @@ def validar_dataframe_csv(df, id_sesion: str):
         warning_msg = f"Se detectaron {duplicados} filas duplicadas"
         warnings.append(warning_msg)
         log_audit(
-            "sistema",
-            "VALIDACION_DUPLICADOS",
-            "cargador",
-            "N/A",
-            warning_msg,
+            usuario="sistema",
+            accion="VALIDACION_DUPLICADOS",
+            entidad="cargador",
+            id_entidad="N/A",
+            detalles=warning_msg,
             id_sesion=id_sesion
         )
     # Tipos de datos
     tipos_inferidos = {col: str(df[col].dtype) for col in df.columns}
     log_audit(
-        "sistema",
-        "VALIDACION_TIPOS_DATOS",
-        "cargador",
-        "N/A",
-        f"Tipos de datos inferidos: {tipos_inferidos}",
+        usuario="sistema",
+        accion="VALIDACION_TIPOS_DATOS",
+        entidad="cargador",
+        id_entidad="N/A",
+        detalles=f"Tipos de datos inferidos: {tipos_inferidos}",
         id_sesion=id_sesion
     )
     metadatos_validacion = {
@@ -204,11 +204,11 @@ def cargar_datos_entrada(columna_objetivo: Optional[str] = None, id_sesion: str 
         return X, y
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_CARGA_DATOS_ENTRADA",
-            "cargador",
-            columna_objetivo if columna_objetivo else 'N/A',
-            f"Error en cargar_datos_entrada (sesión): {str(e)}",
+            usuario="sistema",
+            accion="ERROR_CARGA_DATOS_ENTRADA",
+            entidad="cargador",
+            id_entidad=columna_objetivo if columna_objetivo else 'N/A',
+            detalles=f"Error en cargar_datos_entrada (sesión): {str(e)}",
             id_sesion=id_sesion
         )
         return None, None

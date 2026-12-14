@@ -401,11 +401,11 @@ def main():
             
             # Registrar en el log de auditoría
             log_audit(
-                session.obtener_estado("usuario_id", "sistema"),
-                "INICIAR_BENCHMARKING",
-                "Entrenar_Modelos",
-                var_objetivo,
-                f"Iniciando benchmarking de modelos para {var_objetivo}",
+                usuario=session.obtener_estado("usuario_id", "sistema"),
+                accion="INICIAR_BENCHMARKING",
+                entidad="Entrenar_Modelos",
+                id_entidad=var_objetivo,
+                detalles=f"Iniciando benchmarking de modelos para {var_objetivo}",
                 id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
             )
             
@@ -474,11 +474,11 @@ def main():
             
             # Registrar en el log de auditoría
             log_audit(
-                session.obtener_estado("usuario_id", "sistema"),
-                "BENCHMARKING_COMPLETADO",
-                "Entrenar_Modelos",
-                var_objetivo,
-                f"Benchmarking completado con {len(resultados['modelos_exitosos'])} modelos exitosos",
+                usuario=session.obtener_estado("usuario_id", "sistema"),
+                accion="BENCHMARKING_COMPLETADO",
+                entidad="Entrenar_Modelos",
+                id_entidad=var_objetivo,
+                detalles=f"Benchmarking completado con {len(resultados['modelos_exitosos'])} modelos exitosos",
                 id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
             )
             
@@ -488,11 +488,11 @@ def main():
         except Exception as e:
             st.error(f"❌ Error al ejecutar el benchmarking: {str(e)}")
             log_audit(
-                session.obtener_estado("usuario_id", "sistema"),
-                "ERROR_BENCHMARKING",
-                "Entrenar_Modelos",
-                session.obtener_estado("variable_objetivo", "N/A"),
-                f"Error al ejecutar benchmarking: {str(e)}",
+                usuario=session.obtener_estado("usuario_id", "sistema"),
+                accion="ERROR_BENCHMARKING",
+                entidad="Entrenar_Modelos",
+                id_entidad=session.obtener_estado("variable_objetivo", "N/A"),
+                detalles=f"Error al ejecutar benchmarking: {str(e)}",
                 id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
             )    # Cargar y mostrar resultados previos si existen
     elif session.obtener_estado("resultados_benchmarking"):

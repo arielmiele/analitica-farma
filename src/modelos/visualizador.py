@@ -110,21 +110,23 @@ def generar_matriz_confusion(
         fig.tight_layout()
         
         log_audit(
-            id_sesion,
-            usuario,
-            "MATRIZ_CONFUSION_OK",
-            "visualizador",
-            "Matriz de confusión generada correctamente"
+            usuario=usuario,
+            accion="MATRIZ_CONFUSION_OK",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles="Matriz de confusión generada correctamente",
+            id_sesion=id_sesion
         )
         
         return fig
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_MATRIZ_CONFUSION",
-            "visualizador",
-            f"Error al generar matriz de confusión: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_MATRIZ_CONFUSION",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles=f"Error al generar matriz de confusión: {str(e)}",
+            id_sesion=id_sesion
         )
         # Crear figura de error
         fig, ax = plt.subplots(figsize=(8, 6))
@@ -201,11 +203,12 @@ def generar_curva_roc(
                         else:
                             # Si solo tenemos una columna, no podemos hacer multiclase
                             log_audit(
-                                id_sesion,
-                                usuario,
-                                "WARNING_ROC_MULTICLASE",
-                                "visualizador",
-                                "No se pueden generar curvas ROC multiclase con una sola columna de probabilidades"
+                                usuario=usuario,
+                                accion="WARNING_ROC_MULTICLASE",
+                                entidad="visualizador",
+                                id_entidad="N/A",
+                                detalles="No se pueden generar curvas ROC multiclase con una sola columna de probabilidades",
+                                id_sesion=id_sesion
                             )
                             break
                             
@@ -218,11 +221,12 @@ def generar_curva_roc(
                         ax.plot(fpr, tpr, label=f'{nombre_clase} (AUC = {roc_auc:.3f})')
                     except Exception as e:
                         log_audit(
-                            id_sesion,
-                            usuario,
-                            "WARNING_ROC_CLASE",
-                            "visualizador",
-                            f"Error al calcular curva ROC para clase {clase}: {str(e)}"
+                            usuario=usuario,
+                            accion="WARNING_ROC_CLASE",
+                            entidad="visualizador",
+                            id_entidad="N/A",
+                            detalles=f"Error al calcular curva ROC para clase {clase}: {str(e)}",
+                            id_sesion=id_sesion
                         )
                         continue
                     roc_auc = auc(fpr, tpr)
@@ -242,21 +246,23 @@ def generar_curva_roc(
         fig.tight_layout()
         
         log_audit(
-            id_sesion,
-            usuario,
-            "CURVA_ROC_OK",
-            "visualizador",
-            "Curva ROC generada correctamente"
+            usuario=usuario,
+            accion="CURVA_ROC_OK",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles="Curva ROC generada correctamente",
+            id_sesion=id_sesion
         )
         
         return fig
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_CURVA_ROC",
-            "visualizador",
-            f"Error al generar curva ROC: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_CURVA_ROC",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles=f"Error al generar curva ROC: {str(e)}",
+            id_sesion=id_sesion
         )
         # Crear figura de error
         fig, ax = plt.subplots(figsize=(8, 6))
@@ -332,11 +338,12 @@ def generar_curva_precision_recall(
                         else:
                             # Si solo tenemos una columna, no podemos hacer multiclase
                             log_audit(
-                                id_sesion,
-                                usuario,
-                                "WARNING_PR_MULTICLASE",
-                                "visualizador",
-                                "No se pueden generar curvas PR multiclase con una sola columna de probabilidades"
+                                usuario=usuario,
+                                accion="WARNING_PR_MULTICLASE",
+                                entidad="visualizador",
+                                id_entidad="N/A",
+                                detalles="No se pueden generar curvas PR multiclase con una sola columna de probabilidades",
+                                id_sesion=id_sesion
                             )
                             break
                             
@@ -349,11 +356,12 @@ def generar_curva_precision_recall(
                         ax.plot(recall, precision, label=f'{nombre_clase} (AUC = {pr_auc:.3f})')
                     except Exception as e:
                         log_audit(
-                            id_sesion,
-                            usuario,
-                            "WARNING_PR_CLASE",
-                            "visualizador",
-                            f"Error al calcular curva PR para clase {clase}: {str(e)}"
+                            usuario=usuario,
+                            accion="WARNING_PR_CLASE",
+                            entidad="visualizador",
+                            id_entidad="N/A",
+                            detalles=f"Error al calcular curva PR para clase {clase}: {str(e)}",
+                            id_sesion=id_sesion
                         )
                         continue
                     pr_auc = auc(recall, precision)
@@ -371,21 +379,23 @@ def generar_curva_precision_recall(
         fig.tight_layout()
         
         log_audit(
-            id_sesion,
-            usuario,
-            "CURVA_PR_OK",
-            "visualizador",
-            "Curva Precision-Recall generada correctamente"
+            usuario=usuario,
+            accion="CURVA_PR_OK",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles="Curva Precision-Recall generada correctamente",
+            id_sesion=id_sesion
         )
         
         return fig
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_CURVA_PR",
-            "visualizador",
-            f"Error al generar curva Precision-Recall: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_CURVA_PR",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles=f"Error al generar curva Precision-Recall: {str(e)}",
+            id_sesion=id_sesion
         )
         # Crear figura de error
         fig, ax = plt.subplots(figsize=(8, 6))
@@ -464,21 +474,23 @@ def generar_grafico_residuos(
         fig.tight_layout(rect=(0, 0, 1, 0.96))  # Dejar espacio para el título
         
         log_audit(
-            id_sesion,
-            usuario,
-            "GRAFICO_RESIDUOS_OK",
-            "visualizador",
-            "Gráfico de residuos generado correctamente"
+            usuario=usuario,
+            accion="GRAFICO_RESIDUOS_OK",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles="Gráfico de residuos generado correctamente",
+            id_sesion=id_sesion
         )
         
         return fig
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_RESIDUOS",
-            "visualizador",
-            f"Error al generar gráfico de residuos: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_RESIDUOS",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles=f"Error al generar gráfico de residuos: {str(e)}",
+            id_sesion=id_sesion
         )
         # Crear figura de error
         fig, ax = plt.subplots(figsize=(8, 6))
@@ -537,21 +549,23 @@ def comparar_distribuciones(
         fig.tight_layout(rect=(0, 0, 1, 0.94))  # Dejar espacio para el título
         
         log_audit(
-            id_sesion,
-            usuario,
-            "COMPARAR_DISTRIBUCIONES_OK",
-            "visualizador",
-            "Comparación de distribuciones generada correctamente"
+            usuario=usuario,
+            accion="COMPARAR_DISTRIBUCIONES_OK",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles="Comparación de distribuciones generada correctamente",
+            id_sesion=id_sesion
         )
         
         return fig
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_DISTRIBUCIONES",
-            "visualizador",
-            f"Error al comparar distribuciones: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_DISTRIBUCIONES",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles=f"Error al comparar distribuciones: {str(e)}",
+            id_sesion=id_sesion
         )
         # Crear figura de error
         fig, ax = plt.subplots(figsize=(8, 6))
@@ -618,11 +632,12 @@ def comparar_modelos_roc(
                 ax.plot(fpr, tpr, label=f'{nombre} (AUC = {roc_auc:.3f})', color=color)
             except Exception as e:
                 log_audit(
-                    id_sesion,
-                    usuario,
-                    "WARNING_ROC_MODELO",
-                    "visualizador",
-                    f"No se pudo generar curva ROC para el modelo {nombre}: {str(e)}"
+                    usuario=usuario,
+                    accion="WARNING_ROC_MODELO",
+                    entidad="visualizador",
+                    id_entidad=nombre,
+                    detalles=f"No se pudo generar curva ROC para el modelo {nombre}: {str(e)}",
+                    id_sesion=id_sesion
                 )
         
         # Personalizar gráfico
@@ -636,21 +651,23 @@ def comparar_modelos_roc(
         fig.tight_layout()
         
         log_audit(
-            id_sesion,
-            usuario,
-            "COMPARAR_MODELOS_ROC_OK",
-            "visualizador",
-            "Comparación de modelos ROC generada correctamente"
+            usuario=usuario,
+            accion="COMPARAR_MODELOS_ROC_OK",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles="Comparación de modelos ROC generada correctamente",
+            id_sesion=id_sesion
         )
         
         return fig
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_COMPARAR_MODELOS_ROC",
-            "visualizador",
-            f"Error al comparar modelos con curvas ROC: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_COMPARAR_MODELOS_ROC",
+            entidad="visualizador",
+            id_entidad="N/A",
+            detalles=f"Error al comparar modelos con curvas ROC: {str(e)}",
+            id_sesion=id_sesion
         )
         # Crear figura de error
         fig, ax = plt.subplots(figsize=(8, 6))

@@ -493,11 +493,11 @@ def obtener_modelo_desde_benchmarking(
         
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_OBTENER_MODELO_BENCHMARKING",
-            "evaluador",
-            "N/A",
-            f"Error al obtener modelo desde benchmarking: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_OBTENER_MODELO_BENCHMARKING",
+            entidad="evaluador",
+            id_entidad="N/A",
+            detalles=f"Error al obtener modelo desde benchmarking: {str(e)}"
         )
         return {"error": str(e)}, False
 def generar_visualizaciones_clasificacion(
@@ -599,11 +599,11 @@ def generar_visualizaciones_clasificacion(
         ax.text(0.5, 0.5, f"Error al generar visualización: {str(e)}", 
                ha='center', va='center', transform=ax.transAxes)
         log_audit(
-            "sistema",
-            "ERROR_GENERAR_VISUALIZACION_CLASIFICACION",
-            "evaluador",
-            modelo.get('nombre', 'N/A'),
-            f"Error al generar visualización de clasificación: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_GENERAR_VISUALIZACION_CLASIFICACION",
+            entidad="evaluador",
+            id_entidad=modelo.get('nombre', 'N/A'),
+            detalles=f"Error al generar visualización de clasificación: {str(e)}"
         )
         return fig
 def generar_visualizaciones_regresion(
@@ -679,11 +679,11 @@ def generar_visualizaciones_regresion(
         ax.text(0.5, 0.5, f"Error al generar visualización: {str(e)}", 
                ha='center', va='center', transform=ax.transAxes)
         log_audit(
-            "sistema",
-            "ERROR_VISUALIZACION_REGRESION",
-            "evaluador",
-            modelo.get('nombre', 'N/A'),
-            f"Error en visualización de regresión: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_VISUALIZACION_REGRESION",
+            entidad="evaluador",
+            id_entidad=modelo.get('nombre', 'N/A'),
+            detalles=f"Error en visualización de regresión: {str(e)}"
         )
         return fig
 
@@ -807,11 +807,11 @@ def generar_tabla_metricas(modelo: Dict, tipo_problema: str) -> pd.DataFrame:
     
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_GENERAR_TABLA_METRICAS",
-            "evaluador",
-            "N/A",
-            f"Error al generar tabla de métricas: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_GENERAR_TABLA_METRICAS",
+            entidad="evaluador",
+            id_entidad="N/A",
+            detalles=f"Error al generar tabla de métricas: {str(e)}"
         )
         # Devolver un dataframe vacío en caso de error
         return pd.DataFrame({'Métrica': [], 'Valor': []})
@@ -851,11 +851,11 @@ def comparar_metricas_regresion(modelos_dict, X_test, y_test):
         
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_COMPARAR_METRICAS_REGRESION",
-            "evaluador",
-            "N/A",
-            f"Error al comparar métricas de regresión: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_COMPARAR_METRICAS_REGRESION",
+            entidad="evaluador",
+            id_entidad="N/A",
+            detalles=f"Error al comparar métricas de regresión: {str(e)}"
         )
         return pd.DataFrame()
 
@@ -877,11 +877,11 @@ def calcular_matriz_confusion_detallada(y_test, y_pred, normalize=None):
         return confusion_matrix(y_test, y_pred, normalize=normalize)
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_MATRIZ_CONFUSION",
-            "evaluador",
-            "N/A",
-            f"Error al calcular matriz de confusión: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_MATRIZ_CONFUSION",
+            entidad="evaluador",
+            id_entidad="N/A",
+            detalles=f"Error al calcular matriz de confusión: {str(e)}"
         )
         raise
 
@@ -956,11 +956,11 @@ def calcular_curvas_roc_completas(y_test, y_prob, clases):
             
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_CURVAS_ROC",
-            "evaluador",
-            "N/A",
-            f"Error al calcular curvas ROC: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_CURVAS_ROC",
+            entidad="evaluador",
+            id_entidad="N/A",
+            detalles=f"Error al calcular curvas ROC: {str(e)}"
         )
         raise
 
@@ -1017,11 +1017,11 @@ def calcular_metricas_clasificacion_completas(y_test, y_pred, y_prob):
         
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_METRICAS_CLASIFICACION",
-            "evaluador",
-            "N/A",
-            f"Error al calcular métricas de clasificación: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_METRICAS_CLASIFICACION",
+            entidad="evaluador",
+            id_entidad="N/A",
+            detalles=f"Error al calcular métricas de clasificación: {str(e)}"
         )
         raise
 
@@ -1078,11 +1078,11 @@ def comparar_modelos_regresion_completo(modelos_dict, X_test, y_test):
         
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_COMPARAR_MODELOS_REGRESION_COMPLETO",
-            "evaluador",
-            "N/A",
-            f"Error al comparar modelos de regresión completo: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_COMPARAR_MODELOS_REGRESION_COMPLETO",
+            entidad="evaluador",
+            id_entidad="N/A",
+            detalles=f"Error al comparar modelos de regresión completo: {str(e)}"
         )
         return {
             'error': str(e),
@@ -1137,11 +1137,11 @@ def generar_visualizacion_comparacion_regresion(datos_comparacion):
         
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_VISUALIZACION_COMPARACION_REGRESION",
-            "evaluador",
-            "N/A",
-            f"Error al generar visualización de comparación: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_VISUALIZACION_COMPARACION_REGRESION",
+            entidad="evaluador",
+            id_entidad="N/A",
+            detalles=f"Error al generar visualización de comparación: {str(e)}"
         )
         # Crear figura de error
         fig, ax = plt.subplots(figsize=(10, 6))
@@ -1180,11 +1180,11 @@ def crear_dataframe_comparacion_regresion(modelos_dict, X_test, y_test):
             pred_df[nombre] = predicciones
         except Exception:
             log_audit(
-                "sistema",
-                "ERROR_PREDICCION_MODELO_REGRESION",
-                "evaluador",
-                nombre,
-                f"Error al generar predicciones para {nombre}"
+                usuario="sistema",
+                accion="ERROR_PREDICCION_MODELO_REGRESION",
+                entidad="evaluador",
+                id_entidad=nombre,
+                detalles=f"Error al generar predicciones para {nombre}"
             )
             # Continuar con otros modelos
             continue
@@ -1261,11 +1261,11 @@ def calcular_metricas_modelo_individual(modelo_objeto, X_test, y_test, nombre_mo
         }
     except Exception as e:
         log_audit(
-            "sistema",
-            "ERROR_METRICAS_MODELO_INDIVIDUAL",
-            "evaluador",
-            nombre_modelo,
-            f"Error al calcular métricas para {nombre_modelo}: {str(e)}"
+            usuario="sistema",
+            accion="ERROR_METRICAS_MODELO_INDIVIDUAL",
+            entidad="evaluador",
+            id_entidad=nombre_modelo,
+            detalles=f"Error al calcular métricas para {nombre_modelo}: {str(e)}"
         )
         return {
             'modelo': nombre_modelo,

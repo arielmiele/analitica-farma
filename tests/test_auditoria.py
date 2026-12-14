@@ -1,0 +1,74 @@
+"""Contrato de log_audit: cada valor en su columna y argumentos siempre por nombre."""
+import ast
+from pathlib import Path
+
+import pytest
+from sklearn.linear_model import LinearRegression
+
+from src.audit.logger import log_audit
+from src.database import auditoria_db, sqlite_conn
+from src.database.init_db import _CREATE_TABLES
+from src.modelos.modelo_serializer import serializar_modelo
+
+# Se toma al importar, antes de que la fixture de conftest la reemplace.
+REGISTRAR_REAL = auditoria_db.registrar_auditoria
+
+RAIZ = Path(__file__).parent.parent
+OBLIGATORIOS = {"usuario", "accion", "entidad", "id_entidad", "detalles"}
+
+
+@pytest.fixture
+def base_temporal(monkeypatch):
+    """Escritura real de auditoría sobre el SQLite temporal que prepara conftest."""
+    monkeypatch.setattr(auditoria_db, "registrar_auditoria", REGISTRAR_REAL)
+    monkeypatch.setattr(auditoria_db, "get_backend", lambda: "sqlite")
+    conn = sqlite_conn.get_connection()
+    conn.executescript(_CREATE_TABLES)
+    yield conn
+    conn.close()
+
+
+def test_serializar_un_modelo_deja_cada_valor_en_su_columna(base_temporal):
+    serializar_modelo(LinearRegression(), id_sesion="sesion-123", usuario="usuario-7")
+
+    filas = base_temporal.execute("SELECT * FROM auditoria").fetchall()
+
+    assert len(filas) == 1
+    fila = dict(filas[0])
+    assert fila["usuario"] == "usuario-7"
+    assert fila["id_sesion"] == "sesion-123"
+    assert fila["accion"] == "SERIALIZACION_MODELO_OK"
+    assert fila["entidad"] == "modelo_serializer"
+    assert fila["id_entidad"] == "LinearRegression"
+    assert fila["detalles"].startswith("Modelo serializado correctamente")
+
+
+def test_log_audit_rechaza_argumentos_posicionales(auditoria):
+    with pytest.raises(TypeError):
+        log_audit("sesion", "usuario", "ACCION", "modulo", "mensaje")
+
+    assert auditoria == []
+
+
+def _llamadas_a_log_audit():
+    archivos = [RAIZ / "app.py", *(RAIZ / "src").rglob("*.py"), *(RAIZ / "pages").rglob("*.py")]
+    for archivo in archivos:
+        for nodo in ast.walk(ast.parse(archivo.read_text(encoding="utf-8-sig"))):
+            if isinstance(nodo, ast.Call) and getattr(nodo.func, "id", getattr(nodo.func, "attr", None)) == "log_audit":
+                yield f"{archivo.relative_to(RAIZ).as_posix()}:{nodo.lineno}", nodo
+
+
+def test_ninguna_llamada_del_proyecto_es_posicional_ni_incompleta():
+    """
+    Revisa el código sin ejecutarlo: muchas llamadas están en caminos de error
+    que los tests no recorren y solo fallarían en producción.
+    """
+    llamadas = list(_llamadas_a_log_audit())
+    invalidas = [
+        lugar
+        for lugar, nodo in llamadas
+        if nodo.args or not OBLIGATORIOS <= {k.arg for k in nodo.keywords}
+    ]
+
+    assert llamadas
+    assert invalidas == []

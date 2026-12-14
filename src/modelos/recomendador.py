@@ -46,11 +46,12 @@ def recomendar_mejor_modelo(
             )
         modelo_recomendado = modelos_ordenados[0]
         log_audit(
-            id_sesion,
-            usuario,
-            "RECOMENDACION_MODELO",
-            "recomendador",
-            f"Recomendación de modelo con criterio: {criterio}"
+            usuario=usuario,
+            accion="RECOMENDACION_MODELO",
+            entidad="recomendador",
+            id_entidad=modelo_recomendado.get('nombre', 'N/A'),
+            detalles=f"Recomendación de modelo con criterio: {criterio}",
+            id_sesion=id_sesion
         )
         return {
             "modelo_recomendado": modelo_recomendado,
@@ -62,11 +63,12 @@ def recomendar_mejor_modelo(
         }
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_RECOMENDAR_MODELO",
-            "recomendador",
-            f"Error al recomendar modelo: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_RECOMENDAR_MODELO",
+            entidad="recomendador",
+            id_entidad="N/A",
+            detalles=f"Error al recomendar modelo: {str(e)}",
+            id_sesion=id_sesion
         )
         return {"error": str(e)}
 
@@ -91,11 +93,12 @@ def guardar_modelo_seleccionado(
     """
     try:
         log_audit(
-            id_sesion,
-            usuario,
-            "SELECCION_MODELO",
-            "recomendador",
-            f"Modelo seleccionado: {nombre_modelo}. Comentarios: {comentarios}"
+            usuario=usuario,
+            accion="SELECCION_MODELO",
+            entidad="recomendador",
+            id_entidad=nombre_modelo,
+            detalles=f"Modelo seleccionado: {nombre_modelo}. Comentarios: {comentarios}",
+            id_sesion=id_sesion
         )
         return {
             "exito": True,
@@ -104,11 +107,12 @@ def guardar_modelo_seleccionado(
         }
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_GUARDAR_MODELO",
-            "recomendador",
-            f"Error al guardar modelo seleccionado: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_GUARDAR_MODELO",
+            entidad="recomendador",
+            id_entidad=nombre_modelo,
+            detalles=f"Error al guardar modelo seleccionado: {str(e)}",
+            id_sesion=id_sesion
         )
         return {
             "exito": False,
@@ -226,11 +230,12 @@ def generar_recomendaciones_completas(diagnostico: Dict, modelo: Dict, tipo_prob
         recomendaciones_genericas = generar_recomendaciones_diagnostico(tipo_diag)
         recomendaciones_industria = generar_recomendaciones_industria(tipo_diag)
         log_audit(
-            id_sesion,
-            usuario,
-            "GENERAR_RECOMENDACIONES",
-            "recomendador",
-            f"Recomendaciones generadas para tipo_diagnostico: {tipo_diag}"
+            usuario=usuario,
+            accion="GENERAR_RECOMENDACIONES",
+            entidad="recomendador",
+            id_entidad=modelo.get('nombre', 'N/A'),
+            detalles=f"Recomendaciones generadas para tipo_diagnostico: {tipo_diag}",
+            id_sesion=id_sesion
         )
         return {
             "tipo_diagnostico": tipo_diag,
@@ -246,11 +251,12 @@ def generar_recomendaciones_completas(diagnostico: Dict, modelo: Dict, tipo_prob
         }
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_GENERAR_RECOMENDACIONES",
-            "recomendador",
-            f"Error al generar recomendaciones: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_GENERAR_RECOMENDACIONES",
+            entidad="recomendador",
+            id_entidad="N/A",
+            detalles=f"Error al generar recomendaciones: {str(e)}",
+            id_sesion=id_sesion
         )
         return {
             "error": f"Error al generar recomendaciones: {str(e)}",

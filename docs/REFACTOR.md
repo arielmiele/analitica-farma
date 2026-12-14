@@ -40,7 +40,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | Orden | Issue | Refactor | Depende de | Días | Estado |
 |---|---|---|---|---|---|
 | 1 | #4 | pytest, ruff y CI | — | 1,5–2 | Terminado |
-| 2 | #1 | Orden de argumentos de `log_audit` | #4 | 0,5–1 | Pendiente |
+| 2 | #1 | Orden de argumentos de `log_audit` | #4 | 0,5–1 | En curso |
 | 3 | #15 | Variables categóricas llegan al modelo | #4 (tras #1) | 0,5–1 | Pendiente |
 | 4 | #16 | Correcciones de la página Validar Datos | #4 (tras #15) | 0,5–1 | Pendiente |
 | 5 | #7 | Secretos y sesión | #4 | 0,5–1 | Pendiente |
@@ -88,6 +88,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Convertir a `bool` en modo automático da `True` para `"False"` y `"0"` | `transformador.corregir_tipo_datos` | Valores invertidos |
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
+| El usuario administrador inicial se crea con una contraseña literal en el código (detectado en #1; corresponde a #7) | `init_db` | Credencial pública en el repositorio |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
 | La detección de unidades solo lee letras, así que `m3` se detecta como `m` (sin test) | `transformador.convertir_unidades` | Falla la conversión; la función está sin uso (#6) |
 
