@@ -24,11 +24,12 @@ def verificar_datos_para_validacion(resultados_benchmarking: dict, id_sesion: st
     campos_faltantes = [campo for campo in campos_requeridos if campo not in resultados_benchmarking]
     if campos_faltantes:
         log_audit(
-            id_sesion,
-            usuario,
-            "DATOS_INCOMPLETOS_VALIDACION",
-            "validacion_cruzada",
-            f"Faltan campos: {', '.join(campos_faltantes)}"
+            usuario=usuario,
+            accion="DATOS_INCOMPLETOS_VALIDACION",
+            entidad="validacion_cruzada",
+            id_entidad="N/A",
+            detalles=f"Faltan campos: {', '.join(campos_faltantes)}",
+            id_sesion=id_sesion
         )
         return {
             'datos_ok': False,
@@ -37,11 +38,12 @@ def verificar_datos_para_validacion(resultados_benchmarking: dict, id_sesion: st
         }
     if 'X_test' not in resultados_benchmarking or 'y_test' not in resultados_benchmarking:
         log_audit(
-            id_sesion,
-            usuario,
-            "DATOS_TEST_NO_DISPONIBLES",
-            "validacion_cruzada",
-            "Faltan datos de prueba para validación cruzada"
+            usuario=usuario,
+            accion="DATOS_TEST_NO_DISPONIBLES",
+            entidad="validacion_cruzada",
+            id_entidad="N/A",
+            detalles="Faltan datos de prueba para validación cruzada",
+            id_sesion=id_sesion
         )
         return {
             'datos_ok': False,
@@ -50,11 +52,12 @@ def verificar_datos_para_validacion(resultados_benchmarking: dict, id_sesion: st
         }
     if not resultados_benchmarking.get('modelos_exitosos'):
         log_audit(
-            id_sesion,
-            usuario,
-            "NO_MODELOS_EXITOSOS",
-            "validacion_cruzada",
-            "No hay modelos exitosos disponibles para validación cruzada"
+            usuario=usuario,
+            accion="NO_MODELOS_EXITOSOS",
+            entidad="validacion_cruzada",
+            id_entidad="N/A",
+            detalles="No hay modelos exitosos disponibles para validación cruzada",
+            id_sesion=id_sesion
         )
         return {
             'datos_ok': False,
@@ -62,11 +65,12 @@ def verificar_datos_para_validacion(resultados_benchmarking: dict, id_sesion: st
             'solucion': "Ejecute un benchmarking que produzca al menos un modelo válido"
         }
     log_audit(
-        id_sesion,
-        usuario,
-        "DATOS_VALIDACION_OK",
-        "validacion_cruzada",
-        "Todos los datos necesarios están disponibles para validación cruzada"
+        usuario=usuario,
+        accion="DATOS_VALIDACION_OK",
+        entidad="validacion_cruzada",
+        id_entidad="N/A",
+        detalles="Todos los datos necesarios están disponibles para validación cruzada",
+        id_sesion=id_sesion
     )
     return {
         'datos_ok': True,
@@ -103,11 +107,12 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
             n_jobs=-1
         )
         log_audit(
-            id_sesion,
-            usuario,
-            "VALIDACION_CRUZADA_OK",
-            "validacion_cruzada",
-            f"Validación cruzada ejecutada correctamente. Media: {np.mean(cv_scores):.3f}"
+            usuario=usuario,
+            accion="VALIDACION_CRUZADA_OK",
+            entidad="validacion_cruzada",
+            id_entidad=type(modelo).__name__,
+            detalles=f"Validación cruzada ejecutada correctamente. Media: {np.mean(cv_scores):.3f}",
+            id_sesion=id_sesion
         )
         return {
             'cv_scores': cv_scores.tolist(),
@@ -121,11 +126,12 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
         }
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_VALIDACION_CRUZADA",
-            "validacion_cruzada",
-            f"Error en validación cruzada: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_VALIDACION_CRUZADA",
+            entidad="validacion_cruzada",
+            id_entidad=type(modelo).__name__,
+            detalles=f"Error en validación cruzada: {str(e)}",
+            id_sesion=id_sesion
         )
         return {
             'error': f'Error en validación cruzada: {str(e)}',
@@ -163,11 +169,12 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
             validation_scores = result[2]
         except Exception as learning_error:
             log_audit(
-                id_sesion,
-                usuario,
-                "ERROR_CURVAS_APRENDIZAJE",
-                "validacion_cruzada",
-                f"Error en curvas de aprendizaje: {str(learning_error)}"
+                usuario=usuario,
+                accion="ERROR_CURVAS_APRENDIZAJE",
+                entidad="validacion_cruzada",
+                id_entidad=type(modelo).__name__,
+                detalles=f"Error en curvas de aprendizaje: {str(learning_error)}",
+                id_sesion=id_sesion
             )
             return {
                 'error': f'Error en curvas de aprendizaje: {str(learning_error)}',
@@ -179,11 +186,12 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
         validation_scores_std = np.std(validation_scores, axis=1)
         overfitting_gap = train_scores_mean - validation_scores_mean
         log_audit(
-            id_sesion,
-            usuario,
-            "CURVAS_APRENDIZAJE_OK",
-            "validacion_cruzada",
-            f"Curvas de aprendizaje generadas correctamente. Gap final: {float(overfitting_gap[-1]):.3f}"
+            usuario=usuario,
+            accion="CURVAS_APRENDIZAJE_OK",
+            entidad="validacion_cruzada",
+            id_entidad=type(modelo).__name__,
+            detalles=f"Curvas de aprendizaje generadas correctamente. Gap final: {float(overfitting_gap[-1]):.3f}",
+            id_sesion=id_sesion
         )
         return {
             'train_sizes': train_sizes_abs.tolist(),
@@ -199,11 +207,12 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
         }
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_GENERAR_CURVAS_APRENDIZAJE",
-            "validacion_cruzada",
-            f"Error generando curvas de aprendizaje: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_GENERAR_CURVAS_APRENDIZAJE",
+            entidad="validacion_cruzada",
+            id_entidad=type(modelo).__name__,
+            detalles=f"Error generando curvas de aprendizaje: {str(e)}",
+            id_sesion=id_sesion
         )
         return {
             'error': f'Error generando curvas de aprendizaje: {str(e)}',
@@ -263,11 +272,12 @@ def generar_diagnostico_avanzado(cv_results, learning_results, metricas_original
         'scoring_metric': cv_results.get('scoring_metric', 'N/A')
     }
     log_audit(
-        id_sesion,
-        usuario,
-        "DIAGNOSTICO_AVANZADO_OK",
-        "validacion_cruzada",
-        f"Diagnóstico avanzado generado. Overfitting: {diagnostico['overfitting']}, Underfitting: {diagnostico['underfitting']}"
+        usuario=usuario,
+        accion="DIAGNOSTICO_AVANZADO_OK",
+        entidad="validacion_cruzada",
+        id_entidad="N/A",
+        detalles=f"Diagnóstico avanzado generado. Overfitting: {diagnostico['overfitting']}, Underfitting: {diagnostico['underfitting']}",
+        id_sesion=id_sesion
     )
     return diagnostico
 
@@ -323,11 +333,12 @@ def generar_recomendaciones_avanzadas(diagnostico, cv_results, learning_results,
             "Preparar para deployment con monitoreo de drift"
         ])
     log_audit(
-        id_sesion,
-        usuario,
-        "RECOMENDACIONES_AVANZADAS_OK",
-        "validacion_cruzada",
-        f"Recomendaciones avanzadas generadas. Total: {len(recomendaciones)}"
+        usuario=usuario,
+        accion="RECOMENDACIONES_AVANZADAS_OK",
+        entidad="validacion_cruzada",
+        id_entidad="N/A",
+        detalles=f"Recomendaciones avanzadas generadas. Total: {len(recomendaciones)}",
+        id_sesion=id_sesion
     )
     return recomendaciones
 
@@ -347,11 +358,12 @@ def generar_analisis_completo_validacion_cruzada(modelo, resultados_benchmarking
         modelo_objeto = modelo.get('modelo_objeto')
         if modelo_objeto is None:
             log_audit(
-                id_sesion,
-                usuario,
-                "ERROR_OBJETO_MODELO",
-                "validacion_cruzada",
-                "Objeto del modelo no disponible para validación cruzada"
+                usuario=usuario,
+                accion="ERROR_OBJETO_MODELO",
+                entidad="validacion_cruzada",
+                id_entidad=modelo.get('nombre', 'N/A'),
+                detalles="Objeto del modelo no disponible para validación cruzada",
+                id_sesion=id_sesion
             )
             return {
                 'error': 'Objeto del modelo no disponible para validación cruzada',
@@ -398,20 +410,22 @@ def generar_analisis_completo_validacion_cruzada(modelo, resultados_benchmarking
             'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         }
         log_audit(
-            id_sesion,
-            usuario,
-            "ANALISIS_VALIDACION_CRUZADA_OK",
-            "validacion_cruzada",
-            f"Análisis completo de validación cruzada generado para modelo: {modelo['nombre']}"
+            usuario=usuario,
+            accion="ANALISIS_VALIDACION_CRUZADA_OK",
+            entidad="validacion_cruzada",
+            id_entidad=modelo.get('nombre', 'N/A'),
+            detalles=f"Análisis completo de validación cruzada generado para modelo: {modelo['nombre']}",
+            id_sesion=id_sesion
         )
         return resultados
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_VALIDACION_CRUZADA",
-            "validacion_cruzada",
-            f"Error en análisis de validación cruzada: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_VALIDACION_CRUZADA",
+            entidad="validacion_cruzada",
+            id_entidad="N/A",
+            detalles=f"Error en análisis de validación cruzada: {str(e)}",
+            id_sesion=id_sesion
         )
         return {
             'error': f'Error generando análisis de validación cruzada: {str(e)}',

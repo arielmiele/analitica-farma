@@ -40,7 +40,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | Orden | Issue | Refactor | Depende de | Días | Estado |
 |---|---|---|---|---|---|
 | 1 | #4 | pytest, ruff y CI | — | 1,5–2 | Terminado |
-| 2 | #1 | Orden de argumentos de `log_audit` | #4 | 0,5–1 | Pendiente |
+| 2 | #1 | Orden de argumentos de `log_audit` | #4 | 0,5–1 | Terminado |
 | 3 | #15 | Variables categóricas llegan al modelo | #4 (tras #1) | 0,5–1 | Pendiente |
 | 4 | #16 | Correcciones de la página Validar Datos | #4 (tras #15) | 0,5–1 | Pendiente |
 | 5 | #7 | Secretos y sesión | #4 | 0,5–1 | Pendiente |
@@ -69,6 +69,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-14 · #1 · Orden de argumentos de `log_audit`
+- Qué cambió: la firma es solo por nombre y las 78 llamadas posicionales pasaron a ser por nombre.
+- Por qué: 42 llamadas guardaban los campos de auditoría en columnas equivocadas (H1).
+- Resultado medible: llamadas cruzadas 42 → 0; posicionales 78 → 0; tests 79 → 82.
+- Riesgo y verificación: un test serializa un modelo y comprueba cada columna; otro revisa todas las llamadas sin ejecutarlas. CI en verde en la rama. La app no se probó a mano.
+- Rompe: las filas nuevas y las anteriores tienen distinta disposición; ver `ARQUITECTURA.md`.
+
 ### 2026-12-14 · #4 · pytest, ruff y CI
 - Qué cambió: `pyproject.toml`, `tests/`, `requirements-dev.txt` y CI en Python 3.11 y 3.13. `.gitignore` ya no oculta `.github/workflows/`.
 - Por qué: no había tests ni CI (H3); los refactores siguientes necesitan una red.
@@ -88,6 +95,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Convertir a `bool` en modo automático da `True` para `"False"` y `"0"` | `transformador.corregir_tipo_datos` | Valores invertidos |
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
+| El usuario administrador inicial se crea con una contraseña literal en el código (detectado en #1; corresponde a #7) | `init_db` | Credencial pública en el repositorio |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
 | La detección de unidades solo lee letras, así que `m3` se detecta como `m` (sin test) | `transformador.convertir_unidades` | Falla la conversión; la función está sin uso (#6) |
 

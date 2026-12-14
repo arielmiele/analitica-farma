@@ -26,20 +26,22 @@ def serializar_modelo(modelo: Any, id_sesion: str, usuario: str) -> Optional[str
         joblib.dump(modelo, buffer, compress=3)
         serialized_model = base64.b64encode(buffer.getvalue()).decode('utf-8')
         log_audit(
-            id_sesion,
-            usuario,
-            "SERIALIZACION_MODELO_OK",
-            "modelo_serializer",
-            f"Modelo serializado correctamente ({len(serialized_model)} bytes)"
+            usuario=usuario,
+            accion="SERIALIZACION_MODELO_OK",
+            entidad="modelo_serializer",
+            id_entidad=type(modelo).__name__,
+            detalles=f"Modelo serializado correctamente ({len(serialized_model)} bytes)",
+            id_sesion=id_sesion
         )
         return serialized_model
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_SERIALIZAR_MODELO",
-            "modelo_serializer",
-            f"Error al serializar modelo: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_SERIALIZAR_MODELO",
+            entidad="modelo_serializer",
+            id_entidad=type(modelo).__name__,
+            detalles=f"Error al serializar modelo: {str(e)}",
+            id_sesion=id_sesion
         )
         return None
 
@@ -59,20 +61,22 @@ def deserializar_modelo(serialized_model: str, id_sesion: str, usuario: str) -> 
         buffer = io.BytesIO(base64.b64decode(serialized_model))
         modelo = joblib.load(buffer)
         log_audit(
-            id_sesion,
-            usuario,
-            "DESERIALIZACION_MODELO_OK",
-            "modelo_serializer",
-            "Modelo deserializado correctamente"
+            usuario=usuario,
+            accion="DESERIALIZACION_MODELO_OK",
+            entidad="modelo_serializer",
+            id_entidad=type(modelo).__name__,
+            detalles="Modelo deserializado correctamente",
+            id_sesion=id_sesion
         )
         return modelo
     except Exception as e:
         log_audit(
-            id_sesion,
-            usuario,
-            "ERROR_DESERIALIZAR_MODELO",
-            "modelo_serializer",
-            f"Error al deserializar modelo: {str(e)}"
+            usuario=usuario,
+            accion="ERROR_DESERIALIZAR_MODELO",
+            entidad="modelo_serializer",
+            id_entidad="N/A",
+            detalles=f"Error al deserializar modelo: {str(e)}",
+            id_sesion=id_sesion
         )
         return None
 

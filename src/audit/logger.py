@@ -69,6 +69,7 @@ def setup_logger(
 
 
 def log_audit(
+    *,  # solo por nombre: un orden equivocado guardaba los campos cruzados sin error
     usuario,
     accion: str,
     entidad: str,

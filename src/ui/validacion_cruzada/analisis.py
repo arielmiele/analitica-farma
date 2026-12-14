@@ -88,4 +88,11 @@ def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_ses
             
     except Exception as e:
         st.error(f"❌ Error durante el análisis: {str(e)}")
-        log_audit(id_sesion, usuario, "ERROR_VALIDACION_CRUZADA", "validacion_cruzada_ui", str(e))
+        log_audit(
+            usuario=usuario,
+            accion="ERROR_VALIDACION_CRUZADA",
+            entidad="validacion_cruzada_ui",
+            id_entidad=modelo.get('nombre', 'N/A'),
+            detalles=str(e),
+            id_sesion=id_sesion
+        )

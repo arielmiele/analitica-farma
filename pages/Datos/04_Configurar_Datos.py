@@ -67,14 +67,14 @@ else:
             if st.button("🔢 Regresión", use_container_width=True):
                 st.session_state.tipo_problema = "regresion"
                 st.session_state.paso_configuracion = 1
-                log_audit(usuario_id, "SELECCION_TIPO_PROBLEMA", "configurar_datos", st.session_state.filename, "Usuario seleccionó problema de regresión", id_sesion=st.session_state.get("id_sesion", "sin_sesion"))
+                log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=st.session_state.filename, detalles="Usuario seleccionó problema de regresión", id_sesion=st.session_state.get("id_sesion", "sin_sesion"))
                 st.rerun()
                 
         with col2:
             if st.button("🏷️ Clasificación", use_container_width=True):
                 st.session_state.tipo_problema = "clasificacion"
                 st.session_state.paso_configuracion = 1
-                log_audit(usuario_id, "SELECCION_TIPO_PROBLEMA", "configurar_datos", st.session_state.filename, "Usuario seleccionó problema de clasificación", id_sesion=st.session_state.get("id_sesion", "sin_sesion"))
+                log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=st.session_state.filename, detalles="Usuario seleccionó problema de clasificación", id_sesion=st.session_state.get("id_sesion", "sin_sesion"))
                 st.rerun()
                 
     elif st.session_state.paso_configuracion == 1:        
@@ -179,11 +179,11 @@ else:
                                         st.session_state.modelo_recomendado = None
                                         st.session_state.interpretabilidad = None
                                         log_audit(
-                                            usuario_id,
-                                            "INVALIDAR_BENCHMARKING",
-                                            "configurar_datos",
-                                            st.session_state.filename,
-                                            f"Benchmarking invalidado: predictores cambiaron de {len(cols_previas)} a {len(cols_nuevas)} variables",
+                                            usuario=usuario_id,
+                                            accion="INVALIDAR_BENCHMARKING",
+                                            entidad="configurar_datos",
+                                            id_entidad=st.session_state.filename,
+                                            detalles=f"Benchmarking invalidado: predictores cambiaron de {len(cols_previas)} a {len(cols_nuevas)} variables",
                                             id_sesion=st.session_state.get("id_sesion", "sin_sesion")
                                         )
 
@@ -196,11 +196,11 @@ else:
                                 
                                 # Registrar acción
                                 log_audit(
-                                    usuario_id, 
-                                    "CONFIGURACION_VARIABLES", 
-                                    "configurar_datos", 
-                                    st.session_state.filename,
-                                    f"Variable objetivo: {variable_objetivo}, Predictoras: {variables_seleccionadas}",
+                                    usuario=usuario_id, 
+                                    accion="CONFIGURACION_VARIABLES", 
+                                    entidad="configurar_datos", 
+                                    id_entidad=st.session_state.filename,
+                                    detalles=f"Variable objetivo: {variable_objetivo}, Predictoras: {variables_seleccionadas}",
                                     id_sesion=st.session_state.get("id_sesion", "sin_sesion")
                                 )
                                 
@@ -255,11 +255,11 @@ else:
             if st.button("➡️ Entrenar Modelos", use_container_width=True):
                 # Registrar acción
                 log_audit(
-                    usuario_id, 
-                    "NAVEGACION", 
-                    "entrenar_modelos", 
-                    st.session_state.filename,
-                    f"Continuar con entrenamiento de modelos para {st.session_state.filename}",
+                    usuario=usuario_id, 
+                    accion="NAVEGACION", 
+                    entidad="entrenar_modelos", 
+                    id_entidad=st.session_state.filename,
+                    detalles=f"Continuar con entrenamiento de modelos para {st.session_state.filename}",
                     id_sesion=st.session_state.get("id_sesion", "sin_sesion")
                 )
                 st.switch_page("pages/Machine Learning/05_Entrenar_Modelos.py")

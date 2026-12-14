@@ -42,7 +42,7 @@ Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` impleme
 
 ## Contrato de auditoría
 
-`log_audit(usuario, accion, entidad, id_entidad, detalles, id_sesion=None)`, siempre con argumentos por nombre.
+`log_audit(*, usuario, accion, entidad, id_entidad, detalles, id_sesion=None)`. Solo admite argumentos por nombre: una llamada posicional falla con `TypeError`.
 
 | Campo | Significado |
 |---|---|
@@ -54,7 +54,18 @@ Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` impleme
 | `fecha` | Objetivo (#2): UTC con el mismo formato en ambos backends |
 | `id_sesion` | Sesión de la aplicación, opcional |
 
-Si falla la escritura, el flujo continúa y el fallo deja un rastro visible (#2). Las filas generadas antes de #1 por 42 llamadas con el orden de argumentos incorrecto se reconocen porque `usuario` contiene un id de sesión y `accion` un id de usuario; su destino se decide en #1.
+Si falla la escritura, el flujo continúa y el fallo deja un rastro visible (#2). 
+### Filas anteriores a #1
+
+Antes de #1, 42 llamadas guardaban los campos cruzados. Esas filas no se modifican. Se reconocen y se leen así:
+
+```sql
+-- SQLite; en PostgreSQL usar strpos en lugar de instr
+SELECT usuario AS id_sesion, accion AS usuario, entidad AS accion,
+       id_entidad AS entidad, detalles, fecha
+FROM auditoria
+WHERE id_sesion IS NULL AND entidad = upper(entidad) AND instr(entidad, '_') > 0;
+```
 
 ## Brechas conocidas
 
