@@ -7,17 +7,16 @@ from datetime import datetime
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 # Importar módulos de la aplicación
-from src.audit.logger import setup_logger, log_audit
+from src.audit.logger import log_audit
 from src.datos.validador import validar_estructura, validar_variable_objetivo
 from src.modelos.configurador import guardar_configuracion_modelo
 
-# Configurar el logger
+# Id numérico del usuario para la trazabilidad
 usuario_id_raw = st.session_state.get("usuario_id", "sistema")
 try:
     usuario_id = int(usuario_id_raw)
 except (ValueError, TypeError):
     usuario_id = 0  # Valor por defecto si no es convertible a int
-logger = setup_logger("configurar_datos")
 
 # Inicializar session_state para esta página
 if 'variable_objetivo' not in st.session_state:

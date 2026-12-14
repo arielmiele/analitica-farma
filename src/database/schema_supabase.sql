@@ -87,6 +87,22 @@ CREATE TABLE IF NOT EXISTS auditoria (
     id_sesion   TEXT
 );
 
+-- La auditoría solo admite altas, también para service_role. Se puede ejecutar varias veces.
+CREATE OR REPLACE FUNCTION impedir_cambios_auditoria() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+    RAISE EXCEPTION 'auditoria solo admite altas: % no permitido', TG_OP;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS auditoria_sin_cambios ON auditoria;
+CREATE TRIGGER auditoria_sin_cambios BEFORE UPDATE OR DELETE ON auditoria
+    FOR EACH ROW EXECUTE FUNCTION impedir_cambios_auditoria();
+
+DROP TRIGGER IF EXISTS auditoria_sin_truncate ON auditoria;
+CREATE TRIGGER auditoria_sin_truncate BEFORE TRUNCATE ON auditoria
+    FOR EACH STATEMENT EXECUTE FUNCTION impedir_cambios_auditoria();
+
 -- Historial de ejecuciones (dashboard)
 CREATE TABLE IF NOT EXISTS historial_ejecuciones (
     id                  SERIAL PRIMARY KEY,

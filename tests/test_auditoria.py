@@ -1,12 +1,16 @@
 """Contrato de log_audit: cada valor en su columna y argumentos siempre por nombre."""
 import ast
+import re
+import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from sklearn.linear_model import LinearRegression
 
 from src.audit.logger import log_audit
-from src.database import auditoria_db, sqlite_conn
+from src.database import auditoria_db, sqlite_conn, supabase_conn
 from src.database.init_db import _CREATE_TABLES
 from src.modelos.modelo_serializer import serializar_modelo
 
@@ -15,6 +19,7 @@ REGISTRAR_REAL = auditoria_db.registrar_auditoria
 
 RAIZ = Path(__file__).parent.parent
 OBLIGATORIOS = {"usuario", "accion", "entidad", "id_entidad", "detalles"}
+EVENTO = {"usuario": "usuario-7", "accion": "PRUEBA", "entidad": "tests", "id_entidad": "objeto-1", "detalles": "detalle"}
 
 
 @pytest.fixture
@@ -41,6 +46,42 @@ def test_serializar_un_modelo_deja_cada_valor_en_su_columna(base_temporal):
     assert fila["entidad"] == "modelo_serializer"
     assert fila["id_entidad"] == "LinearRegression"
     assert fila["detalles"].startswith("Modelo serializado correctamente")
+
+
+def test_si_la_escritura_falla_el_evento_queda_en_el_log_y_no_se_lanza(base_temporal, caplog):
+    base_temporal.execute("DROP TABLE auditoria")
+
+    log_audit(id_sesion="sesion-123", **EVENTO)
+
+    registro = caplog.records[-1]
+    assert registro.levelname == "ERROR"
+    assert all(valor in registro.getMessage() for valor in [*EVENTO.values(), "sesion-123"])
+    assert registro.exc_info[0] is sqlite3.OperationalError
+
+
+def test_los_dos_backends_guardan_la_fecha_en_utc_con_el_mismo_formato(base_temporal, monkeypatch):
+    log_audit(**EVENTO)
+    en_sqlite = base_temporal.execute("SELECT fecha FROM auditoria").fetchone()["fecha"]
+
+    cliente = MagicMock()
+    monkeypatch.setattr(auditoria_db, "get_backend", lambda: "supabase")
+    monkeypatch.setattr(supabase_conn, "get_client", lambda: cliente)
+    log_audit(**EVENTO)
+    en_supabase = cliente.table.return_value.insert.call_args.args[0]["fecha"]
+
+    for fecha in (en_sqlite, en_supabase):
+        assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", fecha)
+        assert datetime.fromisoformat(fecha).utcoffset() == timedelta(0)
+
+
+@pytest.mark.parametrize("sentencia", ["UPDATE auditoria SET usuario = 'otro'", "DELETE FROM auditoria"])
+def test_la_auditoria_no_se_puede_modificar_ni_borrar(base_temporal, sentencia):
+    log_audit(**EVENTO)
+
+    with pytest.raises(sqlite3.IntegrityError, match="solo admite altas"):
+        base_temporal.execute(sentencia)
+
+    assert [f["usuario"] for f in base_temporal.execute("SELECT usuario FROM auditoria")] == ["usuario-7"]
 
 
 def test_log_audit_rechaza_argumentos_posicionales(auditoria):
