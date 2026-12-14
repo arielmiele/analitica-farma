@@ -5,6 +5,7 @@ Compatible con fpdf2 >= 2.x (API Unicode nativa).
 """
 import io
 import os
+import re
 import tempfile
 from datetime import datetime
 from fpdf import FPDF
@@ -110,14 +111,18 @@ def _grafico_barras_modelos(benchmarking: dict):
         bars = ax.barh(nombres, valores, color="#4C8BF5", edgecolor="white")
         ax.set_xlabel(label)
         ax.set_title(f"Comparacion de modelos - {label}")
-        ax.set_xlim(0, 1.05)
+        # R2 puede ser negativo: el eje se abre hacia la izquierda con lugar para la cifra
+        minimo = min(0.0, min(valores))
+        margen = (1 - minimo) * 0.01
+        ax.set_xlim(minimo - margen * 12 if minimo < 0 else 0, 1.05)
+        ax.axvline(0, color="#888888", linewidth=0.8)
         for bar, val in zip(bars, valores):
-            ax.text(val + 0.01, bar.get_y() + bar.get_height() / 2,
-                    f"{val:.4f}", va="center", fontsize=8)
+            ax.text(val - margen if val < 0 else val + margen, bar.get_y() + bar.get_height() / 2,
+                    f"{val:.4f}", va="center", ha="right" if val < 0 else "left", fontsize=8)
         plt.tight_layout()
 
         buf = io.BytesIO()
-        fig.savefig(buf, format="png", dpi=110)
+        fig.savefig(buf, format="png", dpi=110, bbox_inches="tight")
         plt.close(fig)
         buf.seek(0)
         return buf.read()
@@ -134,9 +139,11 @@ def _grafico_shap(importancias: dict, top_n: int = 20):
 
         def _to_float(x):
             try:
-                return abs(float(x))
+                valor = abs(float(x))
             except (ValueError, TypeError):
                 return 0.0
+            # Por debajo de esto es ruido de redondeo; el eje lo ampliaría como si importara
+            return valor if valor > 1e-9 else 0.0
 
         items = sorted(importancias.items(), key=lambda x: _to_float(x[1]), reverse=True)[:top_n]
         if not items:
@@ -149,7 +156,7 @@ def _grafico_shap(importancias: dict, top_n: int = 20):
         bars = ax.barh(nombres, valores, color="#5B8DB8", edgecolor="white")
         ax.set_xlabel("Importancia SHAP (valor absoluto medio)")
         ax.set_title(f"Top {len(nombres)} variables - Importancia SHAP")
-        ax.set_xlim(0, max(valores) * 1.18 if valores else 1)
+        ax.set_xlim(0, max(valores) * 1.18 or 1)
         for bar, val in zip(bars, valores):
             ax.text(val + max(valores) * 0.01, bar.get_y() + bar.get_height() / 2,
                     f"{val:.4f}", va="center", fontsize=7)
@@ -190,7 +197,8 @@ def generar_reporte_completo(
     """
     fecha_str = datetime.now().strftime("%Y%m%d_%H%M%S")
     fecha_legible = datetime.now().strftime("%d/%m/%Y %H:%M")
-    nombre_archivo = f"Reporte_{nombre_dataset}_{fecha_str}.pdf"
+    nombre_base = re.sub(r"\.csv$", "", nombre_dataset, flags=re.IGNORECASE)
+    nombre_archivo = f"Reporte_{nombre_base}_{fecha_str}.pdf"
 
     pdf = _PDF()
     pdf.set_meta(usuario=usuario, fecha=fecha_legible)
@@ -338,7 +346,7 @@ def generar_reporte_completo(
         modelo_obj = modelo_seleccionado.get("modelo_recomendado", modelo_seleccionado)
         if isinstance(modelo_obj, dict):
             nombre_mod = modelo_obj.get("nombre", modelo_seleccionado.get("nombre", "N/D"))
-            criterio = modelo_seleccionado.get("criterio", "N/D")
+            criterio = modelo_seleccionado.get("criterio_usado", "N/D")
             justificacion = modelo_seleccionado.get("justificacion", "")
             metricas_mod = modelo_obj.get("metricas", {})
 

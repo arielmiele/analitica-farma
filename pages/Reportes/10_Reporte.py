@@ -20,7 +20,7 @@ transformaciones = session.obtener_estado("transformaciones", [])
 benchmarking = session.obtener_estado("resultados_benchmarking", {})
 modelo_seleccionado = session.obtener_estado("modelo_recomendado", {})
 interpretabilidad = session.obtener_estado("interpretabilidad", {})
-nombre_dataset = session.obtener_estado("nombre_dataset", "dataset")
+nombre_dataset = session.obtener_estado("filename")
 imagenes = session.obtener_estado("imagenes_reporte", None)
 
 # Validación flexible: si falta algún dato, se avisa pero se permite generar el reporte
@@ -38,7 +38,7 @@ if not interpretabilidad:
     interpretabilidad = {"mensaje": "No existen resultados de interpretabilidad para esta sesión."}
     faltantes.append("Interpretabilidad")
 if not nombre_dataset:
-    nombre_dataset = "No se registró nombre de dataset en esta sesión."
+    nombre_dataset = "sin nombre"  # también forma parte del nombre del PDF
     faltantes.append("Nombre de dataset")
 
 if faltantes:
