@@ -6,6 +6,7 @@ from src.audit.logger import setup_logger, log_audit
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
+from src.state.secretos import SecretoFaltante, leer_secreto
 from src.state.session_manager import SessionManager
 from src.database.usuarios_db import cargar_credentials_para_auth, obtener_usuario_por_email
 
@@ -37,12 +38,21 @@ if SessionManager.is_logged_in():
     st.switch_page("pages/Datos/01_Cargar_Datos.py")
 
 # ── Configurar streamlit-authenticator ────────────────────────────────────────
+try:
+    cookie_key = leer_secreto("auth", "cookie_key", "AUTH_COOKIE_KEY")
+except SecretoFaltante as e:
+    st.error(str(e))
+    st.stop()
+
+# La librería pide por adelantado los hashes de todos los usuarios activos; no salen del servidor
 credentials = cargar_credentials_para_auth()
 
 authenticator = stauth.Authenticate(
     credentials=credentials,
     cookie_name="analitica_farma_auth",
-    cookie_key="analitica_farma_local_secret_key",
+    cookie_key=cookie_key,
+    # 0: no se guarda cookie en el navegador; al recargar se vuelve a pedir la contraseña.
+    # Una cookie ya presente se sigue leyendo, por eso cookie_key tiene que ser secreto
     cookie_expiry_days=0,
 )
 
