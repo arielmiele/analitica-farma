@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-14 · #16 · Correcciones de la página Validar Datos
+- Qué cambió: las opciones de corrección se traducen a tipos; "categórica" convierte a `category` y "fecha" devuelve fechas reales, leídas con un único formato (ISO, luego día/mes/año). La extracción respeta las variables elegidas y los duplicados auditan la sesión correcta. Los mensajes de corrección, duplicados y extracción sobreviven al redibujado e indican cuántas filas se borraron o qué columnas se crearon. Los agrupamientos usan `observed=True`.
+- Por qué: todas las opciones daban error, la selección de variables entraba como `id_sesion` y los mensajes se borraban antes de verse.
+- Resultado medible: opciones con error: todas → ninguna; tests 86 → 110.
+- Riesgo y verificación: tests de la página con `AppTest` y del transformador; los de agrupamiento fallan sin `observed=True`.
+- Rompe: `corregir_tipo_datos` a `datetime` devolvía texto y ahora devuelve fechas; una columna numérica convertida a categórica entra al modelo como one-hot.
+
 ### 2026-12-14 · #15 · Variables categóricas llegan al modelo
 - Qué cambió: las columnas one-hot y las booleanas pasan al modelo como números.
 - Por qué: se descartaban antes de entrenar, sin aviso en pantalla.
@@ -98,9 +105,11 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 |---|---|---|
 | SHAP recibe los datos sin escalar, pero los modelos se entrenan escalados y el `StandardScaler` no se guarda (detectado en #15; encaja en #14; por lectura, sin test) | `09_Explicar_Modelo` | Las explicaciones probablemente no son fiables |
 | La página compara columnas codificadas con nombres originales (detectado en #15) | `09_Explicar_Modelo` | Avisa que la configuración "difiere" aunque no haya cambiado, con fechas y categóricas |
-| La corrección de tipos pasa el texto de la opción como tipo de dato (#16, por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Las opciones de la pantalla dan error |
-| La selección de variables de fecha entra como `id_sesion` (#16, por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Extrae todas y audita una sesión incorrecta |
-| La detección de duplicados recibe las columnas elegidas en el lugar de `id_sesion` (detectado en la verificación de #15; corresponde a #16) | `pages/Datos/02_Validar_Datos.py` | Ignora la selección y audita una sesión incorrecta |
+| La validación de fechas, la extracción de variables y el entrenamiento leen el texto de una fecha como mes/día (detectado en #16; sin test). Convertir antes la columna lo evita | `validador`, `transformador`, `entrenador` | Fechas día/mes mal interpretadas |
+| "Gestionar duplicados" borra filas sin pedir confirmación y el nombre del botón no lo dice (verificación de #16) | `pages/Datos/02_Validar_Datos.py` | Borrado inesperado; se recupera volviendo a cargar el archivo |
+| La detección de columnas de fecha mira 5 valores al azar (#16; por lectura) | `validador.validar_tipos_datos` | Con algunos valores inválidos, la opción de convertir aparece o no según la ejecución |
+| La sugerencia de extraer variables de una fecha válida se cuenta como problema (verificación de #16) | `validador.validar_fechas` | Cartel rojo aunque no haya errores |
+| El resumen de duplicados no se recalcula después de corregir tipos o extraer variables (#16; por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Puede mostrar datos desactualizados |
 | Algunas filas quedan con `usuario` `sistema` e `id_sesion` `sin_sesion` aunque hay sesión iniciada (verificación de #15) | `visualizacion`, `recomendador` | Trazabilidad incompleta |
 | Cada redibujado vuelve a deserializar los modelos: 54 filas en una sola pasada (verificación de #15; encaja en #10) | páginas 06 a 09 | Ruido en la auditoría |
 | La sección SHAP del PDF sale vacía: recibe la tabla de importancias como `{'feature': …, 'importance': …}` y espera `{variable: valor}` (#17) | `09_Explicar_Modelo` y `reportes/generador` | El reporte no muestra la interpretabilidad |
