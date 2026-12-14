@@ -30,6 +30,7 @@ from src.ui.validacion_cruzada.analisis import (
     ejecutar_analisis_completo
 )
 from src.audit.logger import log_audit
+from src.ui.avisos_modelos import mostrar_modelos_con_error
 
 
 def main():
@@ -55,6 +56,7 @@ def main():
     
     # Selección de modelo
     modelo, resultados_benchmarking = seleccionar_modelo()
+    mostrar_modelos_con_error(resultados_benchmarking)
 
     if modelo and resultados_benchmarking:
         st.markdown("---")

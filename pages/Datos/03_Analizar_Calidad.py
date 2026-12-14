@@ -5,6 +5,7 @@ import numpy as np
 from src.audit.logger import log_audit
 from src.state.session_manager import SessionManager
 from src.datos import analizador
+from src.errores import ErrorDeOperacion
 
 usuario_id = st.session_state.get("usuario_id", "sistema")
 
@@ -246,18 +247,21 @@ else:
 
     if df is not None:
         calidad_datos = {}
-        # Métricas globales
-        calidad_datos['global'] = analizador.calcular_metricas_basicas(df, id_sesion)
-        calidad_datos['evaluacion'] = analizador.evaluar_calidad_global(df, id_sesion)
-        # Nulos por columna
-        calidad_datos['nulos_por_columna'] = analizador.analizar_nulos_por_columna(df, id_sesion).to_dict(orient='records')
-        # Duplicados
-        calidad_datos['duplicados'] = analizador.analizar_duplicados(df, id_sesion=id_sesion)
-        # Outliers
-        calidad_datos['outliers'] = analizador.detectar_outliers(df, id_sesion=id_sesion)
-        # Estadísticas por columna
-        calidad_datos['estadisticas_columnas'] = analizador.generar_estadisticas_por_columna(df, id_sesion).to_dict(orient='records')
-        # Guardar en sesión
+        try:
+            # Métricas globales
+            calidad_datos['global'] = analizador.calcular_metricas_basicas(df, id_sesion)
+            calidad_datos['evaluacion'] = analizador.evaluar_calidad_global(df, id_sesion)
+            # Nulos por columna
+            calidad_datos['nulos_por_columna'] = analizador.analizar_nulos_por_columna(df, id_sesion).to_dict(orient='records')
+            # Duplicados
+            calidad_datos['duplicados'] = analizador.analizar_duplicados(df, id_sesion=id_sesion)
+            # Outliers
+            calidad_datos['outliers'] = analizador.detectar_outliers(df, id_sesion=id_sesion)
+            # Estadísticas por columna
+            calidad_datos['estadisticas_columnas'] = analizador.generar_estadisticas_por_columna(df, id_sesion).to_dict(orient='records')
+        except ErrorDeOperacion as e:
+            st.error(f"❌ {e}. El reporte no incluirá el resumen de calidad.")
+            calidad_datos = None  # mejor sin resumen que con uno a medias o de otro dataset
         session.guardar_estado("calidad_datos", calidad_datos)
 
     # Botones de navegación al final de la página (siempre visibles)

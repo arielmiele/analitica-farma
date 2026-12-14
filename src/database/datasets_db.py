@@ -2,6 +2,7 @@
 Operaciones CRUD sobre la tabla datasets.
 Soporta SQLite (local, archivos Parquet en disco) y Supabase (cloud, Storage bucket).
 """
+import logging
 import uuid
 import pandas as pd
 from datetime import datetime
@@ -9,6 +10,7 @@ from pathlib import Path
 from typing import Optional, Dict, List
 from src.database.backend import get_backend
 from src.database.sqlite_conn import DB_PATH
+from src.errores import ErrorDeOperacion, al_fallar
 
 _DATASETS_DIR = DB_PATH.parent / "datasets"
 
@@ -23,14 +25,15 @@ def guardar_dataset(
     df: pd.DataFrame,
     id_sesion: str,
     usuario: str,
-) -> Optional[str]:
+) -> str:
     """
     Persiste el DataFrame y registra sus metadatos.
-    Devuelve el id_dataset generado, o None si hubo error.
+    Devuelve el id_dataset generado; si falla lanza ErrorDeOperacion.
     """
-    if get_backend() == "supabase":
-        return _guardar_dataset_supabase(nombre, descripcion, id_usuario, df, id_sesion)
-    return _guardar_dataset_sqlite(nombre, descripcion, id_usuario, df)
+    with al_fallar("No se pudo guardar el dataset"):
+        if get_backend() == "supabase":
+            return _guardar_dataset_supabase(nombre, descripcion, id_usuario, df, id_sesion)
+        return _guardar_dataset_sqlite(nombre, descripcion, id_usuario, df)
 
 
 def listar_datasets(id_usuario: Optional[int] = None) -> List[Dict]:
@@ -40,34 +43,36 @@ def listar_datasets(id_usuario: Optional[int] = None) -> List[Dict]:
     return _listar_datasets_sqlite(id_usuario)
 
 
-def cargar_dataset_fisico(id_dataset: str) -> Optional[pd.DataFrame]:
-    """Carga el archivo Parquet asociado al dataset y devuelve el DataFrame."""
-    if get_backend() == "supabase":
-        return _cargar_dataset_fisico_supabase(id_dataset)
-    return _cargar_dataset_fisico_sqlite(id_dataset)
+def cargar_dataset_fisico(id_dataset: str) -> pd.DataFrame:
+    """Carga el Parquet asociado al dataset; si no se puede, lanza ErrorDeOperacion."""
+    with al_fallar("No se pudo cargar el dataset"):
+        if get_backend() == "supabase":
+            return _cargar_dataset_fisico_supabase(id_dataset)
+        return _cargar_dataset_fisico_sqlite(id_dataset)
 
 
 def eliminar_dataset(id_dataset: str) -> bool:
-    """Elimina el archivo y el registro de metadatos. Devuelve True si tuvo éxito."""
-    if get_backend() == "supabase":
-        return _eliminar_dataset_supabase(id_dataset)
-    return _eliminar_dataset_sqlite(id_dataset)
+    """
+    Elimina el archivo y el registro de metadatos.
+    Devuelve False si el dataset no existe; si falla el borrado lanza ErrorDeOperacion.
+    """
+    with al_fallar("No se pudo eliminar el dataset"):
+        if get_backend() == "supabase":
+            return _eliminar_dataset_supabase(id_dataset)
+        return _eliminar_dataset_sqlite(id_dataset)
 
 
 # ── Implementación SQLite ─────────────────────────────────────────────────────
 
-def _guardar_dataset_sqlite(nombre, descripcion, id_usuario, df) -> Optional[str]:
+def _guardar_dataset_sqlite(nombre, descripcion, id_usuario, df) -> str:
     from src.database.sqlite_conn import get_connection
     _DATASETS_DIR.mkdir(parents=True, exist_ok=True)
     id_dataset = str(uuid.uuid4())
     ruta = _DATASETS_DIR / f"{id_dataset}.parquet"
+    conn = None
     try:
         df.to_parquet(str(ruta), index=False)
-    except Exception:
-        return None
-
-    conn = get_connection()
-    try:
+        conn = get_connection()
         conn.execute(
             """INSERT INTO datasets (id_dataset, nombre, descripcion, fecha_creacion, id_usuario, ruta_archivo, filas, columnas)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
@@ -77,11 +82,12 @@ def _guardar_dataset_sqlite(nombre, descripcion, id_usuario, df) -> Optional[str
         )
         conn.commit()
     except Exception:
+        # Sin registro, el archivo (quizás a medio escribir) quedaría huérfano
         ruta.unlink(missing_ok=True)
-        conn.close()
-        return None
+        raise
     finally:
-        conn.close()
+        if conn:
+            conn.close()
     return id_dataset
 
 
@@ -115,13 +121,13 @@ def _obtener_dataset_sqlite(id_dataset) -> Optional[Dict]:
         conn.close()
 
 
-def _cargar_dataset_fisico_sqlite(id_dataset) -> Optional[pd.DataFrame]:
+def _cargar_dataset_fisico_sqlite(id_dataset) -> pd.DataFrame:
     meta = _obtener_dataset_sqlite(id_dataset)
     if not meta or not meta.get("ruta_archivo"):
-        return None
+        raise ErrorDeOperacion("El dataset no está registrado o no tiene un archivo asociado")
     ruta = Path(meta["ruta_archivo"])
     if not ruta.exists():
-        return None
+        raise ErrorDeOperacion(f"No se encontró el archivo del dataset: {ruta.name}")
     return pd.read_parquet(str(ruta))
 
 
@@ -144,7 +150,7 @@ def _eliminar_dataset_sqlite(id_dataset) -> bool:
 
 # ── Implementación Supabase ───────────────────────────────────────────────────
 
-def _guardar_dataset_supabase(nombre, descripcion, id_usuario, df, id_sesion) -> Optional[str]:
+def _guardar_dataset_supabase(nombre, descripcion, id_usuario, df, id_sesion) -> str:
     import io
     from src.database.supabase_conn import get_client, get_storage
 
@@ -156,16 +162,11 @@ def _guardar_dataset_supabase(nombre, descripcion, id_usuario, df, id_sesion) ->
     df.to_parquet(buf, index=False)
     buf.seek(0)
 
-    try:
-        storage = get_storage()
-        storage.from_(_SUPABASE_BUCKET).upload(ruta_storage, buf.getvalue(),
-                                                file_options={"content-type": "application/octet-stream"})
-    except Exception:
-        return None
+    get_storage().from_(_SUPABASE_BUCKET).upload(ruta_storage, buf.getvalue(),
+                                                 file_options={"content-type": "application/octet-stream"})
 
     try:
-        client = get_client()
-        client.table("datasets").insert({
+        get_client().table("datasets").insert({
             "id_dataset": id_dataset,
             "nombre": nombre,
             "descripcion": descripcion,
@@ -179,8 +180,9 @@ def _guardar_dataset_supabase(nombre, descripcion, id_usuario, df, id_sesion) ->
         try:
             get_storage().from_(_SUPABASE_BUCKET).remove([ruta_storage])
         except Exception:
-            pass
-        return None
+            # La limpieza es secundaria: se informa el error original y queda rastro del archivo
+            logging.getLogger(__name__).exception("Quedó sin borrar el archivo %s", ruta_storage)
+        raise
 
     return id_dataset
 
@@ -207,21 +209,16 @@ def _obtener_dataset_supabase(id_dataset) -> Optional[Dict]:
     return None
 
 
-def _cargar_dataset_fisico_supabase(id_dataset) -> Optional[pd.DataFrame]:
+def _cargar_dataset_fisico_supabase(id_dataset) -> pd.DataFrame:
     import io
     from src.database.supabase_conn import get_storage
 
     meta = _obtener_dataset_supabase(id_dataset)
     if not meta or not meta.get("ruta_archivo"):
-        return None
+        raise ErrorDeOperacion("El dataset no está registrado o no tiene un archivo asociado")
 
-    try:
-        storage = get_storage()
-        data = storage.from_(_SUPABASE_BUCKET).download(meta["ruta_archivo"])
-        buf = io.BytesIO(data)
-        return pd.read_parquet(buf)
-    except Exception:
-        return None
+    data = get_storage().from_(_SUPABASE_BUCKET).download(meta["ruta_archivo"])
+    return pd.read_parquet(io.BytesIO(data))
 
 
 def _eliminar_dataset_supabase(id_dataset) -> bool:
@@ -231,17 +228,7 @@ def _eliminar_dataset_supabase(id_dataset) -> bool:
     if not meta:
         return False
 
-    # Borrar archivo de Storage
-    try:
-        storage = get_storage()
-        storage.from_(_SUPABASE_BUCKET).remove([meta.get("ruta_archivo", "")])
-    except Exception:
-        pass
-
-    # Borrar registro
-    try:
-        client = get_client()
-        client.table("datasets").delete().eq("id_dataset", id_dataset).execute()
-    except Exception:
-        return False
+    # Primero el archivo: si falla, el registro se conserva y se puede reintentar
+    get_storage().from_(_SUPABASE_BUCKET).remove([meta.get("ruta_archivo", "")])
+    get_client().table("datasets").delete().eq("id_dataset", id_dataset).execute()
     return True

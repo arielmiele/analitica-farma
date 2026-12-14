@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Dict, Tuple, Optional
 from .modelo_serializer import serializar_modelos_benchmarking, deserializar_modelos_benchmarking
 from src.audit.logger import log_audit
+from src.errores import ErrorDeOperacion
 from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.metrics import (
@@ -465,8 +466,16 @@ def guardar_resultados_benchmarking(
                 id_sesion=id_sesion,
                 dataset_nombre=resultados.get("variable_objetivo", ""),
             )
-        except Exception:
-            pass  # El historial es opcional; no interrumpir el flujo principal
+        except Exception as e:
+            # El historial es secundario: el benchmarking ya se guardó y no debe fallar por esto
+            log_audit(
+                usuario=usuario,
+                accion="ERROR_GUARDAR_HISTORIAL",
+                entidad="entrenador",
+                id_entidad=str(benchmarking_id),
+                detalles=f"El benchmarking se guardó, pero no su historial: {e}",
+                id_sesion=id_sesion
+            )
         log_audit(
             usuario=usuario,
             accion="GUARDAR_BENCHMARKING",
@@ -580,7 +589,8 @@ def preparar_datos_para_ml(X: pd.DataFrame, id_sesion: str, usuario: str) -> pd.
                 for valor in muestra:
                     try:
                         pd.to_datetime(valor)
-                    except Exception:
+                    except (ValueError, TypeError, OverflowError):
+                        # Detección: un valor que no es fecha descarta la columna
                         fechas_validas = False
                         break
                 
@@ -706,6 +716,8 @@ def cargar_modelo_entrenado(modelo_id: Optional[str] = None, listar: bool = Fals
             return modelos_dict
         if modelo_id is not None:
             modelo = next((m for m in modelos if m.get('nombre') == modelo_id), None)
+            if modelo and 'error_carga' in modelo:
+                raise ErrorDeOperacion(modelo['error_carga'])
             if modelo and 'modelo_objeto' in modelo:
                 return modelo['modelo_objeto']
             else:
@@ -728,4 +740,6 @@ def cargar_modelo_entrenado(modelo_id: Optional[str] = None, listar: bool = Fals
             detalles=f"Error en cargar_modelo_entrenado: {str(e)}",
             id_sesion=id_sesion
         )
-        return {} if listar else None
+        if isinstance(e, ErrorDeOperacion):
+            raise
+        raise ErrorDeOperacion(f"No se pudo cargar el modelo entrenado: {e}") from e

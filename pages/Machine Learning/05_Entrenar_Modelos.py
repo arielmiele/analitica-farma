@@ -12,6 +12,7 @@ from src.modelos.entrenador import ejecutar_benchmarking, obtener_ultimo_benchma
 from src.modelos.configurador import guardar_configuracion_modelo
 from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
+from src.ui.avisos_modelos import mostrar_modelos_con_error
 
 # Inicializar gestor de sesión
 session = SessionManager()
@@ -323,8 +324,8 @@ def main():
                         X_procesado[f"{columna}_mes"] = fechas.dt.month
                         X_procesado[f"{columna}_dia"] = fechas.dt.day
                         X_procesado = X_procesado.drop(columns=[columna])
-                    except Exception:
-                        pass  # Ignorar errores en la vista previa
+                    except Exception as e:
+                        st.warning(f"No se pudo previsualizar la conversión de '{columna}': {e}")
         elif opcion_fecha == "Eliminar columnas de fecha":
             X_procesado = X_procesado.drop(columns=columnas_a_procesar)
         
@@ -543,6 +544,7 @@ def mostrar_resumen_resultados(resultados):
         return
     
     st.subheader("📊 Resumen de resultados")
+    mostrar_modelos_con_error(resultados)
     
     # Información general
     col1, col2, col3 = st.columns(3)

@@ -48,7 +48,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Terminado |
 | 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Terminado |
 | 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Terminado |
-| 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
+| 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Terminado |
 | 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
 | 12 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
 | 13 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
@@ -69,6 +69,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-14 · #3 · Errores explícitos
+- Qué cambió: datasets, serialización, análisis de calidad, evaluación y carga de modelos lanzan `ErrorDeOperacion` y la pantalla muestra el motivo; el reporte avisa si falta un gráfico; los `except` que quedan usan tipos específicos o dejan rastro. La lista de benchmarkings anteriores de Evaluar ahora consulta la base de la aplicación con las columnas correctas.
+- Por qué: las fallas se perdían y las pantallas seguían como si nada (H17). Esa lista nunca había funcionado: el error estaba silenciado.
+- Resultado medible: hallazgos `S110`/`S112` exceptuados 8 archivos → 0; funciones que devolvían `None` ante un fallo 4 → 0; tests 112 → 138.
+- Riesgo y verificación: un test del camino de error por función modificada y dos de páginas; carga de un benchmarking real sobre datos sintéticos.
+- Rompe: `guardar_dataset`, `cargar_dataset_fisico`, `serializar_modelo`, `deserializar_modelo` y las funciones del analizador y evaluador lanzan en lugar de devolver `None` o vacío. En Supabase, si no se puede borrar el archivo, el dataset no se elimina.
 
 ### 2026-12-14 · #2 · Auditoría confiable
 - Qué cambió: un fallo de auditoría deja el evento en stderr; la fecha va en UTC con el mismo formato en ambos backends; queda un solo camino de escritura; la tabla solo admite altas.
@@ -158,6 +165,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
 | Las demás tablas siguen guardando la hora local sin zona (#2 solo unificó `auditoria`) | `src/database/` | Fechas no comparables entre backends |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
+| La lista de benchmarkings anteriores lee siempre SQLite, aunque el backend sea Supabase (detectado en #3; por lectura) | `evaluador.obtener_ultimos_benchmarkings` | En la nube la lista saldría vacía |
 
 ## Verificación manual después de cada refactor
 

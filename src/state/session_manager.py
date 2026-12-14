@@ -2,6 +2,7 @@ import streamlit as st
 from typing import Dict, Any
 import datetime
 import pandas as pd
+from src.audit.logger import log_audit
 from src.database.sesiones_db import crear_sesion as _crear_sesion_db, cerrar_sesion
 
 class SessionManager:
@@ -194,8 +195,16 @@ class SessionManager:
         if id_sesion:
             try:
                 cerrar_sesion(id_sesion)
-            except Exception:
-                pass
+            except Exception as e:
+                # Cerrar la sesión en la base es secundario: el usuario tiene que poder salir igual
+                log_audit(
+                    usuario=st.session_state.get("usuario_id", "sistema"),
+                    accion="ERROR_CERRAR_SESION",
+                    entidad="session_manager",
+                    id_entidad=id_sesion,
+                    detalles=f"No se registró el fin de la sesión: {e}",
+                    id_sesion=id_sesion
+                )
 
         # Limpiar el estado de autenticación de streamlit-authenticator
         auth_keys = ["authentication_status", "username", "name", "logout",

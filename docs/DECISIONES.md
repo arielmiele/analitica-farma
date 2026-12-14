@@ -104,6 +104,18 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 - **Descartado:** solo documentarlo.
 - **Consecuencias:** corregir o depurar filas exige quitar el trigger a propósito. No protege de quien administra la base.
 
+### Cuándo un `except` es deliberado (#3)
+- **Contexto:** había `except` que ocultaban fallas reales junto a otros razonables.
+- **Decisión:** solo vale ignorar o absorber un error en dos casos, siempre comentados: (a) fallo esperado, con tipo específico y una alternativa válida; (b) tarea secundaria que no debe cortar el trabajo, dejando rastro en la auditoría o el log.
+- **Descartado:** dejar el comportamiento y solo comentar cada `pass`.
+- **Consecuencias:** ruff (`S110`, `S112`) ya no tiene excepciones por archivo.
+
+### Los fallos se lanzan (#3)
+- **Contexto:** `None` o vacío no dicen qué pasó y se pueden ignorar sin querer.
+- **Decisión:** las operaciones que fallan lanzan `ErrorDeOperacion`; las páginas lo muestran. Un modelo que no se puede guardar o cargar se anota en ese modelo, sin frenar a los demás.
+- **Descartado:** devolver `{success, error}`.
+- **Consecuencias:** se incluyeron funciones que el issue no nombraba (analizador, evaluador, carga de datos y de modelos).
+
 ## Hechos de Supabase por verificar
 
 | Qué | Issue |
@@ -120,7 +132,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #3 | Cuándo un `except` es deliberado |
 | #8 | Dónde vive la configuración y quién toca `st.secrets` |
 | #14 | Métrica de validación cruzada por defecto; clases con pocas muestras |
 | #9 | Nombres canónicos de claves de sesión |

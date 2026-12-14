@@ -6,11 +6,12 @@ y viceversa, permitiendo su almacenamiento en JSON y bases de datos.
 import joblib
 import base64
 import io
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from src.audit.logger import log_audit
+from src.errores import ErrorDeOperacion
 
 
-def serializar_modelo(modelo: Any, id_sesion: str, usuario: str) -> Optional[str]:
+def serializar_modelo(modelo: Any, id_sesion: str, usuario: str) -> str:
     """
     Serializa un modelo de scikit-learn a una cadena base64 que se puede almacenar en JSON.
     
@@ -19,7 +20,9 @@ def serializar_modelo(modelo: Any, id_sesion: str, usuario: str) -> Optional[str
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
     Returns:
-        str: Representación base64 del modelo serializado, o None si falla
+        str: Representación base64 del modelo serializado
+    Raises:
+        ErrorDeOperacion: si no se puede serializar
     """
     try:
         buffer = io.BytesIO()
@@ -43,10 +46,10 @@ def serializar_modelo(modelo: Any, id_sesion: str, usuario: str) -> Optional[str
             detalles=f"Error al serializar modelo: {str(e)}",
             id_sesion=id_sesion
         )
-        return None
+        raise ErrorDeOperacion(f"No se pudo serializar el modelo: {e}") from e
 
 
-def deserializar_modelo(serialized_model: str, id_sesion: str, usuario: str) -> Optional[Any]:
+def deserializar_modelo(serialized_model: str, id_sesion: str, usuario: str) -> Any:
     """
     Deserializa un modelo desde su representación base64.
     
@@ -55,7 +58,9 @@ def deserializar_modelo(serialized_model: str, id_sesion: str, usuario: str) -> 
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
     Returns:
-        Any: El modelo deserializado, o None si falla
+        Any: El modelo deserializado
+    Raises:
+        ErrorDeOperacion: si no se puede reconstruir
     """
     try:
         buffer = io.BytesIO(base64.b64decode(serialized_model))
@@ -78,7 +83,28 @@ def deserializar_modelo(serialized_model: str, id_sesion: str, usuario: str) -> 
             detalles=f"Error al deserializar modelo: {str(e)}",
             id_sesion=id_sesion
         )
-        return None
+        raise ErrorDeOperacion(f"No se pudo reconstruir el modelo guardado: {e}") from e
+
+
+def _serializar_en(modelo: Dict, id_sesion: str, usuario: str) -> None:
+    """Reemplaza el objeto por su versión serializada; un fallo queda anotado y no afecta a los demás."""
+    try:
+        modelo['modelo_serializado'] = serializar_modelo(modelo['modelo_objeto'], id_sesion, usuario)
+        modelo['tiene_modelo_objeto'] = True
+    except ErrorDeOperacion as e:
+        modelo['error_serializacion'] = str(e)
+    del modelo['modelo_objeto']  # no se puede guardar como JSON
+
+
+def _deserializar_en(modelo: Dict, id_sesion: str, usuario: str) -> None:
+    """Reconstruye el objeto; un fallo queda anotado y no afecta a los demás."""
+    if 'modelo_serializado' not in modelo or not modelo.get('tiene_modelo_objeto', False):
+        return
+    try:
+        modelo['modelo_objeto'] = deserializar_modelo(modelo['modelo_serializado'], id_sesion, usuario)
+    except ErrorDeOperacion as e:
+        modelo['error_carga'] = str(e)
+    del modelo['modelo_serializado']
 
 
 def serializar_modelos_benchmarking(resultados: Dict, id_sesion: str, usuario: str) -> Dict:
@@ -96,15 +122,10 @@ def serializar_modelos_benchmarking(resultados: Dict, id_sesion: str, usuario: s
     resultados_serializables = resultados.copy()
     for modelo in resultados_serializables.get('modelos_exitosos', []):
         if 'modelo_objeto' in modelo:
-            modelo['modelo_serializado'] = serializar_modelo(modelo['modelo_objeto'], id_sesion, usuario)
-            modelo['tiene_modelo_objeto'] = True
-            del modelo['modelo_objeto']
-    if (resultados_serializables.get('mejor_modelo') and 
-        'modelo_objeto' in resultados_serializables['mejor_modelo']):
-        mejor_modelo = resultados_serializables['mejor_modelo']
-        mejor_modelo['modelo_serializado'] = serializar_modelo(mejor_modelo['modelo_objeto'], id_sesion, usuario)
-        mejor_modelo['tiene_modelo_objeto'] = True
-        del mejor_modelo['modelo_objeto']
+            _serializar_en(modelo, id_sesion, usuario)
+    mejor_modelo = resultados_serializables.get('mejor_modelo')
+    if mejor_modelo and 'modelo_objeto' in mejor_modelo:
+        _serializar_en(mejor_modelo, id_sesion, usuario)
     return resultados_serializables
 
 
@@ -122,15 +143,6 @@ def deserializar_modelos_benchmarking(resultados: Dict, id_sesion: str, usuario:
     """
     resultados_reconstruidos = resultados.copy()
     for modelo in resultados_reconstruidos.get('modelos_exitosos', []):
-        if 'modelo_serializado' in modelo and modelo.get('tiene_modelo_objeto', False):
-            modelo_objeto = deserializar_modelo(modelo['modelo_serializado'], id_sesion, usuario)
-            if modelo_objeto:
-                modelo['modelo_objeto'] = modelo_objeto
-            del modelo['modelo_serializado']
-    mejor_modelo = resultados_reconstruidos.get('mejor_modelo', {})
-    if 'modelo_serializado' in mejor_modelo and mejor_modelo.get('tiene_modelo_objeto', False):
-        modelo_objeto = deserializar_modelo(mejor_modelo['modelo_serializado'], id_sesion, usuario)
-        if modelo_objeto:
-            mejor_modelo['modelo_objeto'] = modelo_objeto
-        del mejor_modelo['modelo_serializado']
+        _deserializar_en(modelo, id_sesion, usuario)
+    _deserializar_en(resultados_reconstruidos.get('mejor_modelo', {}), id_sesion, usuario)
     return resultados_reconstruidos
