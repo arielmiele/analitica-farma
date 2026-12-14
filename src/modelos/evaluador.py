@@ -1,19 +1,18 @@
 """
 Módulo para la evaluación detallada de modelos de machine learning.
 """
-import os
-import sqlite3
 from typing import Dict, Optional
 import numpy as np
 import pandas as pd
 from src.audit.logger import log_audit
+from src.database.sqlite_conn import get_connection
+from src.errores import ErrorDeOperacion
 
 def obtener_ultimos_benchmarkings(
     limite: int,
     id_usuario: Optional[int],
     id_sesion: str,
-    usuario: str,
-    db_path: Optional[str] = None
+    usuario: str
 ) -> list:
     """
     Obtiene los últimos benchmarkings ejecutados.
@@ -23,26 +22,19 @@ def obtener_ultimos_benchmarkings(
         id_usuario: ID del usuario para filtrar
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
-        db_path: Ruta a la base de datos
         
     Returns:
         list: Lista de benchmarkings
     """
     conn = None
     try:
-        # Determinar la ruta de la base de datos
-        if db_path is None:
-            db_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'analitica_farma.db')
-        
-        # Conectar a la base de datos
-        conn = sqlite3.connect(db_path)
-        conn.row_factory = sqlite3.Row
+        conn = get_connection()
         cursor = conn.cursor()
         
         # Construir la consulta
         query = """
             SELECT id, tipo_problema, variable_objetivo, 
-                   cantidad_modelos_exitosos, cantidad_modelos_fallidos, 
+                   cant_exitosos, cant_fallidos, 
                    mejor_modelo, fecha_ejecucion 
             FROM benchmarking_modelos 
             WHERE 1=1
@@ -66,8 +58,8 @@ def obtener_ultimos_benchmarkings(
                 "id": row['id'],
                 "tipo_problema": row['tipo_problema'],
                 "variable_objetivo": row['variable_objetivo'],
-                "modelos_exitosos": row['cantidad_modelos_exitosos'],
-                "modelos_fallidos": row['cantidad_modelos_fallidos'],
+                "modelos_exitosos": row['cant_exitosos'],
+                "modelos_fallidos": row['cant_fallidos'],
                 "mejor_modelo": row['mejor_modelo'],
                 "fecha": row['fecha_ejecucion']
             })
@@ -83,7 +75,7 @@ def obtener_ultimos_benchmarkings(
             detalles=f"Error al obtener últimos benchmarkings: {str(e)}",
             id_sesion=id_sesion
         )
-        return []
+        raise ErrorDeOperacion(f"No se pudieron obtener los benchmarkings anteriores: {e}") from e
     finally:
         if conn:
             conn.close()
@@ -208,7 +200,7 @@ def comparar_metricas_regresion(modelos_dict, X_test, y_test):
             id_entidad="N/A",
             detalles=f"Error al comparar métricas de regresión: {str(e)}"
         )
-        return pd.DataFrame()
+        raise ErrorDeOperacion(f"No se pudieron comparar las métricas: {e}") from e
 
 def calcular_matriz_confusion_detallada(y_test, y_pred, normalize=None):
     """

@@ -27,8 +27,8 @@ def get_client():
         supabase_secrets = st.secrets.get("supabase", {})
         url = supabase_secrets.get("url", "")
         key = supabase_secrets.get("key", "")
-    except Exception:
-        pass
+    except FileNotFoundError:
+        pass  # Sin secrets.toml es válido: se usan las variables de entorno
 
     # Fallback a variables de entorno
     if not url:

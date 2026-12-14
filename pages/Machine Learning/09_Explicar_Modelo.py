@@ -5,6 +5,7 @@ from src.datos.cargador import cargar_datos_entrada
 from src.ui.explicacion import mostrar_grafico_importancias
 from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
+from src.errores import ErrorDeOperacion
 
 st.title("Explicación del Modelo: Variables Influyentes")
 
@@ -34,7 +35,11 @@ if not modelo_recomendado or not isinstance(modelo_recomendado, dict) or not mod
 modelo_id = modelo_recomendado['modelo_recomendado'].get('nombre')
 
 # Cargar modelos disponibles y buscar el modelo recomendado
-modelos_disponibles = cargar_modelo_entrenado(listar=True)
+try:
+    modelos_disponibles = cargar_modelo_entrenado(listar=True)
+except ErrorDeOperacion as e:
+    st.error(f"❌ {e}")
+    st.stop()
 if not modelos_disponibles or modelo_id not in modelos_disponibles:
     st.warning("El modelo recomendado no está disponible en los modelos entrenados. Vuelva a entrenar o recomendar un modelo.")
     st.stop()
@@ -102,7 +107,11 @@ if st.button("Explicar modelo"):
             icon="⚠️"
         )
     with st.spinner("Calculando importancias SHAP..."):
-        modelo = cargar_modelo_entrenado(modelo_id)
+        try:
+            modelo = cargar_modelo_entrenado(modelo_id)
+        except ErrorDeOperacion as e:
+            st.error(f"❌ {e}")
+            st.stop()
         # Usar X, y ya cargados arriba
         if X is None or X.empty:
             st.error("No se pudieron cargar los datos de entrada. Verifique el dataset y vuelva a intentarlo.")

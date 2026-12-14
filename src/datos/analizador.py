@@ -7,6 +7,7 @@ import pandas as pd
 import numpy as np
 from typing import Dict, List, Any, Optional
 from src.audit.logger import log_audit
+from src.errores import ErrorDeOperacion
 
 def calcular_metricas_basicas(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any]:
     """
@@ -56,7 +57,7 @@ def calcular_metricas_basicas(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any
             detalles=f"Error al calcular métricas básicas: {str(e)}",
             id_sesion=id_sesion
         )
-        return {"error": str(e)}
+        raise ErrorDeOperacion(f"No se pudieron calcular las métricas básicas: {e}") from e
 
 def analizar_nulos_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.DataFrame:
     """
@@ -101,7 +102,7 @@ def analizar_nulos_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.DataFrame
             detalles=f"Error al analizar nulos por columna: {str(e)}",
             id_sesion=id_sesion
         )
-        return pd.DataFrame()
+        raise ErrorDeOperacion(f"No se pudieron analizar los valores nulos: {e}") from e
 
 def detectar_outliers(df: pd.DataFrame, metodo: str = 'iqr', umbral: float = 1.5, id_sesion: str = "sin_sesion") -> Dict[str, Dict[str, Any]]:
     """
@@ -186,7 +187,8 @@ def detectar_outliers(df: pd.DataFrame, metodo: str = 'iqr', umbral: float = 1.5
             detalles=f"Error al detectar outliers: {str(e)}",
             id_sesion=id_sesion
         )
-    
+        raise ErrorDeOperacion(f"No se pudieron detectar los outliers: {e}") from e
+
     return resultados
 
 def analizar_duplicados(df: pd.DataFrame, columnas: Optional[List[str]] = None, id_sesion: str = "sin_sesion") -> Dict[str, Any]:
@@ -239,7 +241,7 @@ def analizar_duplicados(df: pd.DataFrame, columnas: Optional[List[str]] = None, 
             detalles=f"Error al analizar duplicados: {str(e)}",
             id_sesion=id_sesion
         )
-        return {'error': str(e)}
+        raise ErrorDeOperacion(f"No se pudieron analizar los duplicados: {e}") from e
 
 def generar_estadisticas_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.DataFrame:
     """
@@ -308,11 +310,8 @@ def generar_estadisticas_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.Dat
                         valor_mas_comun = None
                         frecuencia_valor_comun = 0
                     
-                    try:
-                        # Algunas columnas de objeto pueden no ser strings
-                        longitud_promedio = datos_no_nulos.astype(str).str.len().mean()
-                    except Exception:
-                        longitud_promedio = None
+                    # Algunas columnas de objeto pueden no ser strings
+                    longitud_promedio = datos_no_nulos.astype(str).str.len().mean()
                     
                     stats.update({
                         'valor_mas_comun': valor_mas_comun,
@@ -332,7 +331,8 @@ def generar_estadisticas_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.Dat
                 if not datos_no_nulos.empty:
                     try:
                         rango_dias = (datos_no_nulos.max() - datos_no_nulos.min()).days
-                    except Exception:
+                    except (OverflowError, ValueError):
+                        # Fechas tan separadas que no entran en un Timedelta: se omite el rango
                         rango_dias = None
                     
                     stats.update({
@@ -392,7 +392,7 @@ def generar_estadisticas_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.Dat
             detalles=f"Error al generar estadísticas por columna: {str(e)}",
             id_sesion=id_sesion
         )
-        return pd.DataFrame()
+        raise ErrorDeOperacion(f"No se pudieron generar las estadísticas por columna: {e}") from e
 
 def evaluar_calidad_global(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any]:
     """
@@ -454,4 +454,5 @@ def evaluar_calidad_global(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any]:
             detalles=f"Error al evaluar calidad global: {str(e)}",
             id_sesion=id_sesion
         )
-        return {'error': str(e)}
+        raise ErrorDeOperacion(f"No se pudo evaluar la calidad global: {e}") from e
+

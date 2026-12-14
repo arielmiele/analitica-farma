@@ -184,8 +184,8 @@ def validar_tipos_datos(df, id_sesion, usuario):
                             'sugerencia': "Convertir a tipo numérico para análisis cuantitativo",
                             'opciones': ['Mantener como texto', 'Convertir a numérico']
                         })
-                    except Exception:
-                        pass
+                    except (ValueError, TypeError):
+                        pass  # Detección: si no convierte, no es una columna numérica
                     
                     # Verificar si podría ser una fecha
                     muestra = valores_no_nulos.sample(min(5, len(valores_no_nulos))).tolist()
@@ -260,24 +260,21 @@ def es_posible_fecha(texto):
             return True
     
     # Intentar parsear con datetime
-    try:
-        # Probar diferentes formatos comunes
-        formatos = [
-            '%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%Y/%m/%d',
-            '%d-%m-%Y', '%m-%d-%Y', '%Y.%m.%d', '%d.%m.%Y',
-            '%d %b %Y', '%d %B %Y', '%b %d %Y', '%B %d %Y'
-        ]
-        
-        for formato in formatos:
-            try:
-                datetime.strptime(texto, formato)
-                return True
-            except Exception:
-                continue
-                
-        return False
-    except Exception:
-        return False
+    # Probar diferentes formatos comunes
+    formatos = [
+        '%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%Y/%m/%d',
+        '%d-%m-%Y', '%m-%d-%Y', '%Y.%m.%d', '%d.%m.%Y',
+        '%d %b %Y', '%d %B %Y', '%b %d %Y', '%B %d %Y'
+    ]
+
+    for formato in formatos:
+        try:
+            datetime.strptime(texto, formato)
+            return True
+        except ValueError:
+            continue  # Detección: se prueba el formato siguiente
+
+    return False
 
 
 def validar_fechas(df, id_sesion, usuario):
@@ -322,7 +319,8 @@ def validar_fechas(df, id_sesion, usuario):
             if not serie_fecha.dropna().empty:
                 try:
                     rango = (serie_fecha.max() - serie_fecha.min()).days
-                except Exception:
+                except (TypeError, OverflowError):
+                    # Fechas que no se pueden restar entre sí: no se sugiere derivar variables
                     rango = None
             
             # 1. Demasiados nulos

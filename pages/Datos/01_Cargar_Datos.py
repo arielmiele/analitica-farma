@@ -6,6 +6,7 @@ from datetime import datetime
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 from src.audit.logger import log_audit
+from src.errores import ErrorDeOperacion
 from src.datos.cargador import cargar_datos_desde_csv, validar_dataframe_csv
 from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_dataset_fisico, eliminar_dataset
 from src.state.session_manager import SessionManager
@@ -26,6 +27,18 @@ if 'upload_timestamp' not in st.session_state:
     st.session_state.upload_timestamp = None
 
 # Título y descripción de la página
+def informar_fallo(accion, objeto, error):
+    st.error(f"❌ {error}")
+    log_audit(
+        usuario=str(usuario_id),
+        accion=accion,
+        entidad="carga_datos",
+        id_entidad=str(objeto),
+        detalles=str(error),
+        id_sesion=id_sesion
+    )
+
+
 st.title("📊 1. Cargar Datos")
 
 st.write("Esta página permite cargar los datos necesarios para el análisis industrial. Podés subir un nuevo archivo CSV o seleccionar un dataset guardado localmente.")
@@ -134,8 +147,11 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
         if seleccion:
             if st.button("Cargar dataset seleccionado", use_container_width=True):
                 dataset_id = opciones[seleccion]
-                df = cargar_dataset_fisico(dataset_id)
-                if df is not None:
+                try:
+                    df = cargar_dataset_fisico(dataset_id)
+                except ErrorDeOperacion as e:
+                    informar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
+                else:
                     st.session_state.df = df
                     st.session_state.filename = seleccion
                     st.session_state.upload_timestamp = datetime.now()
@@ -150,8 +166,6 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
                         id_sesion=id_sesion
                     )
                     st.rerun()
-                else:
-                    st.error("No se pudo cargar el dataset. El archivo puede haberse eliminado.")
     else:
         st.info("No hay datasets guardados localmente para este usuario.")
     st.divider()
@@ -178,15 +192,18 @@ if st.session_state.get("df") is not None:
                     id_usuario_creador = st.session_state.get("usuario_id", 1)
                     df = st.session_state.df
                     if df is not None:
-                        ok = guardar_dataset(
-                            nombre_dataset,
-                            descripcion_dataset,
-                            id_usuario_creador,
-                            df,
-                            id_sesion=id_sesion,
-                            usuario=str(usuario_id)
-                        )
-                        if ok:
+                        try:
+                            guardar_dataset(
+                                nombre_dataset,
+                                descripcion_dataset,
+                                id_usuario_creador,
+                                df,
+                                id_sesion=id_sesion,
+                                usuario=str(usuario_id)
+                            )
+                        except ErrorDeOperacion as e:
+                            informar_fallo("ERROR_GUARDAR_DATASET", nombre_dataset, e)
+                        else:
                             st.success("Dataset guardado exitosamente en almacenamiento local.")
                             log_audit(
                                 usuario=str(usuario_id),
@@ -196,8 +213,6 @@ if st.session_state.get("df") is not None:
                                 detalles="Dataset guardado localmente.",
                                 id_sesion=id_sesion
                             )
-                        else:
-                            st.error("Error al guardar el dataset localmente.")
                     else:
                         st.error("No hay datos cargados para guardar.")
 
@@ -213,7 +228,11 @@ if st.session_state.get("df") is not None:
                         key=f"eliminar_{ds['id_dataset']}"
                     )
                     if eliminar_btn:
-                        ok = eliminar_dataset(ds['id_dataset'])
+                        try:
+                            ok = eliminar_dataset(ds['id_dataset'])
+                        except ErrorDeOperacion as e:
+                            informar_fallo("ERROR_ELIMINAR_DATASET", ds['id_dataset'], e)
+                            continue
                         if ok:
                             st.success(f"Dataset '{ds['nombre']}' eliminado.")
                             log_audit(

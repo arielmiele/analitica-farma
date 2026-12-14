@@ -33,6 +33,7 @@ from src.modelos.modelo_serializer import deserializar_modelos_benchmarking
 from src.modelos.diagnostico_modelo import diagnosticar_objetos_modelo
 from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
+from src.ui.avisos_modelos import mostrar_modelos_con_error
 
 # Inicializar gestor de sesión
 session = SessionManager()
@@ -167,6 +168,8 @@ def main():
         
         return
     
+    mostrar_modelos_con_error(resultados_benchmarking)
+
     # Sección de explicación
     with st.expander("ℹ️ Acerca de esta página", expanded=False):
         st.markdown("""

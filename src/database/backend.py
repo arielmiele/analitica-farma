@@ -22,7 +22,7 @@ def get_backend() -> str:
         backend = st.secrets.get("general", {}).get("DB_BACKEND", "")
         if backend:
             return backend.lower()
-    except Exception:
-        pass
+    except FileNotFoundError:
+        pass  # Sin secrets.toml es válido: se usan las variables de entorno
 
     return os.getenv("DB_BACKEND", "sqlite").lower()

@@ -9,6 +9,7 @@ import streamlit as st
 from datetime import datetime
 from typing import Optional
 from src.audit.logger import log_audit
+from src.errores import ErrorDeOperacion
 
 def _detectar_encoding(archivo) -> str:
     """
@@ -203,4 +204,4 @@ def cargar_datos_entrada(columna_objetivo: Optional[str] = None, id_sesion: str 
             detalles=f"Error en cargar_datos_entrada (sesión): {str(e)}",
             id_sesion=id_sesion
         )
-        return None, None
+        raise ErrorDeOperacion(f"No se pudieron cargar los datos de entrada: {e}") from e
