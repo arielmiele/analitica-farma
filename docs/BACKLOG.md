@@ -287,12 +287,12 @@ Surgieron al escribir los tests; no son parte de la auditoría original. Se ejec
 
 #### #16. Validar Datos: correcciones de tipo y extracción de fechas no funcionan
 - **Épica:** E3 · **Depende de:** #4 · **Esfuerzo:** 0,5–1 día
-- **Alcance:** `pages/Datos/02_Validar_Datos.py`: pasa el texto de la opción como `tipo_destino` de `corregir_tipo_datos`, y como `id_sesion` tanto las variables de fecha elegidas (`extraer_variables_fecha`) como las columnas elegidas para duplicados (`detectar_duplicados`).
+- **Alcance:** `pages/Datos/02_Validar_Datos.py`: pasa el texto de la opción como `tipo_destino` de `corregir_tipo_datos`, y como `id_sesion` las variables de fecha elegidas (`extraer_variables_fecha`) y la lista de columnas en `detectar_duplicados` (la página no permite elegirlas: siempre usa todas).
 - **Criterios de aceptación:**
   - [ ] Cada opción que muestra la pantalla se aplica sin error; las de "Mantener" no modifican la columna.
   - [ ] Decisión tomada sobre "Convertir a categórica", que hoy no está soportado.
   - [ ] La extracción crea solo las variables elegidas y audita con el `id_sesion` correcto.
-  - [ ] La detección de duplicados usa las columnas elegidas y audita con el `id_sesion` correcto.
+  - [ ] La detección de duplicados audita con el `id_sesion` correcto.
   - [ ] Hay tests de la traducción de opciones y de la extracción.
 - **Decisión a registrar:** qué hace cada opción.
 

@@ -13,6 +13,46 @@ import numpy as np
 import re
 from src.audit.logger import log_audit
 
+# Opciones que ofrece validar_tipos_datos y el tipo al que convierte cada una.
+# Las que empiezan con "Mantener" no figuran: no hacen nada.
+TIPO_POR_OPCION = {
+    'Convertir a categórica': 'category',
+    'Convertir a numérico': 'float',
+    'Convertir a fecha': 'datetime',
+}
+
+# Día/mes antes que mes/día porque es la convención local; gana el primero que lee todos los valores
+FORMATOS_FECHA = (
+    '%Y-%m-%d', '%Y/%m/%d', '%Y.%m.%d', '%Y-%m-%d %H:%M:%S',
+    '%d/%m/%Y', '%d-%m-%Y', '%d.%m.%Y', '%d/%m/%Y %H:%M:%S', '%d/%m/%y',
+    '%m/%d/%Y', '%m-%d-%Y',
+    '%d %b %Y', '%d %B %Y', '%b %d %Y', '%B %d %Y',
+)
+
+
+def _a_bool(val):
+    """Interpreta textos como sí/no; lo que no reconoce queda nulo."""
+    if pd.isna(val):
+        return np.nan
+    val_str = str(val).lower().strip()
+    if val_str in ('true', 'yes', 'si', 'verdadero', 'y', 's', 't', '1'):
+        return True
+    if val_str in ('false', 'no', 'falso', 'n', 'f', '0'):
+        return False
+    return np.nan
+
+
+def _a_fecha(serie):
+    """Convierte a datetime sin dejar vacíos los valores que no entiende."""
+    if pd.api.types.is_datetime64_any_dtype(serie):
+        return serie
+    for formato in FORMATOS_FECHA:
+        fechas = pd.to_datetime(serie, format=formato, errors='coerce')
+        if fechas.notna().sum() == serie.notna().sum():
+            return fechas
+    raise ValueError("Ningún formato de fecha reconoce todos los valores; la columna no se modificó")
+
+
 def corregir_tipo_datos(df, columna, tipo_destino, id_sesion, usuario, metodo='auto'):
     """
     Corrige el tipo de datos de una columna.
@@ -20,7 +60,7 @@ def corregir_tipo_datos(df, columna, tipo_destino, id_sesion, usuario, metodo='a
     Args:
         df (pd.DataFrame): DataFrame a transformar
         columna (str): Nombre de la columna a transformar
-        tipo_destino (str): Tipo de dato destino ('int', 'float', 'str', 'bool', 'datetime')
+        tipo_destino (str): Tipo de dato destino ('int', 'float', 'str', 'bool', 'datetime', 'category')
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
         metodo (str): Método de conversión ('auto', 'forzar', 'inferir')
@@ -68,29 +108,17 @@ def corregir_tipo_datos(df, columna, tipo_destino, id_sesion, usuario, metodo='a
         elif tipo_destino == 'bool':
             if metodo == 'inferir':
                 # Intentar inferir valores booleanos de manera más inteligente
-                true_values = ['true', 'yes', 'si', 'verdadero', 'y', 's', 't', '1']
-                false_values = ['false', 'no', 'falso', 'n', 'f', '0']
-                
-                def to_bool(val):
-                    if pd.isna(val):
-                        return np.nan
-                    val_str = str(val).lower().strip()
-                    if val_str in true_values:
-                        return True
-                    elif val_str in false_values:
-                        return False
-                    else:
-                        return np.nan
-                
-                df_result[columna] = df_result[columna].apply(to_bool)
+                df_result[columna] = df_result[columna].apply(_a_bool)
             else:
                 # Método estándar
                 df_result[columna] = df_result[columna].astype(bool)
                 
         elif tipo_destino == 'datetime':
-            # Para fechas, delegamos a la función especializada
-            df_result = estandarizar_fechas(df_result, columna, id_sesion, usuario, formato_destino='ISO')
-            
+            df_result[columna] = _a_fecha(df_result[columna])
+
+        elif tipo_destino == 'category':
+            df_result[columna] = df_result[columna].astype('category')
+
         else:
             raise ValueError(f"Tipo de dato {tipo_destino} no soportado")
             

@@ -12,6 +12,7 @@ from src.datos.validador import (
     validar_fechas
 )
 from src.datos.transformador import (
+    TIPO_POR_OPCION,
     corregir_tipo_datos,
     extraer_variables_fecha
 )
@@ -19,6 +20,17 @@ from src.datos.limpiador import (
     detectar_duplicados
 )
 from src.datos.formateador import persistir_dataframe
+
+
+def guardar_aviso(seccion, tipo, mensaje):
+    # st.rerun() borra lo ya dibujado: el mensaje se guarda para mostrarlo después
+    st.session_state.setdefault(f'avisos_{seccion}', []).append((tipo, mensaje))
+
+
+def mostrar_avisos(seccion):
+    for tipo, mensaje in st.session_state.pop(f'avisos_{seccion}', []):
+        getattr(st, tipo)(mensaje)
+
 
 # Inicializar session_state para esta página
 if 'validacion_completa' not in st.session_state:
@@ -79,6 +91,7 @@ else:
     if st.session_state.get('validacion_realizada', False):
         st.divider()
         st.subheader("Resultados de validación")
+        mostrar_avisos('correcciones')
         total_errores = len(st.session_state.errores_tipo) + len(st.session_state.errores_fecha)
         if total_errores == 0:
             st.success("✅ No se detectaron problemas en la estructura de los datos. La validación es correcta.")
@@ -120,18 +133,20 @@ else:
                 if len(st.session_state.errores_tipo) > 0:
                     st.write("#### Correcciones de tipos de datos")
                     for i, error in enumerate(st.session_state.errores_tipo):
+                        # Sin opciones no hay nada que aplicar (p. ej., un fallo de la propia validación)
+                        if 'opciones' not in error:
+                            continue
                         key = f"tipo_{i}"
                         error['aplicar'] = st.checkbox(
                             f"Corregir {error['columna']}: {error['mensaje']}",
                             value=True,
                             key=key
                         )
-                        if 'opciones' in error:
-                            error['opcion_seleccionada'] = st.selectbox(
-                                f"Seleccione la corrección para {error['columna']}",
-                                options=error['opciones'],
-                                key=f"{key}_opcion"
-                            )
+                        error['opcion_seleccionada'] = st.selectbox(
+                            f"Seleccione la corrección para {error['columna']}",
+                            options=error['opciones'],
+                            key=f"{key}_opcion"
+                        )
                 # Botones del formulario
                 st.write("#### Aplicar correcciones")
                 col1, col2 = st.columns(2)
@@ -147,10 +162,12 @@ else:
                 with st.spinner("Aplicando correcciones..."):
                     df_corregido = st.session_state.df.copy()
                     correcciones_aplicadas = []
+                    errores_correccion = []
                     for error in st.session_state.errores_tipo:
-                        if error.get('aplicar', False):
+                        tipo_destino = TIPO_POR_OPCION.get(error.get('opcion_seleccionada'))
+                        # Las opciones "Mantener" no tienen tipo de destino
+                        if error.get('aplicar', False) and tipo_destino:
                             columna = error['columna']
-                            tipo_destino = error.get('opcion_seleccionada', 'str')
                             try:
                                 df_corregido = corregir_tipo_datos(df_corregido, columna, tipo_destino, usuario=usuario, id_sesion=id_sesion)
                                 mensaje = f"Corregido tipo de dato en columna {columna} a {tipo_destino}"
@@ -164,7 +181,7 @@ else:
                                     id_sesion=id_sesion
                                 )
                             except Exception as e:
-                                st.error(f"Error al corregir tipo de dato en columna {columna}: {str(e)}")
+                                errores_correccion.append(f"Error al corregir tipo de dato en columna {columna}: {str(e)}")
                                 log_audit(
                                     usuario=usuario,
                                     accion="ERROR_CORRECCION",
@@ -177,11 +194,16 @@ else:
                         # Persistir y mostrar mensaje
                         resultado_persistencia = persistir_dataframe(df_corregido, usuario=usuario, id_sesion=id_sesion)
                         if resultado_persistencia['success']:
-                            st.success(f"✅ Se aplicaron {len(correcciones_aplicadas)} correcciones con éxito. {resultado_persistencia['message']}")
+                            guardar_aviso('correcciones', 'success', f"✅ Se aplicaron {len(correcciones_aplicadas)} correcciones con éxito. {resultado_persistencia['message']}")
                         else:
-                            st.error(f"❌ Error al actualizar el DataFrame: {resultado_persistencia['message']}")
+                            guardar_aviso('correcciones', 'error', f"❌ Error al actualizar el DataFrame: {resultado_persistencia['message']}")
+                        for mensaje in errores_correccion:
+                            guardar_aviso('correcciones', 'error', mensaje)
                         st.session_state.validacion_realizada = False
                         st.rerun()
+                    elif errores_correccion:
+                        for mensaje in errores_correccion:
+                            st.error(mensaje)
                     else:
                         st.warning("No se seleccionó ninguna corrección para aplicar")
 
@@ -191,10 +213,13 @@ else:
     st.markdown("""
     El sistema analizará automáticamente si existen registros duplicados considerando todas las columnas del dataset.
     """)
+    mostrar_avisos('duplicados')
     if 'duplicados_info' not in st.session_state or st.session_state.duplicados_info is None:
         with st.spinner("Analizando duplicados..."):
             columnas_seleccionadas = st.session_state.df.columns.tolist()
-            st.session_state.duplicados_info = detectar_duplicados(st.session_state.df, columnas_seleccionadas, usuario=usuario)
+            st.session_state.duplicados_info = detectar_duplicados(
+                st.session_state.df, id_sesion=id_sesion, usuario=usuario, columnas=columnas_seleccionadas
+            )
             log_audit(
                 usuario=usuario,
                 accion="DETECCION_DUPLICADOS",
@@ -236,9 +261,11 @@ else:
                 # Ejemplo: eliminar duplicados antes de pasar a la siguiente página
                 try:
                     df_sin_duplicados = st.session_state.df.drop_duplicates()
+                    # Antes de persistir, que reemplaza st.session_state.df
+                    filas_eliminadas = len(st.session_state.df) - len(df_sin_duplicados)
                     resultado_persistencia = persistir_dataframe(df_sin_duplicados, usuario=usuario, id_sesion=id_sesion)
                     if resultado_persistencia['success']:
-                        st.success(f"Registros duplicados eliminados. {resultado_persistencia['message']}")
+                        guardar_aviso('duplicados', 'success', f"✅ Se eliminaron {filas_eliminadas} filas duplicadas. Quedan {len(df_sin_duplicados)}.")
                         log_audit(
                             usuario=usuario,
                             accion="ELIMINACION_DUPLICADOS",
@@ -284,13 +311,17 @@ else:
             variables_disponibles,
             default=['anio', 'mes', 'dia', 'dia_semana']
         )
-        if st.button("➕ Extraer variables derivadas", use_container_width=True):
+        if st.button("➕ Extraer variables derivadas", use_container_width=True, disabled=not variables_seleccionadas):
             with st.spinner("Extrayendo variables derivadas de la fecha..."):
                 try:
-                    df_nuevo = extraer_variables_fecha(st.session_state.df, columna_seleccionada, variables_seleccionadas, usuario=usuario)
+                    df_nuevo = extraer_variables_fecha(
+                        st.session_state.df, columna_seleccionada,
+                        id_sesion=id_sesion, usuario=usuario, variables=variables_seleccionadas
+                    )
                     resultado_persistencia = persistir_dataframe(df_nuevo, usuario=usuario, id_sesion=id_sesion)
                     if resultado_persistencia['success']:
-                        st.success(f"Variables derivadas extraídas y agregadas al dataset: {', '.join(variables_seleccionadas)}. {resultado_persistencia['message']}")
+                        columnas_extraidas = [f"{columna_seleccionada}_{v}" for v in variables_seleccionadas]
+                        guardar_aviso('extraccion', 'success', f"✅ Columnas extraídas: {', '.join(columnas_extraidas)}. El dataset tiene ahora {df_nuevo.shape[1]} columnas.")
                         log_audit(
                             usuario=usuario,
                             accion="EXTRACCION_FECHA_UI",
@@ -304,3 +335,4 @@ else:
                         st.error(f"❌ Error al actualizar el DataFrame: {resultado_persistencia['message']}")
                 except Exception as e:
                     st.error(f"Error al extraer variables derivadas: {str(e)}")
+        mostrar_avisos('extraccion')

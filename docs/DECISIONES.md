@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Opciones de corrección de tipos (#16)
+- **Contexto:** la página pasaba el texto de la opción como tipo de dato. "Categórica" no estaba soportada y la conversión a fecha devolvía texto, leído primero como mes/día.
+- **Decisión:** "categórica" convierte a `category`. "Fecha" devuelve fechas reales, con el primer formato que lea todos los valores (ISO, luego día/mes/año); si ninguno lo hace, error y la columna no cambia.
+- **Descartado:** quitar la opción categórica; dejar la interpretación automática de pandas, que deja vacíos sin aviso.
+- **Consecuencias:** una fecha ambigua en toda la columna (`05/03/2024`) se lee como día/mes. Un código numérico convertido a categórica deja de tratarse como cantidad.
+
 ### Variables categóricas y modelos ya guardados (#15)
 - **Contexto:** las columnas one-hot y las booleanas se descartaban antes de entrenar. En la base local, los 6 benchmarkings guardados tenían alguna predictora ausente.
 - **Decisión:** ambas llegan al modelo como números. Los benchmarkings guardados se conservan: siguen funcionando como antes, pero no son comparables con los nuevos; para incluir esas variables hay que reentrenar.
@@ -77,7 +83,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #16 | Qué hace cada opción de corrección de tipos, en particular "Convertir a categórica" |
 | #7 | Política de `rol`, expiración de sesión, carga de credenciales en el login |
 | #5 | Criterio para conservar dependencias; destino del parquet y del historial de Git |
 | #6 | Si `convertir_unidades` se conserva |
