@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-14 · #8 · Configuración central y negocio sin Streamlit
+- Qué cambió: `src/config/ajustes.py` entrega el backend y las credenciales; solo `secretos.py` lee `st.secrets`; `cargar_datos_entrada` recibe el DataFrame y `persistir_dataframe` el estado donde guardarlo.
+- Por qué: la base de datos y el dominio no se podían usar ni probar sin Streamlit (H6).
+- Resultado medible: módulos fuera de la interfaz que importan Streamlit 4 → 0; lectores de `st.secrets` 3 → 1; tests 138 → 143.
+- Riesgo y verificación: un test importa y ejecuta el negocio con Streamlit bloqueado; la explicación de un modelo sintético y el arranque de la app, sin errores.
+- Rompe: cambian las firmas de `cargar_datos_entrada` y `persistir_dataframe`; fuera de `app.py`, la configuración sale solo de variables de entorno.
+
 ### 2026-12-14 · #3 · Errores explícitos
 - Qué cambió: datasets, serialización, análisis de calidad, evaluación y carga de modelos lanzan `ErrorDeOperacion` y la pantalla muestra el motivo; el reporte avisa si falta un gráfico; los `except` que quedan usan tipos específicos o dejan rastro. La lista de benchmarkings anteriores de Evaluar ahora consulta la base de la aplicación con las columnas correctas.
 - Por qué: las fallas se perdían y las pantallas seguían como si nada (H17). Esa lista nunca había funcionado: el error estaba silenciado.

@@ -178,6 +178,7 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 │   │   └── logger.py
 │   ├── config/             # Configuración centralizada
 │   │   ├── __init__.py
+│   │   ├── ajustes.py      # Backend y credenciales, sin depender de Streamlit
 │   │   └── workflow_steps.json    # Definición de pasos del workflow
 │   ├── datos/              # Carga, limpieza y transformación de datos
 │   │   ├── cargador.py     # Carga de datos desde CSV o base de datos
