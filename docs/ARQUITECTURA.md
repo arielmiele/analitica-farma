@@ -38,7 +38,7 @@ Reglas:
 
 ## Persistencia
 
-Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` implementa ambos. El esquema está definido dos veces (`init_db.py` y `schema_supabase.sql`) con las mismas 8 tablas: `usuarios`, `sesiones`, `datasets`, `configuraciones_modelo`, `benchmarking_modelos`, `reportes`, `auditoria`, `historial_ejecuciones`. Diferencias conocidas: `auditoria.fecha` (texto local en SQLite, `TIMESTAMPTZ` en Supabase; #2 las unifica en UTC) y `resultados_completos` (`TEXT` frente a `JSONB`). Un test (#12) verifica que los esquemas no diverjan.
+Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` implementa ambos. El esquema está definido dos veces (`init_db.py` y `schema_supabase.sql`) con las mismas 8 tablas: `usuarios`, `sesiones`, `datasets`, `configuraciones_modelo`, `benchmarking_modelos`, `reportes`, `auditoria`, `historial_ejecuciones`. Diferencias conocidas: `auditoria.fecha` (texto en SQLite, `TIMESTAMPTZ` en Supabase; ambas reciben UTC) y `resultados_completos` (`TEXT` frente a `JSONB`). Un test (#12) verifica que los esquemas no diverjan.
 
 ## Contrato de auditoría
 
@@ -47,14 +47,39 @@ Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` impleme
 | Campo | Significado |
 |---|---|
 | `usuario` | Id del usuario, o `sistema` si no hay usuario |
-| `accion` | Evento en mayúsculas con guiones bajos; los fallos empiezan con `ERROR_` |
-| `entidad` | Módulo que emite el evento |
+| `accion` | Evento con guiones bajos, en mayúsculas salvo en `limpiador` y `formateador`; los fallos suelen empezar con `ERROR_` |
+| `entidad` | Módulo que emite el evento (ver excepciones abajo) |
 | `id_entidad` | Objeto afectado (archivo, id de benchmarking) |
 | `detalles` | Contexto en texto libre |
-| `fecha` | Objetivo (#2): UTC con el mismo formato en ambos backends |
+| `fecha` | UTC, `AAAA-MM-DDTHH:MM:SS+00:00`; la genera `auditoria_db` |
 | `id_sesion` | Sesión de la aplicación, opcional |
 
-Si falla la escritura, el flujo continúa y el fallo deja un rastro visible (#2). 
+`log_audit` es el único camino de escritura. Si falla, el flujo continúa y el evento completo queda en stderr, con el error (logger `auditoria`).
+
+La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos backends, y `TRUNCATE` en Supabase. Protege de errores de la aplicación; quien administra la base puede quitarlos.
+
+### Quién emite cada acción
+
+| Emisor | Acciones |
+|---|---|
+| `00_Logueo` | `LOGIN_*` |
+| `01_Cargar_Datos`, `cargador` | `CARGA_*`, `VALIDACION_*`, `GUARDAR_DATASET`, `ELIMINAR_DATASET` |
+| `02_Validar_Datos`, `validador`, `transformador`, `limpiador`, `formateador` | validación, corrección de tipos, fechas y duplicados |
+| `03_Analizar_Calidad`, `analizador` | `EDA_*`, `ERROR_*` |
+| `04_Configurar_Datos`, `configurador` | selección del problema y las variables, `*_CONFIGURACION` |
+| `05_Entrenar_Modelos`, `entrenador`, `modelo_serializer` | `*_BENCHMARKING`, `*_ENTRENAMIENTO*`, preprocesamiento, `*SERIALIZ*` |
+| `06_Evaluar_Modelos`, `evaluador`, `visualizador` | cálculo de métricas y gráficos, `*_OK`, `ERROR_*`, `WARNING_*` |
+| `07_Validacion_Cruzada`, `validacion_cruzada`, `diagnostico_modelo`, `src/ui/validacion_cruzada` | validación cruzada y diagnóstico |
+| `08_Recomendar_Modelo`, `recomendador` | recomendación y selección de modelo |
+| `09_Explicar_Modelo`, `explicador` | explicación SHAP |
+| `10_Reporte` | `GENERAR_REPORTE`, `ERROR_REPORTE`, `ERROR_GUARDAR_REPORTE` |
+
+Excepciones en `entidad`: `01_Cargar_Datos` guarda el nombre del archivo o del dataset, el login exitoso guarda `USUARIO`, y `04_Configurar_Datos` usa `entrenar_modelos` al navegar.
+
+### Fechas anteriores a #2
+
+En SQLite las filas viejas tienen la hora local sin zona (`AAAA-MM-DD HH:MM:SS`) y no se modifican. Las nuevas se distinguen por el `+00:00`.
+
 ### Filas anteriores a #1
 
 Antes de #1, 42 llamadas guardaban los campos cruzados. Esas filas no se modifican. Se reconocen y se leen así:

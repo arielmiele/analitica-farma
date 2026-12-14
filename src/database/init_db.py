@@ -89,6 +89,17 @@ CREATE TABLE IF NOT EXISTS auditoria (
     fecha       TEXT,
     id_sesion   TEXT
 );
+
+-- La auditoría solo admite altas
+CREATE TRIGGER IF NOT EXISTS auditoria_sin_update BEFORE UPDATE ON auditoria
+BEGIN
+    SELECT RAISE(ABORT, 'auditoria solo admite altas: UPDATE no permitido');
+END;
+CREATE TRIGGER IF NOT EXISTS auditoria_sin_delete BEFORE DELETE ON auditoria
+BEGIN
+    SELECT RAISE(ABORT, 'auditoria solo admite altas: DELETE no permitido');
+END;
+
 CREATE TABLE IF NOT EXISTS historial_ejecuciones (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     id_usuario          INTEGER NOT NULL,

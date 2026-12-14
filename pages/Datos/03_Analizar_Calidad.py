@@ -2,11 +2,10 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import numpy as np
-from src.audit.logger import setup_logger, log_audit
+from src.audit.logger import log_audit
 from src.state.session_manager import SessionManager
 from src.datos import analizador
 
-logger = setup_logger("analisis_calidad")
 usuario_id = st.session_state.get("usuario_id", "sistema")
 
 st.title("📊 3. Análisis Exploratorio de Datos (EDA)")

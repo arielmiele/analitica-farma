@@ -5,7 +5,7 @@ from datetime import datetime
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
-from src.audit.logger import setup_logger, log_audit
+from src.audit.logger import log_audit
 from src.datos.cargador import cargar_datos_desde_csv, validar_dataframe_csv
 from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_dataset_fisico, eliminar_dataset
 from src.state.session_manager import SessionManager
@@ -13,9 +13,6 @@ from src.state.session_manager import SessionManager
 # Centralizar obtención de usuario_id e id_sesion
 usuario_id = st.session_state.get("usuario_id", 1)
 id_sesion = SessionManager.obtener_estado("id_sesion", None)
-
-# Configurar el logger con el ID de usuario de la sesión
-logger = setup_logger("carga_datos", usuario=str(usuario_id))
 
 # Inicializar session_state para flujo de trabajo y almacenamiento de datos
 # Solo inicializar claves realmente necesarias para el flujo de carga y navegación

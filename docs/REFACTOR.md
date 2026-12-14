@@ -47,7 +47,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 6 | #7 | Secretos y sesión | #4 | 0,5–1 | Terminado |
 | 7 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Terminado |
 | 8 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Terminado |
-| 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Pendiente |
+| 9 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Terminado |
 | 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
 | 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
 | 12 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
@@ -69,6 +69,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-14 · #2 · Auditoría confiable
+- Qué cambió: un fallo de auditoría deja el evento en stderr; la fecha va en UTC con el mismo formato en ambos backends; queda un solo camino de escritura; la tabla solo admite altas.
+- Por qué: los eventos se perdían en silencio, cada backend guardaba una hora distinta y los registros se podían alterar (H2, H17).
+- Resultado medible: `except` que tragaban la auditoría 3 → 0; caminos de escritura 2 → 1; tests 108 → 112.
+- Riesgo y verificación: tests del fallo, del formato de fecha y de los triggers; en una copia de la base local no cambió ninguna fila; en Supabase se aplicaron los triggers y un `UPDATE` falla.
+- Rompe: `fecha` en SQLite pasa de hora local a UTC en otro formato; `UPDATE` y `DELETE` sobre `auditoria` fallan; desaparecen `setup_logger` y `SQLiteHandler`.
 
 ### 2026-12-14 · #6 · Código muerto y funciones paralelas
 - Qué cambió: se borraron las funciones que nada llamaba, incluidas las dos `convertir_unidades` y las dos `estandarizar_fechas`, y el paquete `src/seguridad/`, que quedó vacío. `footer` y `emit` se conservan: los llaman fpdf y logging.
@@ -149,6 +156,8 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
+| Las demás tablas siguen guardando la hora local sin zona (#2 solo unificó `auditoria`) | `src/database/` | Fechas no comparables entre backends |
+| `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
 
 ## Verificación manual después de cada refactor
 

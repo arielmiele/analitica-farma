@@ -11,11 +11,10 @@ import seaborn as sns
 from src.modelos.entrenador import ejecutar_benchmarking, obtener_ultimo_benchmarking
 from src.modelos.configurador import guardar_configuracion_modelo
 from src.state.session_manager import SessionManager
-from src.audit.logger import setup_logger, log_audit
+from src.audit.logger import log_audit
 
-# Inicializar gestor de sesión y logger
+# Inicializar gestor de sesión
 session = SessionManager()
-logger = setup_logger("Entrenar_Modelos")
 
 # Función con caché para ejecutar el benchmarking sin repetirse al recargar la página
 @st.cache_data(show_spinner=False, ttl=3600)  # Cache válida por 1 hora

@@ -8,7 +8,6 @@ RAIZ = Path(__file__).resolve().parents[1]
 # Las llama una librería por su nombre; en el proyecto no aparece la llamada
 LLAMADAS_POR_LIBRERIAS = {
     "footer",  # fpdf, al cerrar cada página del reporte
-    "emit",  # logging, en el handler de auditoría
 }
 
 

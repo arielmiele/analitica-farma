@@ -2,15 +2,13 @@ import streamlit as st
 import sys
 import os
 import streamlit_authenticator as stauth
-from src.audit.logger import setup_logger, log_audit
+from src.audit.logger import log_audit
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from src.state.secretos import SecretoFaltante, leer_secreto
 from src.state.session_manager import SessionManager
 from src.database.usuarios_db import cargar_credentials_para_auth, obtener_usuario_por_email
-
-logger = setup_logger("login")
 
 USUARIO_SISTEMA = "sistema"
 USUARIO_ANONIMO = "anonimo"
