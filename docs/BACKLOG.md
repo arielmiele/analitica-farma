@@ -269,6 +269,34 @@ El hallazgo adicional de la validación (conexiones `sqlite3` directas en `evalu
 
 ---
 
+### Agregados durante #4
+
+Surgieron al escribir los tests; no son parte de la auditoría original. Se ejecutan después de #1. El orden vigente está en `REFACTOR.md`.
+
+#### #15. Las variables categóricas no llegan al modelo
+- **Épica:** E5 · **Depende de:** #4 · **Esfuerzo:** 0,5–1 día
+- **Alcance:** `entrenador.preparar_datos_para_ml`: el one-hot genera columnas `bool` que el filtro de no numéricas elimina. También la usa `09_Explicar_Modelo.py`.
+- **Criterios de aceptación:**
+  - [ ] Las columnas generadas por el one-hot llegan al modelo como numéricas.
+  - [ ] El test `test_preprocesar_pierde_las_variables_categoricas` se actualiza para exigir lo contrario.
+  - [ ] Un benchmarking con solo variables categóricas entrena.
+  - [ ] Decisión tomada sobre los modelos ya guardados, entrenados sin esas columnas.
+  - [ ] Se anota en `REFACTOR.md` que los benchmarkings anteriores con variables categóricas no son comparables.
+  - [ ] Pasa la verificación manual de `REFACTOR.md`.
+- **Decisión a registrar:** qué pasa con los modelos guardados antes del cambio.
+
+#### #16. Validar Datos: correcciones de tipo y extracción de fechas no funcionan
+- **Épica:** E3 · **Depende de:** #4 · **Esfuerzo:** 0,5–1 día
+- **Alcance:** `pages/Datos/02_Validar_Datos.py`: pasa el texto de la opción como `tipo_destino` de `corregir_tipo_datos`, y las variables de fecha elegidas como `id_sesion` de `extraer_variables_fecha`.
+- **Criterios de aceptación:**
+  - [ ] Cada opción que muestra la pantalla se aplica sin error; las de "Mantener" no modifican la columna.
+  - [ ] Decisión tomada sobre "Convertir a categórica", que hoy no está soportado.
+  - [ ] La extracción crea solo las variables elegidas y audita con el `id_sesion` correcto.
+  - [ ] Hay tests de la traducción de opciones y de la extracción.
+- **Decisión a registrar:** qué hace cada opción.
+
+---
+
 ## 4. Dependencias entre issues
 
 | Issue | Depende de | Notas |

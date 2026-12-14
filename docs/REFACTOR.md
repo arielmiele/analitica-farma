@@ -29,24 +29,32 @@ Punto de partida: commit `63c4aca`, el estado auditado (6 de diciembre de 2026).
 
 ## Plan, en orden de ejecución
 
-Esfuerzo en días de trabajo enfocado. Total: 24 a 39.
+Esfuerzo en días de trabajo enfocado. Total: 25 a 41.
+
+La numeración de este documento es la del backlog, no la de GitHub. Para `Closes` va el número de GitHub:
+
+| Backlog | #4 | #1 | #15 | #16 | #7 | #5 | #6 | #2 | #3 | #8 | #14 | #9 | #12 | #13 | #11 | #10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GitHub | #4 | #8 | #20 | #21 | #5 | #6 | #7 | #9 | #10 | #11 | #17 | #12 | #15 | #16 | #14 | #13 |
 
 | Orden | Issue | Refactor | Depende de | Días | Estado |
 |---|---|---|---|---|---|
-| 1 | #4 | pytest, ruff y CI | — | 1,5–2 | Pendiente |
+| 1 | #4 | pytest, ruff y CI | — | 1,5–2 | En curso |
 | 2 | #1 | Orden de argumentos de `log_audit` | #4 | 0,5–1 | Pendiente |
-| 3 | #7 | Secretos y sesión | #4 | 0,5–1 | Pendiente |
-| 4 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Pendiente |
-| 5 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Pendiente |
-| 6 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Pendiente |
-| 7 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
-| 8 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
-| 9 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
-| 10 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
-| 11 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
-| 12 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
-| 13 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
-| 14 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
+| 3 | #15 | Variables categóricas llegan al modelo | #4 (tras #1) | 0,5–1 | Pendiente |
+| 4 | #16 | Correcciones de la página Validar Datos | #4 (tras #15) | 0,5–1 | Pendiente |
+| 5 | #7 | Secretos y sesión | #4 | 0,5–1 | Pendiente |
+| 6 | #5 | Dependencias y datos fuera del repo | #4 | 1–1,5 | Pendiente |
+| 7 | #6 | Código muerto y funciones paralelas | #4, #5 | 1–2 | Pendiente |
+| 8 | #2 | Auditoría confiable | #1, #4 | 1,5–2,5 | Pendiente |
+| 9 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Pendiente |
+| 10 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Pendiente |
+| 11 | #14 | ML correcto | #4 | 2–3,5 | Pendiente |
+| 12 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
+| 13 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
+| 14 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
+| 15 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
+| 16 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
 
 ## Registro de refactores terminados
 
@@ -62,6 +70,22 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 ```
 
 Aún no hay refactores terminados.
+
+## Hallazgos fuera de alcance
+
+Comportamientos detectados durante #4. No se corrigieron: hay un test que fija cada uno como está, salvo donde se indica. Las conversiones a `bool` y el modo `forzar` hoy no se alcanzan desde la interfaz.
+
+| Hallazgo | Dónde | Efecto |
+|---|---|---|
+| **Las variables categóricas no llegan al modelo** (#15): el one-hot genera columnas `bool` y el filtro de no numéricas las elimina | `entrenador.preparar_datos_para_ml` | Se entrena sin esos predictores; solo queda un evento de auditoría |
+| La corrección de tipos pasa el texto de la opción como tipo de dato (#16, por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Las opciones de la pantalla dan error |
+| La selección de variables de fecha entra como `id_sesion` (#16, por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Extrae todas y audita una sesión incorrecta |
+| Las filas con clave nula desaparecen al fusionar | `limpiador.fusionar_duplicados` | Pérdida de datos sin aviso; además `grupos_fusionados` cuenta filas, no grupos |
+| Convertir a `bool` en modo automático da `True` para `"False"` y `"0"` | `transformador.corregir_tipo_datos` | Valores invertidos |
+| El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
+| Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
+| `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
+| La detección de unidades solo lee letras, así que `m3` se detecta como `m` (sin test) | `transformador.convertir_unidades` | Falla la conversión; la función está sin uso (#6) |
 
 ## Verificación manual después de cada refactor
 

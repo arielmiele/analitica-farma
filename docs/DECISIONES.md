@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Ruff, tests y CI (#4)
+- **Contexto:** no había lint ni tests, y el código tenía hallazgos previos que no correspondía corregir en este issue.
+- **Decisión:** reglas por defecto de ruff (`E4`, `E7`, `E9`, `F`: errores reales), `B` (bugs probables), `S110`/`S112` (excepciones tragadas, las necesita #3) y `C901` con máximo 15 (regla del proyecto). Los hallazgos previos se exceptúan por archivo y regla en `pyproject.toml`. CI en Python 3.11 (devcontainer) y 3.13 (local). `pytest` y `ruff` van en `requirements-dev.txt` para que el despliegue no los instale.
+- **Descartado:** solo las reglas por defecto; `# noqa` por línea, que obligaba a modificar muchos archivos fuente.
+- **Consecuencias:** un hallazgo nuevo de una regla ya exceptuada en el mismo archivo no se detecta. La lista se achica a medida que se cierran issues.
+
 ### Objetivo y alcance
 - **Contexto:** el proyecto fue un trabajo final de Licenciatura, ya aprobado. Un único desarrollador.
 - **Decisión:** el objetivo es mejorar calidad, mantenibilidad y capacidad de explicación. El backlog no agrega funcionalidades: los refactors conservan el comportamiento, salvo los casos marcados `Rompe` en `docs/REFACTOR.md`.
@@ -59,8 +65,9 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #4 | Reglas de ruff elegidas |
 | #1 | Destino de los registros históricos mal formados |
+| #15 | Qué pasa con los modelos guardados sin las variables categóricas |
+| #16 | Qué hace cada opción de corrección de tipos, en particular "Convertir a categórica" |
 | #7 | Política de `rol`, expiración de sesión, carga de credenciales en el login |
 | #5 | Criterio para conservar dependencias; destino del parquet y del historial de Git |
 | #6 | Si `convertir_unidades` se conserva |
