@@ -638,7 +638,8 @@ def preparar_datos_para_ml(X: pd.DataFrame, id_sesion: str, usuario: str) -> pd.
             X_preprocesado[columna], 
             prefix=columna, 
             drop_first=True,  # Evitar multicolinealidad
-            dummy_na=True  # Considerar NaN como categoría
+            dummy_na=True,  # Considerar NaN como categoría
+            dtype=int  # por defecto son bool y el filtro de no numéricas las descartaría
         )
         
         # Unir los dummies al DataFrame
@@ -647,6 +648,11 @@ def preparar_datos_para_ml(X: pd.DataFrame, id_sesion: str, usuario: str) -> pd.
         # Eliminar columna original
         X_preprocesado = X_preprocesado.drop(columns=[columna])
     
+    # Las booleanas (sí/no) no cuentan como numéricas para el filtro siguiente
+    for columna in X_preprocesado.columns:
+        if pd.api.types.is_bool_dtype(X_preprocesado[columna]):
+            X_preprocesado[columna] = X_preprocesado[columna].astype(float)
+
     # Eliminar columnas que no sean numéricas (por seguridad)
     columnas_no_numericas = X_preprocesado.select_dtypes(exclude=[np.number]).columns
     if len(columnas_no_numericas) > 0:
