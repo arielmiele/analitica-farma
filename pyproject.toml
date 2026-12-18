@@ -15,7 +15,6 @@ max-complexity = 15
 # Hallazgos previos a la configuración de ruff (issue #4). La lista solo se achica:
 # cada issue borra las líneas que resuelve y no se agregan nuevas.
 [tool.ruff.lint.per-file-ignores]
-"pages/Machine Learning/06_Evaluar_Modelos.py" = ["C901"]
 "pages/Machine Learning/08_Recomendar_Modelo.py" = ["B905", "C901"]
 "src/datos/analizador.py" = ["C901"]
 "src/datos/cargador.py" = ["B904", "F401"]

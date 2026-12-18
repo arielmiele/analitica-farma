@@ -78,14 +78,6 @@ def generar_grafico_residuos(
           # Ajustar diseño
         fig.tight_layout(rect=(0, 0, 1, 0.96))  # Dejar espacio para el título
         
-        log_audit(
-            usuario=usuario,
-            accion="GRAFICO_RESIDUOS_OK",
-            entidad="visualizador",
-            id_entidad="N/A",
-            detalles="Gráfico de residuos generado correctamente",
-            id_sesion=id_sesion
-        )
         
         return fig
     except Exception as e:
@@ -154,14 +146,6 @@ def comparar_distribuciones(
           # Ajustar diseño
         fig.tight_layout(rect=(0, 0, 1, 0.94))  # Dejar espacio para el título
         
-        log_audit(
-            usuario=usuario,
-            accion="COMPARAR_DISTRIBUCIONES_OK",
-            entidad="visualizador",
-            id_entidad="N/A",
-            detalles="Comparación de distribuciones generada correctamente",
-            id_sesion=id_sesion
-        )
         
         return fig
     except Exception as e:

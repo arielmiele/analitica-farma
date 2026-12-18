@@ -21,3 +21,29 @@ def tabla_benchmarking(resultados: dict) -> pd.DataFrame:
         fila["CV Score"] = f"{metricas['cv_score_media']:.4f} ± {metricas['cv_score_std']:.4f}"
         filas.append(fila)
     return pd.DataFrame(filas)
+
+
+def tabla_benchmarkings(previos: list) -> pd.DataFrame:
+    """Los benchmarkings guardados, para elegir cuál abrir."""
+    columnas = {
+        "id": "ID", "tipo_problema": "Tipo de problema", "variable_objetivo": "Variable objetivo",
+        "modelos_exitosos": "Modelos exitosos", "modelos_fallidos": "Modelos fallidos",
+        "mejor_modelo": "Mejor modelo", "fecha": "Fecha",
+    }
+    return pd.DataFrame(previos)[list(columnas)].rename(columns=columnas)
+
+
+def tabla_historial(historial: list) -> pd.DataFrame:
+    return pd.DataFrame(historial).rename(columns={
+        "id": "ID",
+        "dataset_nombre": "Dataset / Objetivo",
+        "tipo_problema": "Tipo",
+        "variable_objetivo": "Variable objetivo",
+        "modelo_ganador": "Mejor modelo",
+        "metrica_nombre": "Métrica",
+        "metrica_valor": "Valor",
+        "modelos_exitosos": "Exitosos",
+        "total_modelos": "Total",
+        "duracion_segundos": "Duración (s)",
+        "timestamp": "Fecha",
+    })
