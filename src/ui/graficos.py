@@ -4,7 +4,7 @@ import io
 import streamlit as st
 
 # st.pyplot estira la figura a todo el ancho de la página. Acá cada una toma una fracción,
-# según su tamaño, así acompaña a la ventana: una de 8 pulgadas ocupa la mitad.
+# según su tamaño, así acompaña a la ventana.
 PULGADAS_DE_ANCHO_COMPLETO = 12
 
 
