@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-18 · #14 · ML correcto
+- Qué cambió: el escalado va dentro de cada modelo y se ajusta en cada pliegue; la partición de clasificación es estratificada y avisa cuando no puede; la métrica de validación cruzada se elige (F1 macro por defecto); la semilla está en `src/config/ajustes.py`; cada benchmarking entrena copias nuevas. SHAP recibe los datos escalados. Entrenar usa solo las predictoras elegidas, y Explicar dejó de avisar que la configuración «difiere» sin haber cambiado.
+- Por qué: había fuga de datos en la validación cruzada y las explicaciones se calculaban sobre datos que el modelo no veía (H10, H11). La página de entrenamiento ignoraba la selección y usaba todas las columnas.
+- Resultado medible: literales `random_state=42` 20 → 0; tests 143 → 158. En un dataset sintético de 200 filas con 15% de una clase: regresión, mismas métricas de test y validación cruzada con diferencias de hasta 0,003; clasificación, accuracy de test de la regresión logística 0,90 → 0,95 (cambia la partición) y puntaje de validación cruzada 0,93 (accuracy) → 0,80 (F1 macro).
+- Riesgo y verificación: tests del escalado por pliegue, la estratificación, las copias, la métrica, SHAP y las páginas 05 y 09.
+- Rompe: los benchmarkings anteriores no son comparables y para explicarlos hay que volver a entrenar; `preparar_datos` ya no escala y devuelve además los avisos; se elimina `obtener_configuracion_modelo`.
+
 ### 2026-12-14 · #8 · Configuración central y negocio sin Streamlit
 - Qué cambió: `src/config/ajustes.py` entrega el backend y las credenciales; solo `secretos.py` lee `st.secrets`; `cargar_datos_entrada` recibe el DataFrame y `persistir_dataframe` el estado donde guardarlo.
 - Por qué: la base de datos y el dominio no se podían usar ni probar sin Streamlit (H6).
@@ -152,8 +159,10 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
-| SHAP recibe los datos sin escalar, pero los modelos se entrenan escalados y el `StandardScaler` no se guarda (detectado en #15; encaja en #14; por lectura, sin test) | `09_Explicar_Modelo` | Las explicaciones probablemente no son fiables |
-| La página compara columnas codificadas con nombres originales (detectado en #15) | `09_Explicar_Modelo` | Avisa que la configuración "difiere" aunque no haya cambiado, con fechas y categóricas |
+| SHAP falla en la mayoría de los modelos de clasificación: 5 de 8 en binaria y 8 de 8 en multiclase (#14; reproducido con datos sintéticos) | `explicador.obtener_importancias_shap` | No se pueden explicar esos modelos |
+| Con más de 2000 filas SHAP usa una muestra, pero el gráfico recibe todas las filas (#14; por lectura, sin test) | `09_Explicar_Modelo`, `ui/explicacion` | Probable error al dibujar |
+| Los valores faltantes se imputan con la media de todo el dataset antes de partirlo (#14; por lectura) | `entrenador.preparar_datos_para_ml` | Fuga menor de test y de pliegues |
+| La métrica, los folds, los puntos, la semilla y el paralelismo de la configuración no se usan (#14) | `07_Validacion_Cruzada`, `ui/validacion_cruzada` | Controles sin efecto |
 | La validación de fechas, la extracción de variables y el entrenamiento leen el texto de una fecha como mes/día (detectado en #16; sin test). Convertir antes la columna lo evita | `validador`, `transformador`, `entrenador` | Fechas día/mes mal interpretadas |
 | "Gestionar duplicados" borra filas sin pedir confirmación y el nombre del botón no lo dice (verificación de #16) | `pages/Datos/02_Validar_Datos.py` | Borrado inesperado; se recupera volviendo a cargar el archivo |
 | La detección de columnas de fecha mira 5 valores al azar (#16; por lectura) | `validador.validar_tipos_datos` | Con algunos valores inválidos, la opción de convertir aparece o no según la ejecución |

@@ -106,9 +106,8 @@ Al cerrar el issue se borra la fila.
 | Estado de sesión: 38 claves, 210 accesos directos en páginas, claves duplicadas | #9 |
 | Cómputo de negocio y función cacheada con efectos secundarios en las páginas 05, 06 y 08 | #10 |
 | `evaluador.py` consulta SQLite fuera de `src/database/` y sin mirar el backend; cuatro módulos superan 600 líneas | #11 |
-| 18 puntos de despacho de backend en 7 módulos; cada función de SQLite abre su conexión | #12 |
+| 17 puntos de despacho de backend en 7 módulos; cada función de SQLite abre su conexión | #12 |
 | Modelos guardados sin hash ni versión de scikit-learn | #13 |
-| Escalado antes de la validación cruzada, partición sin estratificar, semilla repetida, estimadores globales | #14 |
 
 ## Reglas para código nuevo
 
