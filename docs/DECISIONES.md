@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Módulos partidos moviendo funciones enteras (#11)
+- **Contexto:** `visualizador` y `entrenador` superaban las 600 líneas y `generar_reporte_completo` tenía complejidad 46.
+- **Decisión:** se separa por módulo, sin cambiar nombres. Lo que no dibuja (interpretaciones y preprocesamiento) queda aparte y con tests; los gráficos se agrupan por tipo de problema; el reporte se divide en piezas del PDF y secciones. Sin módulos puente.
+- **Descartado:** separar dentro de cada gráfico el cálculo de la curva del dibujo (reescribirlos, sin un beneficio para explicar el proyecto).
+- **Consecuencias:** los gráficos siguen calculando sus curvas con scikit-learn. La `entidad` de auditoría conserva los nombres anteriores, para no partir el historial.
+
 ### Modelos firmados con HMAC y clave fuera de la base (#13)
 - **Contexto:** los modelos se guardan con `joblib` en la base y se cargaban sin comprobar nada; `joblib.load` puede ejecutar código.
 - **Decisión:** cada modelo lleva un HMAC-SHA256 calculado con `model_key`, un secreto que no está en la base, y sus metadatos (versión de scikit-learn, fecha, parámetros y huella de los datos de entrenamiento como id de dataset). La firma se comprueba antes de `joblib.load`. Los modelos siguen en `resultados_completos`. Los anteriores, sin firma, no se cargan.
@@ -180,5 +186,4 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #11 | Corte entre cálculo y gráficos |
 | #10 | Cómo se evita reentrenar al redibujar y dónde viven los resultados |

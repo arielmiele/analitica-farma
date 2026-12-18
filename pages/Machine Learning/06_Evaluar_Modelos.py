@@ -18,22 +18,24 @@ from src.modelos.evaluador import (
     calcular_curvas_roc_completas,
     generar_datos_grafico_comparacion_regresion
 )
-from src.modelos.visualizador import (
-    generar_matriz_confusion, 
-    generar_curva_roc, 
-    generar_curva_precision_recall,
-    generar_grafico_residuos, 
-    comparar_distribuciones,
+from src.modelos.graficos_clasificacion import (
     comparar_modelos_roc,
-    generar_interpretacion_matriz_confusion,
+    generar_curva_precision_recall,
+    generar_curva_roc,
+    generar_matriz_confusion,
+)
+from src.modelos.graficos_regresion import comparar_distribuciones, generar_grafico_residuos
+from src.modelos.interpretaciones import (
     generar_interpretacion_curva_roc,
-    generar_interpretacion_residuos
+    generar_interpretacion_matriz_confusion,
+    generar_interpretacion_residuos,
 )
 from src.modelos.modelo_serializer import deserializar_modelos_benchmarking
 from src.modelos.diagnostico_modelo import diagnosticar_objetos_modelo
 from src.audit.logger import log_audit
 from src.ui.avisos_modelos import mostrar_modelos_con_error
 from src.state.estado import estado
+from src.ui.graficos import mostrar_figura
 
 
 def _hay_modelos_sin_cargar(resultados):
@@ -288,7 +290,7 @@ def main():
                 plt.ylabel('Valor')
                 plt.grid(axis='y', linestyle='--', alpha=0.7)
                 
-                st.pyplot(fig)                
+                mostrar_figura(fig)                
                 
                 # VISUALIZACIONES AVANZADAS PARA CLASIFICACIÓN
                 st.subheader("📈 Visualizaciones avanzadas")
@@ -389,7 +391,7 @@ def main():
                         for i, v in enumerate(valores_filtrados):
                             ax.text(i, v + 0.02, f'{v:.3f}', ha='center')
                         
-                        st.pyplot(fig)
+                        mostrar_figura(fig)
                         
                         # Indicar que se necesita un nuevo benchmarking para visualizaciones completas
                         st.warning("""
@@ -447,7 +449,7 @@ def main():
                                     usuario=estado.usuario
                                 )
                                 
-                                st.pyplot(matriz_confusion_fig)
+                                mostrar_figura(matriz_confusion_fig)
                                 
                                 # Opción para descargar
                                 buf = io.BytesIO()
@@ -484,7 +486,7 @@ def main():
                                 usuario=estado.usuario
                             )
                                 
-                            st.pyplot(roc_fig)
+                            mostrar_figura(roc_fig)
                                 
                             # Opción para descargar
                             buf = io.BytesIO()
@@ -525,7 +527,7 @@ def main():
                             usuario=estado.usuario
                         )
                         
-                        st.pyplot(pr_fig)
+                        mostrar_figura(pr_fig)
                         
                         # Opción para descargar
                         buf = io.BytesIO()
@@ -568,7 +570,7 @@ def main():
                                     usuario=estado.usuario
                                 )
                                 
-                                st.pyplot(comp_fig)
+                                mostrar_figura(comp_fig)
                                 
                                 # Opción para descargar
                                 buf = io.BytesIO()
@@ -674,7 +676,7 @@ def main():
                 plt.ylabel('Valor')
                 plt.grid(axis='y', linestyle='--', alpha=0.7)
                 
-                st.pyplot(fig)            
+                mostrar_figura(fig)            
                 
                 # VISUALIZACIONES AVANZADAS PARA REGRESIÓN
                 st.subheader("📈 Visualizaciones avanzadas")
@@ -754,7 +756,7 @@ def main():
                         ax.set_ylabel('Valor')
                         ax.grid(axis='y', linestyle='--', alpha=0.7)
                         
-                        st.pyplot(fig)
+                        mostrar_figura(fig)
                         
                         # Pestañas para diferentes visualizaciones
                         tabs = st.tabs([
@@ -778,7 +780,7 @@ def main():
                                         usuario=estado.usuario
                                     )
                                     
-                                    st.pyplot(residuos_fig)
+                                    mostrar_figura(residuos_fig)
                                     
                                     # Opción para descargar
                                     buf = io.BytesIO()
@@ -825,7 +827,7 @@ def main():
                                         usuario=estado.usuario
                                     )
                                     
-                                    st.pyplot(dist_fig)
+                                    mostrar_figura(dist_fig)
                                     
                                     # Opción para descargar
                                     buf = io.BytesIO()
@@ -897,7 +899,7 @@ def main():
                                         ax.legend()
                                         
                                         # Mostrar el gráfico
-                                        st.pyplot(fig)
+                                        mostrar_figura(fig)
                                         
                                         # Mostrar tabla de métricas comparativas
                                         st.subheader("Métricas comparativas")

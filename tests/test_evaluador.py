@@ -1,0 +1,88 @@
+"""Métricas de evaluación e interpretaciones, con valores que se pueden calcular a mano."""
+import numpy as np
+import pytest
+
+from src.modelos import evaluador, interpretaciones
+
+
+class _Predice:
+    def __init__(self, valores):
+        self.valores = np.array(valores)
+
+    def predict(self, X):
+        return self.valores
+
+
+class _Falla:
+    def predict(self, X):
+        raise ValueError("columnas distintas")
+
+
+X = np.zeros((4, 1))
+REAL = [1.0, 2.0, 3.0, 4.0]
+
+
+def test_metricas_de_regresion():
+    tabla = evaluador.comparar_metricas_regresion({"m": {"modelo": _Predice([1, 2, 3, 8])}}, X, REAL)
+
+    assert tabla["m"].to_dict() == pytest.approx({"R²": -2.2, "MSE": 4.0, "RMSE": 2.0, "MAE": 1.0})
+
+
+@pytest.mark.parametrize("normalizar, esperada", [
+    (None, [[1, 1], [0, 2]]),
+    ("true", [[0.5, 0.5], [0, 1]]),
+])
+def test_matriz_de_confusion(normalizar, esperada):
+    matriz = evaluador.calcular_matriz_confusion_detallada([0, 0, 1, 1], [0, 1, 1, 1], normalizar)
+
+    assert matriz.tolist() == esperada
+
+
+def test_curva_roc_binaria_usa_la_probabilidad_de_la_segunda_clase():
+    positiva = np.array([0.1, 0.4, 0.35, 0.8])
+
+    curva = evaluador.calcular_curvas_roc_completas([0, 0, 1, 1], np.column_stack([1 - positiva, positiva]), [0, 1])
+
+    assert curva["es_multiclase"] is False
+    assert curva["auc_valor"] == pytest.approx(0.75)
+
+
+def test_curva_roc_multiclase_da_un_auc_por_clase():
+    reales = [0, 1, 2, 0, 1, 2]
+
+    curvas = evaluador.calcular_curvas_roc_completas(reales, np.eye(3)[reales], ["a", "b", "c"])
+
+    assert curvas["aucs_por_clase"] == [1.0, 1.0, 1.0]
+    assert set(curvas["curvas_roc"]) == {"a", "b", "c"}
+
+
+def test_la_comparacion_de_regresion_omite_el_modelo_que_no_predice(auditoria):
+    modelos = {"bueno": {"modelo": _Predice(REAL)}, "roto": {"modelo": _Falla()}}
+
+    datos = evaluador.generar_datos_grafico_comparacion_regresion(modelos, X, REAL)
+
+    assert list(datos["dataframe"].columns) == ["Real", "bueno"]
+    assert datos["rango_referencia"] == {"min": 1.0, "max": 4.0}
+    assert list(datos["datos_modelos"]) == ["bueno"]
+    assert [r["accion"] for r in auditoria] == ["ERROR_PREDICCION_MODELO_REGRESION"]
+
+
+def test_la_interpretacion_de_la_matriz_calcula_exactitud_y_precision():
+    texto = interpretaciones.generar_interpretacion_matriz_confusion(np.array([[1, 1], [0, 2]]), ["ok", "falla"])
+
+    assert "**Exactitud Global**: 0.75" in texto
+    assert "Mejor precisión: ok (1.00)" in texto
+    assert "ok confundido con falla: 1 veces" in texto
+
+
+@pytest.mark.parametrize("auc, calificacion", [(0.95, "excelente"), (0.75, "aceptable"), (0.5, "deficiente")])
+def test_la_interpretacion_del_auc(auc, calificacion):
+    assert f"**{calificacion}**" in interpretaciones.generar_interpretacion_curva_roc(auc)
+
+
+def test_la_interpretacion_de_residuos_avisa_el_sesgo():
+    residuos = np.random.default_rng(0).normal(loc=5, scale=1, size=100)
+
+    texto = interpretaciones.generar_interpretacion_residuos(residuos)
+
+    assert "**subestimar**" in texto

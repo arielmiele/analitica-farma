@@ -5,12 +5,13 @@ Solo lógica de presentación, sin cálculos de negocio.
 import streamlit as st
 import matplotlib.pyplot as plt
 import shap
+from src.ui.graficos import mostrar_figura
 
 def _resumen(valores, shap_values):
     """Summary plot de una matriz filas x variables."""
     figura = plt.figure(figsize=(8, 4))
     shap.summary_plot(valores, shap_values.data, feature_names=shap_values.feature_names, show=False)
-    st.pyplot(figura)
+    mostrar_figura(figura)
     plt.close(figura)
 
 
@@ -33,7 +34,7 @@ def mostrar_grafico_importancias(importancias, shap_values, clases=None, minorit
     ax.set_xlabel('Variable')
     ax.set_title('Importancia de variables según SHAP')
     plt.xticks(rotation=45, ha='right')
-    st.pyplot(fig)
+    mostrar_figura(fig)
     plt.close(fig)
 
     # Gráfico summary plot de SHAP

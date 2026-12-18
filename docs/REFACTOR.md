@@ -55,7 +55,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 14 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Terminado |
 | 15 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Terminado |
 | 16 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Terminado |
-| 17 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
+| 17 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Terminado |
 | 18 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
 
 ## Registro de refactores terminados
@@ -70,6 +70,14 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-18 · #11 · Partir módulos grandes
+- **Qué cambió:** `visualizador` se dividió en `graficos_clasificacion`, `graficos_regresion`, `estilo_graficos` e `interpretaciones`; de `entrenador` salió `preprocesamiento`; el reporte quedó en `generador` (arma y guarda), `secciones` y `pdf`. Tests nuevos para las métricas, las interpretaciones y los gráficos.
+- **Por qué:** dos módulos superaban las 600 líneas y el reporte era una sola función de complejidad 46, excluida del control.
+- **Resultado medible:** ningún módulo de `src/` supera 600 líneas (el mayor, `entrenador`, pasó de 788 a 551; `generador`, de 554 a 83). Tres excepciones menos en `ruff`.
+- **Riesgo y verificación:** un `import` perdido o un cambio en el PDF. Los PDF de cinco casos sintéticos salen idénticos a los de antes, byte a byte salvo los metadatos; `ruff` y la suite pasan.
+- **Rompe:** quien importe `src.modelos.visualizador`, que ya no existe.
+- **Ajuste visual aparte:** a pedido, las figuras de matplotlib ya no ocupan todo el ancho; `src/ui/graficos.py` las muestra según su tamaño.
 
 ### 2026-12-18 · #13 · Integridad de los modelos guardados
 - Qué cambió: cada modelo se guarda firmado (HMAC-SHA256 con `model_key`) y con sus metadatos; la firma se comprueba antes de `joblib.load`; se llena `benchmarking_modelos.id_dataset`.

@@ -12,7 +12,7 @@ from src.database.init_db import _CREATE_TABLES
 from src.datos import analizador, cargador, validador
 from src.errores import ErrorDeOperacion
 from src.modelos import entrenador, evaluador, modelo_serializer
-from src.reportes import generador
+from src.reportes import generador, secciones
 from src.state import session_manager
 
 PAGINAS = Path(__file__).parent.parent / "pages"
@@ -217,7 +217,7 @@ def test_salir_funciona_aunque_no_se_pueda_cerrar_la_sesion_en_la_base(monkeypat
 
 @pytest.mark.parametrize("grafico", ["_grafico_barras_modelos", "_grafico_shap"])
 def test_un_grafico_que_falla_no_impide_el_reporte_y_queda_auditado(monkeypatch, auditoria, grafico):
-    monkeypatch.setattr(generador, grafico, MagicMock(side_effect=ValueError("sin memoria")))
+    monkeypatch.setattr(secciones, grafico, MagicMock(side_effect=ValueError("sin memoria")))
     monkeypatch.setattr(generador, "guardar_reporte", MagicMock())
 
     reporte = generador.generar_reporte_completo(

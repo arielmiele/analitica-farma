@@ -72,14 +72,14 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 | `02_Validar_Datos`, `validador`, `transformador`, `limpiador`, `formateador` | validación, corrección de tipos, fechas y duplicados |
 | `03_Analizar_Calidad`, `analizador` | `EDA_*`, `ERROR_*` |
 | `04_Configurar_Datos`, `configurador` | selección del problema y las variables, `*_CONFIGURACION` |
-| `05_Entrenar_Modelos`, `entrenador`, `modelo_serializer` | `*_BENCHMARKING`, `*_ENTRENAMIENTO*`, preprocesamiento, `*SERIALIZ*` |
-| `06_Evaluar_Modelos`, `evaluador`, `visualizador` | cálculo de métricas y gráficos, `*_OK`, `ERROR_*`, `WARNING_*` |
+| `05_Entrenar_Modelos`, `entrenador`, `preprocesamiento`, `modelo_serializer` | `*_BENCHMARKING`, `*_ENTRENAMIENTO*`, preprocesamiento, `*SERIALIZ*` |
+| `06_Evaluar_Modelos`, `evaluador`, `graficos_clasificacion`, `graficos_regresion` | cálculo de métricas y gráficos, `*_OK`, `ERROR_*`, `WARNING_*` |
 | `07_Validacion_Cruzada`, `validacion_cruzada`, `diagnostico_modelo`, `src/ui/validacion_cruzada` | validación cruzada y diagnóstico |
 | `08_Recomendar_Modelo`, `recomendador` | recomendación y selección de modelo |
 | `09_Explicar_Modelo`, `explicador` | explicación SHAP |
-| `10_Reporte` | `GENERAR_REPORTE`, `ERROR_REPORTE`, `ERROR_GUARDAR_REPORTE` |
+| `10_Reporte`, `reportes/pdf` | `GENERAR_REPORTE`, `ERROR_REPORTE`, `ERROR_GUARDAR_REPORTE`, `ERROR_GRAFICO_REPORTE` |
 
-Excepciones en `entidad`: `01_Cargar_Datos` guarda el nombre del archivo o del dataset, el login exitoso guarda `USUARIO`, y `04_Configurar_Datos` usa `entrenar_modelos` al navegar.
+Excepciones en `entidad`: `01_Cargar_Datos` guarda el nombre del archivo o del dataset, el login exitoso guarda `USUARIO`, y `04_Configurar_Datos` usa `entrenar_modelos` al navegar. Desde #11 algunos módulos conservan el nombre de `entidad` de su archivo de origen: `preprocesamiento` usa `entrenador`, los gráficos `visualizador` y `reportes/pdf` `generador`.
 
 ### Fechas anteriores a #2 y #12
 
@@ -104,7 +104,7 @@ Al cerrar el issue se borra la fila.
 | Brecha | Issue |
 |---|---|
 | Cómputo de negocio y función cacheada con efectos secundarios en las páginas 05, 06 y 08 | #10 |
-| Cuatro módulos superan 600 líneas | #11 |
+| `06_Evaluar_Modelos` supera 600 líneas | #10 |
 
 ## Reglas para código nuevo
 

@@ -17,7 +17,7 @@ from sklearn.preprocessing import StandardScaler
 from streamlit.testing.v1 import AppTest
 
 from src.modelos.explicador import importancias_por_variable, obtener_importancias_shap
-from src.reportes import generador
+from src.reportes import generador, pdf
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Reportes" / "10_Reporte.py")
 
@@ -81,7 +81,7 @@ def test_la_comparacion_de_modelos_muestra_los_r2_negativos(ejes):
     modelos = [{"nombre": "Lasso", "metricas": {"r2": -0.05}},
                {"nombre": "DecisionTree", "metricas": {"r2": -3.3}}]
 
-    generador._grafico_barras_modelos({"tipo_problema": "regresion", "modelos_exitosos": modelos})
+    pdf._grafico_barras_modelos({"tipo_problema": "regresion", "modelos_exitosos": modelos})
 
     izquierda, derecha = ejes[0].get_xlim()
     assert izquierda < -3.3
@@ -90,7 +90,7 @@ def test_la_comparacion_de_modelos_muestra_los_r2_negativos(ejes):
 
 
 def test_el_ruido_de_redondeo_no_se_dibuja_como_importancia(ejes):
-    generador._grafico_shap({"peso": 1e-14, "codigo": 3e-15})
+    pdf._grafico_shap({"peso": 1e-14, "codigo": 3e-15})
 
     assert [barra.get_width() for barra in ejes[0].patches] == [0, 0]
     assert ejes[0].get_xlim() == (0, 1)
