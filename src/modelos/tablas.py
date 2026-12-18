@@ -47,3 +47,21 @@ def tabla_historial(historial: list) -> pd.DataFrame:
         "duracion_segundos": "Duración (s)",
         "timestamp": "Fecha",
     })
+
+
+def tabla_recomendacion(recomendacion: dict, resultados: dict) -> pd.DataFrame:
+    """Todos los modelos, ordenados por el criterio elegido y con el recomendado marcado."""
+    etiquetas = metricas_de(recomendacion["tipo_problema"])
+    nombre = recomendacion["modelo_recomendado"]["nombre"]
+    filas = [
+        {
+            "Modelo": m["nombre"],
+            **{etiqueta: m["metricas"][clave] for clave, etiqueta in etiquetas.items()},
+            "Tiempo (s)": m["tiempo_entrenamiento"],
+            "Recomendado": m["nombre"] == nombre,
+        }
+        for m in resultados["modelos_exitosos"]
+    ]
+    criterio = recomendacion["criterio_usado"]
+    # En los errores, menos es mejor
+    return pd.DataFrame(filas).sort_values(by=etiquetas[criterio], ascending=criterio in ["rmse", "mae", "mse"])

@@ -207,7 +207,7 @@ def test_salir_funciona_aunque_no_se_pueda_cerrar_la_sesion_en_la_base(monkeypat
 
     estado = Estado(id_sesion="s1", usuario_id=7, authenticated=True)
     monkeypatch.setattr(session_manager.st, "session_state", estado)
-    monkeypatch.setattr(session_manager, "cerrar_sesion", MagicMock(side_effect=OSError("base bloqueada")))
+    monkeypatch.setattr(session_manager.sesion.sesiones_db, "cerrar_sesion", MagicMock(side_effect=OSError("base bloqueada")))
 
     session_manager.SessionManager.logout()
 

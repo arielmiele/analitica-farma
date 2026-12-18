@@ -74,3 +74,34 @@ def grafico_predicciones(datos_comparacion: dict):
     ax.set_title("Comparación de predicciones")
     ax.legend()
     return fig
+
+
+def grafico_por_modelo(tabla: pd.DataFrame, tipo_problema: str):
+    """Las métricas de cada modelo, a partir de la tabla de la recomendación."""
+    modelos = tabla["Modelo"].tolist()
+    if tipo_problema == "clasificacion":
+        fig, ax = plt.subplots(figsize=(10, 6))
+        posiciones = range(len(modelos))
+        ancho = 0.2
+        for i, metrica in enumerate(["Accuracy", "Precision", "Recall", "F1-Score"]):
+            ax.bar([x + (i - 1.5) * ancho for x in posiciones], tabla[metrica], ancho, label=metrica)
+        ax.set_ylim(0, 1.1)
+        ax.set_title("Comparación de métricas por modelo")
+        ax.set_xticks(list(posiciones), modelos, rotation=45, ha="right")
+        ax.legend()
+        ax.grid(axis="y", linestyle="--", alpha=0.7)
+    else:
+        # Un panel por métrica: tienen escalas distintas
+        fig, ejes = plt.subplots(1, 3, figsize=(15, 5))
+        paneles = [
+            ("R²", "R² (mayor es mejor)", "green"),
+            ("RMSE", "RMSE (menor es mejor)", "red"),
+            ("MAE", "MAE (menor es mejor)", "orange"),
+        ]
+        for ax, (metrica, titulo, color) in zip(ejes, paneles, strict=True):
+            ax.bar(modelos, tabla[metrica], color=color)
+            ax.set_title(titulo)
+            ax.set_xticks(range(len(modelos)), modelos, rotation=45, ha="right")
+            ax.grid(axis="y", linestyle="--", alpha=0.7)
+    fig.tight_layout()
+    return fig
