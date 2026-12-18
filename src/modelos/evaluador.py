@@ -5,7 +5,7 @@ from typing import Dict, Optional
 import numpy as np
 import pandas as pd
 from src.audit.logger import log_audit
-from src.database.sqlite_conn import get_connection
+from src.database.modelos_db import listar_benchmarkings
 from src.errores import ErrorDeOperacion
 
 def obtener_ultimos_benchmarkings(
@@ -26,45 +26,19 @@ def obtener_ultimos_benchmarkings(
     Returns:
         list: Lista de benchmarkings
     """
-    conn = None
     try:
-        conn = get_connection()
-        cursor = conn.cursor()
-        
-        # Construir la consulta
-        query = """
-            SELECT id, tipo_problema, variable_objetivo, 
-                   cant_exitosos, cant_fallidos, 
-                   mejor_modelo, fecha_ejecucion 
-            FROM benchmarking_modelos 
-            WHERE 1=1
-        """
-        params = []
-        
-        if id_usuario:
-            query += " AND id_usuario = ?"
-            params.append(id_usuario)
-        
-        query += " ORDER BY fecha_ejecucion DESC LIMIT ?"
-        params.append(limite)
-        
-        # Ejecutar la consulta
-        cursor.execute(query, params)
-        
-        # Obtener y devolver resultados
-        resultados = []
-        for row in cursor.fetchall():
-            resultados.append({
-                "id": row['id'],
-                "tipo_problema": row['tipo_problema'],
-                "variable_objetivo": row['variable_objetivo'],
-                "modelos_exitosos": row['cant_exitosos'],
-                "modelos_fallidos": row['cant_fallidos'],
-                "mejor_modelo": row['mejor_modelo'],
-                "fecha": row['fecha_ejecucion']
-            })
-            
-        return resultados
+        return [
+            {
+                "id": fila['id'],
+                "tipo_problema": fila['tipo_problema'],
+                "variable_objetivo": fila['variable_objetivo'],
+                "modelos_exitosos": fila['cant_exitosos'],
+                "modelos_fallidos": fila['cant_fallidos'],
+                "mejor_modelo": fila['mejor_modelo'],
+                "fecha": fila['fecha_ejecucion']
+            }
+            for fila in listar_benchmarkings(limite, id_usuario)
+        ]
     
     except Exception as e:
         log_audit(
@@ -76,9 +50,6 @@ def obtener_ultimos_benchmarkings(
             id_sesion=id_sesion
         )
         raise ErrorDeOperacion(f"No se pudieron obtener los benchmarkings anteriores: {e}") from e
-    finally:
-        if conn:
-            conn.close()
 
 def diagnosticar_visualizaciones(resultados_benchmarking: Dict, modelo: Dict) -> Dict:
     """

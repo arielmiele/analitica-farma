@@ -5,10 +5,11 @@ Soporta SQLite (local, archivos Parquet en disco) y Supabase (cloud, Storage buc
 import logging
 import uuid
 import pandas as pd
-from datetime import datetime
 from pathlib import Path
 from typing import Optional, Dict, List
-from src.database.backend import get_backend
+from src.database.backend import elegir
+from src.database.sqlite_conn import conexion
+from src.database.formatos import ahora_utc
 from src.database.sqlite_conn import DB_PATH
 from src.errores import ErrorDeOperacion, al_fallar
 
@@ -31,24 +32,18 @@ def guardar_dataset(
     Devuelve el id_dataset generado; si falla lanza ErrorDeOperacion.
     """
     with al_fallar("No se pudo guardar el dataset"):
-        if get_backend() == "supabase":
-            return _guardar_dataset_supabase(nombre, descripcion, id_usuario, df, id_sesion)
-        return _guardar_dataset_sqlite(nombre, descripcion, id_usuario, df)
+        return elegir(_guardar_dataset_sqlite, _guardar_dataset_supabase)(nombre, descripcion, id_usuario, df, id_sesion)
 
 
 def listar_datasets(id_usuario: Optional[int] = None) -> List[Dict]:
     """Lista los datasets, opcionalmente filtrados por usuario."""
-    if get_backend() == "supabase":
-        return _listar_datasets_supabase(id_usuario)
-    return _listar_datasets_sqlite(id_usuario)
+    return elegir(_listar_datasets_sqlite, _listar_datasets_supabase)(id_usuario)
 
 
 def cargar_dataset_fisico(id_dataset: str) -> pd.DataFrame:
     """Carga el Parquet asociado al dataset; si no se puede, lanza ErrorDeOperacion."""
     with al_fallar("No se pudo cargar el dataset"):
-        if get_backend() == "supabase":
-            return _cargar_dataset_fisico_supabase(id_dataset)
-        return _cargar_dataset_fisico_sqlite(id_dataset)
+        return elegir(_cargar_dataset_fisico_sqlite, _cargar_dataset_fisico_supabase)(id_dataset)
 
 
 def eliminar_dataset(id_dataset: str) -> bool:
@@ -57,44 +52,32 @@ def eliminar_dataset(id_dataset: str) -> bool:
     Devuelve False si el dataset no existe; si falla el borrado lanza ErrorDeOperacion.
     """
     with al_fallar("No se pudo eliminar el dataset"):
-        if get_backend() == "supabase":
-            return _eliminar_dataset_supabase(id_dataset)
-        return _eliminar_dataset_sqlite(id_dataset)
+        return elegir(_eliminar_dataset_sqlite, _eliminar_dataset_supabase)(id_dataset)
 
 
 # ── Implementación SQLite ─────────────────────────────────────────────────────
 
-def _guardar_dataset_sqlite(nombre, descripcion, id_usuario, df) -> str:
-    from src.database.sqlite_conn import get_connection
+def _guardar_dataset_sqlite(nombre, descripcion, id_usuario, df, id_sesion) -> str:
     _DATASETS_DIR.mkdir(parents=True, exist_ok=True)
     id_dataset = str(uuid.uuid4())
     ruta = _DATASETS_DIR / f"{id_dataset}.parquet"
-    conn = None
     try:
         df.to_parquet(str(ruta), index=False)
-        conn = get_connection()
-        conn.execute(
-            """INSERT INTO datasets (id_dataset, nombre, descripcion, fecha_creacion, id_usuario, ruta_archivo, filas, columnas)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (id_dataset, nombre, descripcion,
-             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-             id_usuario, str(ruta), df.shape[0], df.shape[1]),
-        )
-        conn.commit()
+        with conexion() as conn:
+            conn.execute(
+                """INSERT INTO datasets (id_dataset, nombre, descripcion, fecha_creacion, id_usuario, ruta_archivo, filas, columnas)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (id_dataset, nombre, descripcion, ahora_utc(), id_usuario, str(ruta), df.shape[0], df.shape[1]),
+            )
     except Exception:
         # Sin registro, el archivo (quizás a medio escribir) quedaría huérfano
         ruta.unlink(missing_ok=True)
         raise
-    finally:
-        if conn:
-            conn.close()
     return id_dataset
 
 
 def _listar_datasets_sqlite(id_usuario) -> List[Dict]:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         if id_usuario is not None:
             rows = conn.execute(
                 "SELECT id_dataset, nombre, descripcion, fecha_creacion, id_usuario, filas, columnas FROM datasets WHERE id_usuario = ? ORDER BY fecha_creacion DESC",
@@ -105,20 +88,14 @@ def _listar_datasets_sqlite(id_usuario) -> List[Dict]:
                 "SELECT id_dataset, nombre, descripcion, fecha_creacion, id_usuario, filas, columnas FROM datasets ORDER BY fecha_creacion DESC"
             ).fetchall()
         return [dict(r) for r in rows]
-    finally:
-        conn.close()
 
 
 def _obtener_dataset_sqlite(id_dataset) -> Optional[Dict]:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         row = conn.execute(
             "SELECT * FROM datasets WHERE id_dataset = ?", (id_dataset,)
         ).fetchone()
         return dict(row) if row else None
-    finally:
-        conn.close()
 
 
 def _cargar_dataset_fisico_sqlite(id_dataset) -> pd.DataFrame:
@@ -138,13 +115,8 @@ def _eliminar_dataset_sqlite(id_dataset) -> bool:
     ruta = Path(meta.get("ruta_archivo", ""))
     ruta.unlink(missing_ok=True)
 
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         conn.execute("DELETE FROM datasets WHERE id_dataset = ?", (id_dataset,))
-        conn.commit()
-    finally:
-        conn.close()
     return True
 
 
