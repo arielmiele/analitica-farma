@@ -1,0 +1,108 @@
+"""Flujos de la página de entrenamiento, con el entrenamiento real reemplazado."""
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from src.modelos import configurador, entrenador
+
+PAGINA = str(Path(__file__).parent.parent / "pages" / "Machine Learning" / "05_Entrenar_Modelos.py")
+
+DF = pd.DataFrame({
+    "fecha": [f"2026-01-{i % 28 + 1:02d}" for i in range(40)],
+    "peso": range(40),
+    "rendimiento": [i * 1.5 for i in range(40)],
+})
+
+
+def _modelo(nombre, r2):
+    return {
+        "nombre": nombre, "tiempo_entrenamiento": 0.1,
+        "metricas": {"r2": r2, "mse": 1.0, "rmse": 1.0, "mae": 0.5, "cv_score_media": r2, "cv_score_std": 0.1},
+    }
+
+
+RESULTADOS = {
+    "tipo_problema": "regresion", "metrica_cv": "r2", "total_modelos": 2, "avisos": [],
+    "modelos_exitosos": [_modelo("Ridge", 0.9), _modelo("SVR", 0.2)], "modelos_fallidos": [],
+    "mejor_modelo": _modelo("Ridge", 0.9),
+}
+
+
+@pytest.fixture
+def benchmarking(monkeypatch):
+    falso = MagicMock(return_value=RESULTADOS)
+    monkeypatch.setattr(entrenador, "ejecutar_benchmarking", falso)
+    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", MagicMock(return_value=None))
+    monkeypatch.setattr(configurador, "guardar_configuracion_modelo", MagicMock())
+    return falso
+
+
+def _pagina(**estado):
+    pagina = AppTest.from_file(PAGINA, default_timeout=60)
+    base = {"usuario_id": 7, "id_sesion": "s", "df": DF, "variable_objetivo": "rendimiento",
+            "variables_predictoras": ["fecha", "peso"]}
+    for clave, valor in {**base, **estado}.items():
+        pagina.session_state[clave] = valor
+    return pagina.run()
+
+
+def _pulsar(pagina, texto):
+    return next(b for b in pagina.button if texto in b.label).click().run()
+
+
+def _acciones(auditoria):
+    return [r["accion"] for r in auditoria if r["entidad"] == "Entrenar_Modelos"]
+
+
+@pytest.mark.parametrize("opcion, columnas", [
+    ("Convertir automáticamente", ["peso", "fecha_año", "fecha_mes", "fecha_dia"]),
+    ("Eliminar columnas de fecha", ["peso"]),
+    ("Mantener como están (podría causar errores)", ["fecha", "peso"]),
+])
+def test_las_fechas_se_tratan_como_se_eligio(benchmarking, auditoria, opcion, columnas):
+    pagina = _pulsar(_pagina(), "Iniciar evaluación")
+    benchmarking.assert_not_called()
+
+    next(r for r in pagina.radio if "columnas de fecha" in r.label).set_value(opcion)
+    pagina = _pulsar(pagina, "Confirmar y continuar")
+
+    assert not pagina.exception
+    assert list(benchmarking.call_args.args[0].columns) == columnas
+    assert _acciones(auditoria) == ["INICIAR_BENCHMARKING", "BENCHMARKING_COMPLETADO"]
+
+
+def test_volver_a_dibujar_no_reentrena_ni_audita(benchmarking, auditoria):
+    pagina = _pagina(resultados_benchmarking=RESULTADOS)
+    auditoria.clear()
+
+    pagina.run()
+
+    assert not pagina.exception
+    assert benchmarking.call_count == 0 and auditoria == []
+    assert pagina.dataframe[0].value["Modelo"].tolist() == ["Ridge", "SVR"]
+
+
+def test_un_entrenamiento_que_falla_se_audita_una_sola_vez(benchmarking, auditoria):
+    benchmarking.side_effect = ValueError("sin datos")
+    pagina = _pulsar(_pagina(variables_predictoras=["peso"]), "Iniciar evaluación")
+    assert any("sin datos" in e.value for e in pagina.error)
+
+    pagina.run()
+
+    assert benchmarking.call_count == 1
+    assert _acciones(auditoria) == ["INICIAR_BENCHMARKING", "ERROR_BENCHMARKING"]
+
+
+def test_el_benchmarking_queda_a_nombre_de_quien_entrena(benchmarking):
+    _pulsar(_pagina(variables_predictoras=["peso"]), "Iniciar evaluación")
+
+    assert benchmarking.call_args.kwargs["id_usuario"] == 7
+
+
+def test_solo_se_recupera_el_benchmarking_propio(benchmarking):
+    _pagina()
+
+    entrenador.obtener_ultimo_benchmarking.assert_called_once_with(id_usuario=7)

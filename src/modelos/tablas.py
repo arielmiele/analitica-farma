@@ -1,0 +1,23 @@
+"""Tablas comparativas de modelos, listas para mostrar."""
+import pandas as pd
+
+METRICAS_CLASIFICACION = {"accuracy": "Accuracy", "precision": "Precision", "recall": "Recall", "f1": "F1-Score"}
+METRICAS_REGRESION = {"r2": "R²", "mse": "MSE", "rmse": "RMSE", "mae": "MAE"}
+
+
+def metricas_de(tipo_problema: str) -> dict:
+    """Clave de cada métrica y su etiqueta, según el tipo de problema."""
+    return METRICAS_CLASIFICACION if tipo_problema == "clasificacion" else METRICAS_REGRESION
+
+
+def tabla_benchmarking(resultados: dict) -> pd.DataFrame:
+    """Una fila por modelo, con las métricas ya formateadas."""
+    etiquetas = metricas_de(resultados["tipo_problema"])
+    filas = []
+    for modelo in resultados["modelos_exitosos"]:
+        metricas = modelo["metricas"]
+        fila = {"Modelo": modelo["nombre"], "Tiempo (s)": f"{modelo['tiempo_entrenamiento']:.4f}"}
+        fila.update({etiqueta: f"{metricas[clave]:.4f}" for clave, etiqueta in etiquetas.items()})
+        fila["CV Score"] = f"{metricas['cv_score_media']:.4f} ± {metricas['cv_score_std']:.4f}"
+        filas.append(fila)
+    return pd.DataFrame(filas)

@@ -87,7 +87,6 @@ class Estado:
     datos_pre_entrenamiento = _Clave()
     resultados_benchmarking = _Clave()
     resultados_descartados = _Clave(False)
-    benchmarking_trigger = _Clave(0)
     total_entrenamientos = _Clave(0)
     ultimo_entrenamiento = _Clave()
     modelo_recomendado = _Clave()
