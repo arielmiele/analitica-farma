@@ -6,7 +6,8 @@ from src.modelos.explicador import (
     obtener_importancias_shap,
     tamano_muestra,
 )
-from src.modelos.entrenador import cargar_modelo_entrenado, obtener_ultimo_benchmarking, preparar_datos_para_ml
+from src.modelos.entrenador import cargar_modelo_entrenado, obtener_ultimo_benchmarking
+from src.modelos.preprocesamiento import preparar_datos_para_ml
 from src.datos.cargador import cargar_datos_entrada
 from src.ui.explicacion import mostrar_grafico_importancias
 from src.audit.logger import log_audit

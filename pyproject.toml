@@ -20,6 +20,4 @@ max-complexity = 15
 "pages/Machine Learning/08_Recomendar_Modelo.py" = ["B905", "C901"]
 "src/datos/analizador.py" = ["C901"]
 "src/datos/cargador.py" = ["B904", "F401"]
-"src/modelos/entrenador.py" = ["B023"]
-"src/reportes/generador.py" = ["B905", "C901"]
 "src/ui/validacion_cruzada/visualizacion.py" = ["B905"]

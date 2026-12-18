@@ -84,3 +84,20 @@ assert estado["df"] is df
     )
 
     assert resultado.returncode == 0, resultado.stderr
+
+
+def test_ningun_modulo_supera_600_lineas():
+    largos = {
+        archivo.relative_to(RAIZ).as_posix(): lineas
+        for archivo in (RAIZ / "src").rglob("*.py")
+        if (lineas := len(archivo.read_text(encoding="utf-8-sig").splitlines())) > 600
+    }
+
+    assert largos == {}
+
+
+def test_las_interpretaciones_y_el_preprocesamiento_no_dibujan():
+    for modulo in ("interpretaciones", "preprocesamiento"):
+        importados = {n.split(".")[0] for n in _importados(RAIZ / "src" / "modelos" / f"{modulo}.py")}
+
+        assert not importados & {"matplotlib", "seaborn", "streamlit"}

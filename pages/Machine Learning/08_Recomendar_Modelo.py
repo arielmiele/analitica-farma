@@ -11,6 +11,7 @@ import time
 from src.modelos.recomendador import recomendar_mejor_modelo, guardar_modelo_seleccionado
 from src.audit.logger import log_audit
 from src.state.estado import estado
+from src.ui.graficos import mostrar_figura
 
 
 def main():
@@ -353,7 +354,7 @@ def mostrar_recomendacion(recomendacion, resultados_benchmarking):
         ax.grid(axis='y', linestyle='--', alpha=0.7)
         
         plt.tight_layout()
-        st.pyplot(fig)
+        mostrar_figura(fig)
         
     else:  # regresión
         # Para regresión mostraremos R², RMSE, MAE
@@ -381,7 +382,7 @@ def mostrar_recomendacion(recomendacion, resultados_benchmarking):
         axs[2].grid(axis='y', linestyle='--', alpha=0.7)
         
         plt.tight_layout()
-        st.pyplot(fig)
+        mostrar_figura(fig)
     
     # Opciones para el usuario
     st.subheader("⚙️ Acciones")

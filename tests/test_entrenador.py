@@ -9,7 +9,7 @@ import pytest
 from sklearn.base import clone
 from sklearn.linear_model import LinearRegression, LogisticRegression
 
-from src.modelos import entrenador
+from src.modelos import entrenador, preprocesamiento
 
 METRICAS_CLASIFICACION = {"accuracy", "precision", "recall", "f1", "cv_score_media", "cv_score_std"}
 METRICAS_REGRESION = {"r2", "mse", "rmse", "mae", "cv_score_media", "cv_score_std"}
@@ -48,13 +48,13 @@ def persistencia(monkeypatch):
     ],
 )
 def test_detectar_tipo_problema(y, esperado):
-    assert entrenador.detectar_tipo_problema(y) == esperado
+    assert preprocesamiento.detectar_tipo_problema(y) == esperado
 
 
 def test_preparar_datos_particiona_sin_escalar(datos):
     X, y_reg, _ = datos
 
-    X_train, X_test, y_train, y_test, le, avisos = entrenador.preparar_datos(X, y_reg, "regresion")
+    X_train, X_test, y_train, y_test, le, avisos = preprocesamiento.preparar_datos(X, y_reg, "regresion")
 
     assert (len(X_train), len(X_test)) == (48, 12)
     assert X_train.mean(axis=0)[1] == pytest.approx(100, abs=5)  # sin escalar
@@ -65,8 +65,8 @@ def test_preparar_datos_particiona_sin_escalar(datos):
 def test_preparar_datos_es_reproducible(datos):
     X, y_reg, _ = datos
 
-    primera = entrenador.preparar_datos(X, y_reg, "regresion")
-    segunda = entrenador.preparar_datos(X, y_reg, "regresion")
+    primera = preprocesamiento.preparar_datos(X, y_reg, "regresion")
+    segunda = preprocesamiento.preparar_datos(X, y_reg, "regresion")
 
     np.testing.assert_array_equal(primera[3], segunda[3])
 
@@ -74,7 +74,7 @@ def test_preparar_datos_es_reproducible(datos):
 def test_preparar_datos_codifica_etiquetas_de_texto(datos):
     X, _, y_clf = datos
 
-    _, _, y_train, _, le, _ = entrenador.preparar_datos(X, y_clf, "clasificacion")
+    _, _, y_train, _, le, _ = preprocesamiento.preparar_datos(X, y_clf, "clasificacion")
 
     assert le.classes_.tolist() == ["alto", "bajo"]
     assert set(y_train) == {0, 1}
@@ -84,7 +84,7 @@ def test_preparar_datos_quita_columnas_vacias_o_infinitas(datos, auditoria):
     X, y_reg, _ = datos
     X = X.assign(vacia=np.nan, infinita=np.inf)
 
-    X_train, *_ = entrenador.preparar_datos(X, y_reg, "regresion")
+    X_train, *_ = preprocesamiento.preparar_datos(X, y_reg, "regresion")
 
     assert X_train.shape[1] == 2
     assert [r["accion"] for r in auditoria] == ["COLUMNAS_ALL_NAN_ELIMINADAS"]
@@ -98,7 +98,7 @@ def test_preprocesar_descompone_fechas(ids):
         }
     )
 
-    resultado = entrenador.preparar_datos_para_ml(X, **ids)
+    resultado = preprocesamiento.preparar_datos_para_ml(X, **ids)
 
     assert resultado.columns.tolist() == ["alta_año", "alta_mes", "alta_dia", "baja_año", "baja_mes", "baja_dia"]
     assert resultado["baja_mes"].tolist() == [5, 7]
@@ -107,14 +107,14 @@ def test_preprocesar_descompone_fechas(ids):
 def test_preprocesar_imputa_la_media(ids):
     X = pd.DataFrame({"peso": [1.0, np.nan, 3.0]})
 
-    assert entrenador.preparar_datos_para_ml(X, **ids)["peso"].tolist() == [1.0, 2.0, 3.0]
+    assert preprocesamiento.preparar_datos_para_ml(X, **ids)["peso"].tolist() == [1.0, 2.0, 3.0]
 
 
 @pytest.mark.parametrize("tipo", ["object", "category"])
 def test_preprocesar_codifica_las_categoricas_como_numeros(ids, auditoria, tipo):
     X = pd.DataFrame({"peso": [1.0, 2.0, 3.0], "linea": pd.Series(["norte", "sur", None], dtype=tipo)})
 
-    resultado = entrenador.preparar_datos_para_ml(X, **ids)
+    resultado = preprocesamiento.preparar_datos_para_ml(X, **ids)
 
     # drop_first quita "norte"; linea_nan marca los valores faltantes
     assert resultado.columns.tolist() == ["peso", "linea_sur", "linea_nan"]
@@ -133,7 +133,7 @@ def test_preprocesar_codifica_las_categoricas_como_numeros(ids, auditoria, tipo)
 def test_preprocesar_conserva_las_booleanas(ids, valores, tipo, esperado):
     X = pd.DataFrame({"piloto": pd.Series(valores, dtype=tipo)})
 
-    assert entrenador.preparar_datos_para_ml(X, **ids)["piloto"].tolist() == esperado
+    assert preprocesamiento.preparar_datos_para_ml(X, **ids)["piloto"].tolist() == esperado
 
 
 def test_benchmarking_solo_con_categoricas_entrena(ids, persistencia):
@@ -157,7 +157,7 @@ def test_benchmarking_solo_con_categoricas_entrena(ids, persistencia):
 def test_entrenar_modelo(datos, ids, modelo, tipo_problema, metricas):
     X, y_reg, y_clf = datos
     y = y_reg if tipo_problema == "regresion" else y_clf
-    X_train, X_test, y_train, y_test, *_ = entrenador.preparar_datos(X, y, tipo_problema)
+    X_train, X_test, y_train, y_test, *_ = preprocesamiento.preparar_datos(X, y, tipo_problema)
 
     resultado = entrenador.entrenar_modelo(
         "modelo", modelo, X_train, y_train, X_test, y_test, tipo_problema, **ids
@@ -201,3 +201,13 @@ def test_benchmarking_entrena_ordena_y_guarda(datos, ids, persistencia, tipo_pro
     assert resultados["columnas_entrenamiento"] == ["temperatura", "presion"]
     assert len(persistencia) == 1
     assert isinstance(persistencia[0]["X_test"], list)  # se guarda serializado
+
+
+def test_las_categorias_poco_frecuentes_se_agrupan(ids):
+    lineas = [f"L{i:02d}" for i in range(10) for _ in range(3)] + ["rara_1", "rara_2", None]
+
+    codificadas = preprocesamiento.preparar_datos_para_ml(pd.DataFrame({"linea": lineas}), **ids)
+
+    assert codificadas["linea_L09"].sum() == 3
+    assert not any("rara" in columna for columna in codificadas.columns)
+    assert codificadas["linea_OTROS"].sum() == 1 + 1 + 1

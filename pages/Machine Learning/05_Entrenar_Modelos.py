@@ -17,6 +17,7 @@ from src.modelos.configurador import guardar_configuracion_modelo
 from src.audit.logger import log_audit
 from src.ui.avisos_modelos import mostrar_modelos_con_error
 from src.state.estado import estado
+from src.ui.graficos import mostrar_figura
 
 
 # Función con caché para ejecutar el benchmarking sin repetirse al recargar la página
@@ -168,7 +169,7 @@ def main():
                     plt.title(f"Distribución de clases - {var_objetivo}")
                     plt.xlabel("Clase")
                     plt.ylabel("Conteo")
-                    st.pyplot(fig)
+                    mostrar_figura(fig)
             else:
                 st.write(f"**Rango de valores:** {y.min()} a {y.max()}")
                 
@@ -179,7 +180,7 @@ def main():
                     plt.title(f"Distribución de valores - {var_objetivo}")
                     plt.xlabel(var_objetivo)
                     plt.ylabel("Frecuencia")
-                    st.pyplot(fig)
+                    mostrar_figura(fig)
         elif var_objetivo and df is None:
             st.warning("No se pudo cargar el dataset correctamente para analizar la variable objetivo.")    # Sección para ejecutar el benchmarking
     st.subheader("🚀 Ejecutar benchmarking de modelos")
@@ -720,7 +721,7 @@ def mostrar_resumen_resultados(resultados):
         plt.tight_layout()
         
         # Mostrar gráfico
-        st.pyplot(fig)
+        mostrar_figura(fig)
     
     # Información sobre modelos fallidos
     if resultados['modelos_fallidos']:

@@ -16,7 +16,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.utils.validation import check_is_fitted
 from streamlit.testing.v1 import AppTest
 
-from src.modelos import configurador, entrenador, validacion_cruzada
+from src.modelos import configurador, entrenador, preprocesamiento, validacion_cruzada
 from src.modelos.explicador import obtener_importancias_shap
 
 RAIZ = Path(__file__).parent.parent
@@ -66,7 +66,7 @@ def test_el_escalado_se_ajusta_en_cada_pliegue_solo_con_su_entrenamiento(datos, 
 def test_la_particion_respeta_la_proporcion_de_clases(datos, ids):
     X, y = datos
 
-    _, _, y_train, y_test, le, avisos = entrenador.preparar_datos(X, y, "clasificacion", **ids)
+    _, _, y_train, y_test, le, avisos = preprocesamiento.preparar_datos(X, y, "clasificacion", **ids)
 
     falla = le.transform(["falla"])[0]
     assert (y_train == falla).sum() == 16 and (y_test == falla).sum() == 4
@@ -90,7 +90,7 @@ def test_no_estratifica_si_las_clases_no_entran_en_la_prueba(ids):
     X = pd.DataFrame({"x": np.arange(20.0)})
     y = pd.Series(list("abcdefghij") * 2)
 
-    *_, avisos = entrenador.preparar_datos(X, y, "clasificacion", test_size=0.2, **ids)
+    *_, avisos = preprocesamiento.preparar_datos(X, y, "clasificacion", test_size=0.2, **ids)
 
     assert "no entran en las 4 filas" in avisos[0]
 
@@ -212,7 +212,7 @@ def test_la_pagina_de_entrenamiento_usa_solo_las_predictoras_elegidas(datos, mon
 def test_explicar_solo_avisa_si_cambio_la_seleccion(datos, monkeypatch, seleccion, avisa):
     X, y = datos
     df = X[["presion"]].assign(linea=["norte", "sur"] * 50, estado=y)
-    codificadas = entrenador.preparar_datos_para_ml(df[["presion", "linea"]], "s", "u")
+    codificadas = preprocesamiento.preparar_datos_para_ml(df[["presion", "linea"]], "s", "u")
     modelo = make_pipeline(StandardScaler(), LogisticRegression()).fit(codificadas.to_numpy(), y)
     benchmarking = {
         "columnas_entrenamiento": list(codificadas.columns),
