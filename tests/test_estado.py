@@ -83,7 +83,7 @@ def test_confirmar_la_misma_configuracion_conserva_los_modelos(sesion):
 
 
 def test_cerrar_sesion_no_deja_nada_para_el_siguiente_usuario(sesion, monkeypatch):
-    monkeypatch.setattr(session_manager, "cerrar_sesion", MagicMock())
+    monkeypatch.setattr(session_manager.sesion.sesiones_db, "cerrar_sesion", MagicMock())
     sesion["id_sesion"] = "s1"
 
     session_manager.SessionManager.logout()

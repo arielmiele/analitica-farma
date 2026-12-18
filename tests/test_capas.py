@@ -101,3 +101,28 @@ def test_las_interpretaciones_y_el_preprocesamiento_no_dibujan():
         importados = {n.split(".")[0] for n in _importados(RAIZ / "src" / "modelos" / f"{modulo}.py")}
 
         assert not importados & {"matplotlib", "seaborn", "streamlit"}
+
+
+def test_las_paginas_del_modelado_no_calculan_ni_tocan_la_base():
+    paginas = ["05_Entrenar_Modelos", "06_Evaluar_Modelos", "08_Recomendar_Modelo"]
+    for pagina in paginas:
+        archivo = RAIZ / "pages" / "Machine Learning" / f"{pagina}.py"
+        importados = list(_importados(archivo))
+
+        assert not {"numpy", "pandas", "matplotlib.pyplot"} & set(importados), pagina
+        assert not [m for m in importados if m.startswith("src.database")], pagina
+
+
+def test_ninguna_pagina_supera_600_lineas():
+    largas = [
+        archivo.name
+        for archivo in (RAIZ / "pages").rglob("*.py")
+        if len(archivo.read_text(encoding="utf-8-sig").splitlines()) > 600
+    ]
+
+    assert largas == []
+
+
+def test_la_interfaz_de_sesion_no_importa_la_base():
+    assert not [m for m in _importados(RAIZ / "src" / "state" / "session_manager.py")
+                if m.startswith("src.database")]

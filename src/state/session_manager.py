@@ -1,6 +1,5 @@
 import streamlit as st
-from src.audit.logger import log_audit
-from src.database.sesiones_db import crear_sesion as _crear_sesion_db, cerrar_sesion
+from src.services import sesion
 
 class SessionManager:
     """
@@ -32,18 +31,7 @@ class SessionManager:
         """
         id_sesion = st.session_state.get("id_sesion", None)
         if id_sesion:
-            try:
-                cerrar_sesion(id_sesion)
-            except Exception as e:
-                # Cerrar la sesión en la base es secundario: el usuario tiene que poder salir igual
-                log_audit(
-                    usuario=st.session_state.get("usuario_id", "sistema"),
-                    accion="ERROR_CERRAR_SESION",
-                    entidad="session_manager",
-                    id_entidad=id_sesion,
-                    detalles=f"No se registró el fin de la sesión: {e}",
-                    id_sesion=id_sesion
-                )
+            sesion.cerrar(id_sesion, st.session_state.get("usuario_id", "sistema"))
 
         # Se borra todo: quien entre después en la misma pestaña no debe ver datos ni modelos ajenos
         for key in list(st.session_state.keys()):
@@ -80,6 +68,6 @@ class SessionManager:
         Genera un ID de sesión único, lo registra en SQLite y lo almacena en st.session_state.
         """
         if "id_sesion" not in st.session_state:
-            id_sesion = _crear_sesion_db(int(usuario_id))
+            id_sesion = sesion.crear(int(usuario_id))
             st.session_state["id_sesion"] = id_sesion
         return st.session_state["id_sesion"]

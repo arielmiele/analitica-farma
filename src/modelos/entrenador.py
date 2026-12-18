@@ -515,13 +515,14 @@ def cargar_modelo_entrenado(modelo_id: Optional[str] = None, listar: bool = Fals
                 id_sesion=id_sesion
             )
             return {} if listar else None
-        resultados = deserializar_modelos_benchmarking(resultados, id_sesion=id_sesion, usuario=usuario)
         modelos = resultados.get('modelos_exitosos', [])
-        modelos_dict = {m['nombre']: {'nombre': m['nombre'], 'score': m.get('score', None)} for m in modelos if 'nombre' in m}
         if listar:
-            return modelos_dict
+            # Solo los nombres: cargar los modelos audita y tarda
+            return {m['nombre']: {'nombre': m['nombre'], 'score': m.get('score')} for m in modelos if 'nombre' in m}
         if modelo_id is not None:
             modelo = next((m for m in modelos if m.get('nombre') == modelo_id), None)
+            if modelo:
+                deserializar_modelos_benchmarking({'modelos_exitosos': [modelo]}, id_sesion=id_sesion, usuario=usuario)
             if modelo and 'error_carga' in modelo:
                 raise ErrorDeOperacion(modelo['error_carga'])
             if modelo and 'modelo_objeto' in modelo:

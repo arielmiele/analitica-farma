@@ -6,8 +6,9 @@ from src.modelos.explicador import (
     obtener_importancias_shap,
     tamano_muestra,
 )
-from src.modelos.entrenador import cargar_modelo_entrenado, obtener_ultimo_benchmarking
+from src.modelos.entrenador import cargar_modelo_entrenado
 from src.modelos.preprocesamiento import preparar_datos_para_ml
+from src.services.entrenamiento import ultimo_benchmarking
 from src.datos.cargador import cargar_datos_entrada
 from src.ui.explicacion import mostrar_grafico_importancias
 from src.audit.logger import log_audit
@@ -42,7 +43,9 @@ modelo_id = modelo_recomendado['modelo_recomendado'].get('nombre')
 
 # Cargar modelos disponibles y buscar el modelo recomendado
 try:
-    modelos_disponibles = cargar_modelo_entrenado(listar=True)
+    modelos_disponibles = cargar_modelo_entrenado(
+        listar=True, id_usuario=estado.usuario_id, usuario=estado.usuario, id_sesion=estado.sesion
+    )
 except ErrorDeOperacion as e:
     st.error(f"❌ {e}")
     st.stop()
@@ -107,7 +110,9 @@ with st.expander("ℹ️ ¿Por qué es importante este análisis?", expanded=Fal
 if st.button("Explicar modelo"):
     with st.spinner("Calculando importancias SHAP..."):
         try:
-            modelo = cargar_modelo_entrenado(modelo_id)
+            modelo = cargar_modelo_entrenado(
+                modelo_id, id_usuario=estado.usuario_id, usuario=estado.usuario, id_sesion=estado.sesion
+            )
         except ErrorDeOperacion as e:
             st.error(f"❌ {e}")
             st.stop()
@@ -130,7 +135,7 @@ if st.button("Explicar modelo"):
                     usuario=estado.usuario
                 )
                 # Mismo benchmarking del que sale el modelo: sus columnas, ya preprocesadas
-                benchmarking = obtener_ultimo_benchmarking() or {}
+                benchmarking = ultimo_benchmarking(estado.usuario_id) or {}
                 feature_names = benchmarking.get("columnas_entrenamiento")
 
                 # Se comparan las columnas elegidas, no las codificadas (linea_sur no es una elección)

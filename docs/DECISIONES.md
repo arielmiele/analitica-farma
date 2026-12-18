@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Servicios sin caché y páginas como orquestadoras (#10)
+- **Contexto:** el entrenamiento vivía en una función con `st.cache_data` que auditaba y leía la sesión, invalidada con un contador; las páginas 05, 06 y 08 calculaban y auditaban.
+- **Decisión:** `src/services/` orquesta y audita. Solo entrena el botón «Iniciar evaluación»; los resultados viven en la sesión y en la base. El cálculo va al dominio y la presentación a `src/ui/`. Al redibujar no se repite la auditoría: cada modelo evaluado se registra una vez y los gráficos ya no registran sus éxitos.
+- **Descartado:** caché por firma de datos y configuración; que «Forzar nuevo entrenamiento» entrene; conservar los eventos `*_OK` de cada gráfico.
+- **Consecuencias:** reentrenar con lo mismo vuelve a entrenar. Los eventos `*_OK` de gráficos solo existen en filas anteriores. Cada benchmarking queda a nombre de quien entrena; los anteriores, como usuario 1. Sin modelo cargado no se dibujan predicciones.
+
 ### Módulos partidos moviendo funciones enteras (#11)
 - **Contexto:** `visualizador` y `entrenador` superaban las 600 líneas y `generar_reporte_completo` tenía complejidad 46.
 - **Decisión:** se separa por módulo, sin cambiar nombres. Lo que no dibuja (interpretaciones y preprocesamiento) queda aparte y con tests; los gráficos se agrupan por tipo de problema; el reporte se divide en piezas del PDF y secciones. Sin módulos puente.
@@ -168,7 +174,7 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 - **Contexto:** `session_manager.py`, de la capa de interfaz, registra inicio y fin de sesión con `sesiones_db`.
 - **Decisión:** se mantiene como excepción anotada hasta que #10 cree `src/services/`.
 - **Descartado:** adelantar ese servicio ahora.
-- **Consecuencias:** hay un import que no respeta las capas.
+- **Consecuencias:** hay un import que no respeta las capas. Resuelto en #10 con `services/sesion`.
 
 ## Hechos de Supabase por verificar
 
@@ -182,8 +188,4 @@ Verificado el 14/12/2026 (#2): `auditoria` tenía RLS sin políticas ni triggers
 
 ## Abiertas
 
-Se resuelven dentro de cada issue y pasan a la sección anterior con el formato completo.
-
-| Issue | Decisión pendiente |
-|---|---|
-| #10 | Cómo se evita reentrenar al redibujar y dónde viven los resultados |
+Ninguna.

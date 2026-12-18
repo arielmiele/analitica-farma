@@ -66,14 +66,6 @@ def generar_matriz_confusion(
         # Ajustar diseño
         fig.tight_layout()
         
-        log_audit(
-            usuario=usuario,
-            accion="MATRIZ_CONFUSION_OK",
-            entidad="visualizador",
-            id_entidad="N/A",
-            detalles="Matriz de confusión generada correctamente",
-            id_sesion=id_sesion
-        )
         
         return fig
     except Exception as e:
@@ -203,14 +195,6 @@ def generar_curva_roc(
         # Ajustar diseño
         fig.tight_layout()
         
-        log_audit(
-            usuario=usuario,
-            accion="CURVA_ROC_OK",
-            entidad="visualizador",
-            id_entidad="N/A",
-            detalles="Curva ROC generada correctamente",
-            id_sesion=id_sesion
-        )
         
         return fig
     except Exception as e:
@@ -337,14 +321,6 @@ def generar_curva_precision_recall(
         # Ajustar diseño
         fig.tight_layout()
         
-        log_audit(
-            usuario=usuario,
-            accion="CURVA_PR_OK",
-            entidad="visualizador",
-            id_entidad="N/A",
-            detalles="Curva Precision-Recall generada correctamente",
-            id_sesion=id_sesion
-        )
         
         return fig
     except Exception as e:
@@ -440,14 +416,6 @@ def comparar_modelos_roc(
         # Ajustar diseño
         fig.tight_layout()
         
-        log_audit(
-            usuario=usuario,
-            accion="COMPARAR_MODELOS_ROC_OK",
-            entidad="visualizador",
-            id_entidad="N/A",
-            detalles="Comparación de modelos ROC generada correctamente",
-            id_sesion=id_sesion
-        )
         
         return fig
     except Exception as e:

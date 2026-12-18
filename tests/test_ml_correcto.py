@@ -220,7 +220,7 @@ def test_explicar_solo_avisa_si_cambio_la_seleccion(datos, monkeypatch, seleccio
     }
     monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda *_, **__: benchmarking)
     monkeypatch.setattr(entrenador, "cargar_modelo_entrenado",
-                        lambda nombre=None, listar=False: {"m": {}} if listar else modelo)
+                        lambda nombre=None, listar=False, **_: {"m": {}} if listar else modelo)
 
     pagina = _pagina(
         "09_Explicar_Modelo.py",
