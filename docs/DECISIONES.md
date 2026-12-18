@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Estado de sesión único (#9)
+- **Contexto:** claves por cadena repartidas entre páginas, dos nombres para las predictoras, datos y modelos que sobrevivían al cambiar de dataset o de usuario.
+- **Decisión:** las claves de negocio se declaran en `src/state/estado.py` y las predictoras son `variables_predictoras`. Un dataset nuevo o modificado descarta todo lo derivado; cambiar la configuración confirmada descarta los modelos; reentrenar descarta recomendación, explicación y reporte. Cerrar sesión borra todo el estado. La variable objetivo de los gráficos exploratorios (`target_col`) sigue separada de la del modelado.
+- **Descartado:** reiniciar solo al cargar otro dataset; dejar el comportamiento anterior; borrar solo las claves de usuario al salir; una sola clave de variable objetivo.
+- **Consecuencias:** tras corregir datos hay que volver a configurar y entrenar. Después de descartar resultados, Entrenar Modelos no recupera el último benchmarking de la base.
+
 ### Qué se explica en clasificación (#18)
 - **Contexto:** SHAP solo explicaba algunos algoritmos, y en clasificación hay un valor por clase.
 - **Decisión:** se explica `predict_proba` para todos. En binaria el gráfico de detalle es de la clase menos frecuente; en multiclase el ranking promedia las clases y hay un gráfico por pestaña. Muestra de hasta 500 filas.
@@ -162,7 +168,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #9 | Nombres canónicos de claves de sesión |
 | #12 | Jerarquía entre backends; cómo se prueba Supabase |
 | #13 | Dónde viven los artefactos; política para modelos sin hash |
 | #11 | Corte entre cálculo y gráficos |

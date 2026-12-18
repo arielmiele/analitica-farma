@@ -52,7 +52,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Terminado |
 | 12 | #14 | ML correcto | #4 | 2–3,5 | Terminado |
 | 13 | #18 | SHAP en clasificación | #14 | 0,5–1 | Terminado |
-| 14 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
+| 14 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Terminado |
 | 15 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
 | 16 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
 | 17 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-18 · #9 · Estado de sesión único
+- Qué cambió: las claves de negocio están en `src/state/estado.py`; desaparece `predictores` y las claves de solo escritura; `SessionManager` queda con la autenticación. Cambiar datos, configuración, modelos o usuario descarta lo que deja de valer. Entrenar ya no repite el registro del entrenamiento en cada recarga y la auditoría de la configuración guarda el usuario real.
+- Por qué: cerrar sesión no borraba datos ni modelos, y un dataset nuevo conservaba los resultados del anterior.
+- Resultado medible: de 244 accesos directos a `st.session_state` en `pages/`, más 142 lecturas y escrituras por cadena, quedan 5 directos y ninguna por cadena.
+- Riesgo y verificación: tests de reinicio, de cierre de sesión y de entrenamiento; checklist manual.
+- Rompe: cargar o corregir datos obliga a validar, configurar y entrenar de nuevo; cerrar sesión limpia todo.
 
 ### 2026-12-18 · #18 · SHAP en clasificación
 - Qué cambió: en clasificación se explica `predict_proba`, igual para todos los algoritmos, con una muestra de hasta 500 filas. Binaria detalla la clase minoritaria y multiclase tiene una pestaña por clase; la pantalla y el reporte dicen qué se explica. El gráfico recibe las filas explicadas.
@@ -174,7 +181,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | "Gestionar duplicados" borra filas sin pedir confirmación y el nombre del botón no lo dice (verificación de #16) | `pages/Datos/02_Validar_Datos.py` | Borrado inesperado; se recupera volviendo a cargar el archivo |
 | La detección de columnas de fecha mira 5 valores al azar (#16; por lectura) | `validador.validar_tipos_datos` | Con algunos valores inválidos, la opción de convertir aparece o no según la ejecución |
 | La sugerencia de extraer variables de una fecha válida se cuenta como problema (verificación de #16) | `validador.validar_fechas` | Cartel rojo aunque no haya errores |
-| El resumen de duplicados no se recalcula después de corregir tipos o extraer variables (#16; por lectura, sin test) | `pages/Datos/02_Validar_Datos.py` | Puede mostrar datos desactualizados |
 | Algunas filas quedan con `usuario` `sistema` e `id_sesion` `sin_sesion` aunque hay sesión iniciada (verificación de #15) | `visualizacion`, `recomendador` | Trazabilidad incompleta |
 | Cada redibujado vuelve a deserializar los modelos: 54 filas en una sola pasada (verificación de #15; encaja en #10) | páginas 06 a 09 | Ruido en la auditoría |
 | Una vez generado el reporte no se puede generar otro sin recargar la app (#17; por lectura) | `10_Reporte` | El PDF descargable puede quedar desactualizado |
@@ -189,6 +195,8 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Las demás tablas siguen guardando la hora local sin zona (#2 solo unificó `auditoria`) | `src/database/` | Fechas no comparables entre backends |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
 | La lista de benchmarkings anteriores lee siempre SQLite, aunque el backend sea Supabase (detectado en #3; por lectura) | `evaluador.obtener_ultimos_benchmarkings` | En la nube la lista saldría vacía |
+| En una sesión nueva, Entrenar Modelos muestra el último benchmarking guardado de cualquier usuario y dataset (#9) | `05_Entrenar_Modelos` | Resultados que no corresponden a los datos cargados |
+| "Forzar nuevo entrenamiento" no entrena: vuelve a mostrar los mismos resultados (#9; por lectura) | `05_Entrenar_Modelos` | Hay que usar "Iniciar evaluación" |
 
 ## Verificación manual después de cada refactor
 
