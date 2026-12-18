@@ -3,11 +3,11 @@ import pandas as pd
 import plotly.express as px
 import numpy as np
 from src.audit.logger import log_audit
-from src.state.session_manager import SessionManager
 from src.datos import analizador
 from src.errores import ErrorDeOperacion
+from src.state.estado import estado
 
-usuario_id = st.session_state.get("usuario_id", "sistema")
+usuario_id = estado.usuario
 
 st.title("📊 3. Análisis Exploratorio de Datos (EDA)")
 st.markdown("""
@@ -15,7 +15,7 @@ Esta página realiza un análisis exploratorio del dataset cargado y validado. E
 """)
 
 # Verificar datos cargados y validados
-if 'df' not in st.session_state or st.session_state.df is None:
+if estado.df is None:
     st.warning("⚠️ No hay datos cargados. Por favor, carga un dataset primero en la página 'Cargar Datos'.")
     log_audit(
         usuario=usuario_id,
@@ -23,36 +23,36 @@ if 'df' not in st.session_state or st.session_state.df is None:
         entidad="analisis_calidad",
         id_entidad="",
         detalles="Intento de acceso a EDA sin datos cargados.",
-        id_sesion=st.session_state.get("id_sesion", "sin_sesion")
+        id_sesion=estado.sesion
     )
     if st.button("Ir a Cargar Datos"):
         st.switch_page("pages/Datos/01_Cargar_Datos.py")
-elif 'validacion_completa' not in st.session_state or not st.session_state.validacion_completa:
+elif not estado.validacion_completa:
     # Auto-ejecutar validación si los datos están cargados pero no validados
     with st.spinner("Ejecutando validación automática de datos..."):
         from src.datos.validador import validar_tipos_datos, validar_fechas
-        id_sesion = st.session_state.get("id_sesion", "sin_sesion")
-        errores_tipo = validar_tipos_datos(st.session_state.df, usuario=usuario_id, id_sesion=id_sesion)
-        errores_fecha = validar_fechas(st.session_state.df, usuario=usuario_id, id_sesion=id_sesion)
-        st.session_state.errores_tipo = errores_tipo
-        st.session_state.errores_fecha = errores_fecha
-        st.session_state.validacion_realizada = True
-        st.session_state.validacion_completa = True
+        id_sesion = estado.sesion
+        errores_tipo = validar_tipos_datos(estado.df, usuario=usuario_id, id_sesion=id_sesion)
+        errores_fecha = validar_fechas(estado.df, usuario=usuario_id, id_sesion=id_sesion)
+        estado.errores_tipo = errores_tipo
+        estado.errores_fecha = errores_fecha
+        estado.validacion_realizada = True
+        estado.validacion_completa = True
     if errores_tipo or errores_fecha:
         st.warning(f"⚠️ Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Puedes corregirlos en '🔍 Validar Datos'.")
     st.rerun()
 else:
-    df = st.session_state.df
-    st.write(f"### Dataset: {st.session_state.filename}")
+    df = estado.df
+    st.write(f"### Dataset: {estado.filename}")
     st.write(f"Dimensiones: {df.shape[0]} filas × {df.shape[1]} columnas")
     st.write("---")
     log_audit(
         usuario=usuario_id,
         accion="EDA_INICIO",
         entidad="analisis_calidad",
-        id_entidad=st.session_state.filename,
+        id_entidad=estado.filename,
         detalles="Inicio de análisis exploratorio de datos.",
-        id_sesion=st.session_state.get("id_sesion", "sin_sesion")
+        id_sesion=estado.sesion
     )
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -147,16 +147,17 @@ else:
         Visualiza cómo se relacionan las variables explicativas seleccionadas con la variable objetivo. Esta sección ayuda a identificar relaciones predictivas y patrones útiles para el modelado.
         """)
         all_cols = list(df.columns)
-        if 'target_col' not in st.session_state or st.session_state.target_col not in all_cols:
-            st.session_state.target_col = all_cols[0]
+        if estado.target_col not in all_cols:
+            configurada = estado.variable_objetivo
+            estado.target_col = configurada if configurada in all_cols else all_cols[0]
         target_col = st.selectbox(
             "Selecciona la variable objetivo (target)",
             all_cols,
-            index=all_cols.index(st.session_state.target_col),
+            index=all_cols.index(estado.target_col),
             key="target_selector"
         )
-        st.session_state.target_col = target_col
-        st.info(f"Variable objetivo seleccionada: **{target_col}** (persistente en la sesión y visible en el sidebar)")
+        estado.target_col = target_col
+        st.info(f"Variable objetivo seleccionada: **{target_col}** (solo para estos gráficos; la del modelado se elige en Configurar Datos)")
 
         with st.container():
             st.markdown("**Selecciona variables explicativas para el análisis comparativo:**")
@@ -241,9 +242,8 @@ else:
                 st.warning(rec)
 
     # === GUARDADO DE CALIDAD DE DATOS EN SESIÓN ===
-    session = SessionManager()
-    id_sesion = st.session_state.get("id_sesion", "sin_sesion")
-    df = st.session_state.df if 'df' in st.session_state else None
+    id_sesion = estado.sesion
+    df = estado.df
 
     if df is not None:
         calidad_datos = {}
@@ -262,7 +262,7 @@ else:
         except ErrorDeOperacion as e:
             st.error(f"❌ {e}. El reporte no incluirá el resumen de calidad.")
             calidad_datos = None  # mejor sin resumen que con uno a medias o de otro dataset
-        session.guardar_estado("calidad_datos", calidad_datos)
+        estado.calidad_datos = calidad_datos
 
     # Botones de navegación al final de la página (siempre visibles)
     nav_col1, nav_col2 = st.columns(2)

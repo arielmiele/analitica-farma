@@ -9,22 +9,11 @@ from src.audit.logger import log_audit
 from src.errores import ErrorDeOperacion
 from src.datos.cargador import cargar_datos_desde_csv, validar_dataframe_csv
 from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_dataset_fisico, eliminar_dataset
-from src.state.session_manager import SessionManager
+from src.state.estado import estado
 
 # Centralizar obtención de usuario_id e id_sesion
-usuario_id = st.session_state.get("usuario_id", 1)
-id_sesion = SessionManager.obtener_estado("id_sesion", None)
-
-# Inicializar session_state para flujo de trabajo y almacenamiento de datos
-# Solo inicializar claves realmente necesarias para el flujo de carga y navegación
-if 'df' not in st.session_state:
-    st.session_state.df = None
-if 'filename' not in st.session_state:
-    st.session_state.filename = None
-if 'metadatos' not in st.session_state:
-    st.session_state.metadatos = None
-if 'upload_timestamp' not in st.session_state:
-    st.session_state.upload_timestamp = None
+usuario_id = estado.usuario_id or 1
+id_sesion = estado.id_sesion
 
 # Título y descripción de la página
 def informar_fallo(accion, objeto, error):
@@ -107,18 +96,7 @@ if tipo_carga == "Subir archivo CSV":
         with st.spinner("Cargando y procesando el archivo..."):
             df, metadatos, warnings, metadatos_validacion = procesar_archivo_csv(uploaded_file)
             if df is not None:
-                st.session_state.df = df
-                st.session_state.metadatos = metadatos
-                st.session_state.filename = uploaded_file.name
-                st.session_state.upload_timestamp = datetime.now()
-                st.session_state.warnings = warnings
-                st.session_state.metadatos_validacion = metadatos_validacion
-                st.session_state.metodo_carga = 'csv'  # <-- Origen CSV
-                # Inicializar y limpiar claves de predictores/target para consistencia del workflow
-                st.session_state.variables_predictoras = []
-                for key in ["predictores", "target", "variable_objetivo"]:
-                    if key in st.session_state:
-                        del st.session_state[key]
+                estado.cargar_dataset(df, uploaded_file.name, 'csv', datetime.now())
                 st.success(f"Archivo '{uploaded_file.name}' cargado exitosamente y disponible en la sesión.")
                 log_audit(
                     usuario=str(usuario_id),
@@ -152,10 +130,7 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
                 except ErrorDeOperacion as e:
                     informar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
                 else:
-                    st.session_state.df = df
-                    st.session_state.filename = seleccion
-                    st.session_state.upload_timestamp = datetime.now()
-                    st.session_state.metodo_carga = 'existente'
+                    estado.cargar_dataset(df, seleccion, 'existente', datetime.now())
                     st.success(f"Dataset '{seleccion}' cargado localmente.")
                     log_audit(
                         usuario=str(usuario_id),
@@ -171,26 +146,26 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
     st.divider()
 
 # 3. Vista previa del dataset cargado
-if st.session_state.get("df") is not None:
-    df = st.session_state.df
+if estado.df is not None:
+    df = estado.df
     if df is not None and hasattr(df, 'shape') and hasattr(df, 'head'):
         st.header("3. Vista previa del dataset cargado")
         st.markdown("""
         Se muestran las primeras filas del dataset para inspección rápida. Para validar, analizar calidad y configurar, continúa al siguiente paso.
         """)
-        st.write(f"**Archivo cargado:** `{st.session_state.filename}`")
+        st.write(f"**Archivo cargado:** `{estado.filename}`")
         st.write(f"- **Filas:** {df.shape[0]}  |  **Columnas:** {df.shape[1]}")
         st.dataframe(df.head(10), use_container_width=True)
         st.divider()
         # Opción para guardar el dataset cargado localmente
-        if tipo_carga == "Subir archivo CSV" and st.session_state.get("df") is not None:
+        if tipo_carga == "Subir archivo CSV":
             with st.expander("💾 Guardar dataset localmente", expanded=False):
-                nombre_dataset = st.text_input("Nombre del dataset", value=st.session_state.get("filename", ""))
+                nombre_dataset = st.text_input("Nombre del dataset", value=estado.filename or "")
                 descripcion_dataset = st.text_area("Descripción", value="")
                 guardar_btn = st.button("Guardar localmente", use_container_width=True, disabled=not nombre_dataset)
                 if guardar_btn:
-                    id_usuario_creador = st.session_state.get("usuario_id", 1)
-                    df = st.session_state.df
+                    id_usuario_creador = estado.usuario_id or 1
+                    df = estado.df
                     if df is not None:
                         try:
                             guardar_dataset(
@@ -218,7 +193,7 @@ if st.session_state.get("df") is not None:
 
         # Mostrar datasets disponibles localmente (listado y opción de eliminar)
         with st.expander("📚 Datasets guardados localmente", expanded=False):
-            id_usuario_creador = st.session_state.get("usuario_id", None)
+            id_usuario_creador = estado.usuario_id
             datasets = listar_datasets(id_usuario=id_usuario_creador)
             if datasets:
                 for ds in datasets:
@@ -253,14 +228,7 @@ if st.session_state.get("df") is not None:
     col1, col2 = st.columns(2)
     with col1:
         if st.button("🔄 Cargar un dataset diferente", use_container_width=True):
-            st.session_state.df = None
-            st.session_state.filename = None
-            st.session_state.metadatos = None
-            st.session_state.upload_timestamp = None
-            st.session_state.variables_predictoras = []
-            for key in ["predictores", "target", "variable_objetivo"]:
-                if key in st.session_state:
-                    del st.session_state[key]
+            estado.cargar_dataset(None, None, None, None)
             st.rerun()
     with col2:
         if st.button("➡️ Validar Datos", use_container_width=True):

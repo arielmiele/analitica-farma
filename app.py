@@ -5,6 +5,7 @@ from src.database.init_db import init_db
 from src.state.secretos import SecretoFaltante, cargar_configuracion, leer_secreto
 from src.state.session_manager import SessionManager
 from src.ui.sidebar import SidebarComponents
+from src.state.estado import estado
 
 # Configuración global de la app (título e ícono en la pestaña)
 st.set_page_config(page_title="Analitica Farma", page_icon=":pill:", layout="wide")
@@ -25,8 +26,8 @@ SessionManager.init_session_state()
 # Función de deslogueo: cambia el estado de sesión y recarga la app
 def deslogueo():
     # Verificar si el usuario está logueado antes de intentar acceder a sus datos
-    if SessionManager.is_logged_in() and "usuario_nombre" in st.session_state:
-        nombre_usuario = st.session_state.usuario_nombre
+    if SessionManager.is_logged_in() and estado.usuario_nombre:
+        nombre_usuario = estado.usuario_nombre
         st.title(f"🧪 ¡Bienvenido a Analítica Farma, {nombre_usuario}!")
     else:
         st.title("🧪 ¡Bienvenido a Analítica Farma!")

@@ -2,6 +2,7 @@ import streamlit as st
 from src.reportes.generador import generar_reporte_completo, guardar_reporte_local
 from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
+from src.state.estado import estado
 
 st.title("Reporte Completo de Análisis")
 st.markdown("""
@@ -10,18 +11,13 @@ El reporte incluye: calidad de datos, transformaciones aplicadas, modelos evalua
 """)
 
 # Recuperar datos de la sesión
-session = SessionManager()
-usuario = session.obtener_estado("usuario_id", "sistema")
-id_sesion = session.obtener_estado("id_sesion", "sin_sesion")
-
-# Recuperar los datos necesarios desde session_state o SessionManager
-calidad_datos = session.obtener_estado("calidad_datos", {})
-transformaciones = session.obtener_estado("transformaciones", [])
-benchmarking = session.obtener_estado("resultados_benchmarking", {})
-modelo_seleccionado = session.obtener_estado("modelo_recomendado", {})
-interpretabilidad = session.obtener_estado("interpretabilidad", {})
-nombre_dataset = session.obtener_estado("filename")
-imagenes = session.obtener_estado("imagenes_reporte", None)
+usuario = estado.usuario
+id_sesion = estado.sesion
+calidad_datos = estado.calidad_datos
+benchmarking = estado.resultados_benchmarking
+modelo_seleccionado = estado.modelo_recomendado
+interpretabilidad = estado.interpretabilidad
+nombre_dataset = estado.filename
 
 # Validación flexible: si falta algún dato, se avisa pero se permite generar el reporte
 faltantes = []
@@ -45,10 +41,10 @@ if faltantes:
     st.warning(f"El reporte se generará, pero faltan las siguientes secciones: {', '.join(faltantes)}. Se incluirá un mensaje en cada sección ausente.")
 
 # Botón para generar y descargar el reporte
-if st.session_state.get("reporte_generado") and st.session_state.get("resultado_reporte"):
-    resultado = st.session_state["resultado_reporte"]
-    id_reporte = st.session_state.get("id_reporte", None)
-    error_guardar = st.session_state.get("error_guardar", None)
+if estado.reporte_generado and estado.resultado_reporte:
+    resultado = estado.resultado_reporte
+    id_reporte = estado.id_reporte
+    error_guardar = estado.error_guardar
     if id_reporte:
         st.info(f"Reporte almacenado localmente con ID: {id_reporte}")
     if error_guardar:
@@ -67,12 +63,8 @@ if st.session_state.get("reporte_generado") and st.session_state.get("resultado_
     Si tienes sugerencias o necesitas soporte, contacta al equipo de datos industriales.
     """)
     if st.button("🔒 Cerrar sesión y salir", use_container_width=True):
-        session.logout()
+        SessionManager.logout()
         st.success("Sesión finalizada correctamente. Puedes cerrar la ventana o volver a la pantalla de inicio.")
-        st.session_state["reporte_generado"] = False
-        st.session_state["resultado_reporte"] = None
-        st.session_state["id_reporte"] = None
-        st.session_state["error_guardar"] = None
         st.rerun()
 else:
     if st.button("📄 Generar y descargar reporte completo", use_container_width=True):
@@ -84,8 +76,7 @@ else:
                     modelo_seleccionado=modelo_seleccionado,
                     interpretabilidad=interpretabilidad,
                     nombre_dataset=nombre_dataset,
-                    usuario=usuario,
-                    imagenes=imagenes
+                    usuario=usuario
                 )
                 log_audit(
                     usuario=usuario,
@@ -126,10 +117,10 @@ else:
                         detalles=f"Error al guardar reporte localmente: {str(e)}",
                         id_sesion=id_sesion
                     )
-                st.session_state["reporte_generado"] = True
-                st.session_state["resultado_reporte"] = resultado
-                st.session_state["id_reporte"] = id_reporte
-                st.session_state["error_guardar"] = error_guardar
+                estado.reporte_generado = True
+                estado.resultado_reporte = resultado
+                estado.id_reporte = id_reporte
+                estado.error_guardar = error_guardar
                 st.rerun()
             except Exception as e:
                 st.error(f"Error al generar el reporte: {e}")

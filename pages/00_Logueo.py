@@ -9,6 +9,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from src.state.secretos import SecretoFaltante, leer_secreto
 from src.state.session_manager import SessionManager
 from src.database.usuarios_db import cargar_credentials_para_auth, obtener_usuario_por_email
+from src.state.estado import estado
 
 USUARIO_SISTEMA = "sistema"
 USUARIO_ANONIMO = "anonimo"
@@ -31,7 +32,7 @@ if SessionManager.is_logged_in():
         entidad="login",
         id_entidad="",
         detalles="Usuario ya logueado, redirigiendo a carga de datos.",
-        id_sesion=SessionManager.obtener_estado("id_sesion", None)
+        id_sesion=estado.id_sesion
     )
     st.switch_page("pages/Datos/01_Cargar_Datos.py")
 
@@ -80,7 +81,7 @@ if auth_status is True:
             entidad="USUARIO",
             id_entidad=str(user_data["id"]),
             detalles="Login exitoso (local).",
-            id_sesion=SessionManager.obtener_estado("id_sesion", None)
+            id_sesion=estado.id_sesion
         )
         st.success("Login exitoso. Redirigiendo...")
         st.rerun()
@@ -92,7 +93,7 @@ elif auth_status is False:
         entidad="login_form",
         id_entidad="",
         detalles="Credenciales incorrectas.",
-        id_sesion=SessionManager.obtener_estado("id_sesion", None)
+        id_sesion=estado.id_sesion
     )
     st.error("Email o contraseña incorrectos.")
 
@@ -103,5 +104,5 @@ elif auth_status is None:
         entidad="login_form",
         id_entidad="",
         detalles="Formulario de login mostrado.",
-        id_sesion=SessionManager.obtener_estado("id_sesion", None)
+        id_sesion=estado.id_sesion
     )
