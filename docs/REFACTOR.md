@@ -29,13 +29,13 @@ Punto de partida: commit `63c4aca`, el estado auditado (6 de diciembre de 2026).
 
 ## Plan, en orden de ejecución
 
-Esfuerzo en días de trabajo enfocado. Total: 26 a 42.
+Esfuerzo en días de trabajo enfocado. Total: 26,5 a 43.
 
 La numeración de este documento es la del backlog, no la de GitHub. Para `Closes` va el número de GitHub:
 
-| Backlog | #4 | #1 | #15 | #16 | #17 | #7 | #5 | #6 | #2 | #3 | #8 | #14 | #9 | #12 | #13 | #11 | #10 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GitHub | #4 | #8 | #20 | #21 | #24 | #5 | #6 | #7 | #9 | #10 | #11 | #17 | #12 | #15 | #16 | #14 | #13 |
+| Backlog | #4 | #1 | #15 | #16 | #17 | #7 | #5 | #6 | #2 | #3 | #8 | #14 | #18 | #9 | #12 | #13 | #11 | #10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GitHub | #4 | #8 | #20 | #21 | #24 | #5 | #6 | #7 | #9 | #10 | #11 | #17 | #35 | #12 | #15 | #16 | #14 | #13 |
 
 | Orden | Issue | Refactor | Depende de | Días | Estado |
 |---|---|---|---|---|---|
@@ -51,11 +51,12 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 10 | #3 | Errores explícitos | #4 (tras #2) | 1,5–2,5 | Terminado |
 | 11 | #8 | Configuración central y negocio sin Streamlit | #4, #6 | 1–2 | Terminado |
 | 12 | #14 | ML correcto | #4 | 2–3,5 | Terminado |
-| 13 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
-| 14 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
-| 15 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
-| 16 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
-| 17 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
+| 13 | #18 | SHAP en clasificación | #14 | 0,5–1 | Pendiente |
+| 14 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Pendiente |
+| 15 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
+| 16 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
+| 17 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
+| 18 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
 
 ## Registro de refactores terminados
 
@@ -69,6 +70,14 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-18 · #18 · SHAP en clasificación
+- Qué cambió: en clasificación se explica `predict_proba`, igual para todos los algoritmos, con una muestra de hasta 500 filas. Binaria detalla la clase minoritaria y multiclase tiene una pestaña por clase; la pantalla y el reporte dicen qué se explica. El gráfico recibe las filas explicadas.
+- Por qué: fallaba con la mayoría de los modelos, y sin eso no se podía completar la verificación manual.
+- Resultado medible: combinaciones de modelo y cantidad de clases que se explican 2 → 16 de 16; tests 158 → 187.
+- Riesgo y verificación: un test por cada modelo en binaria y multiclase, y la página 09 ejecutada en ambos casos.
+- Además: «Cambiar tipo de problema», en Configurar Datos, ya no rompe la barra lateral (detectado en la prueba manual). Recomendar por F1-Score ya no falla, y la tabla de tipos de Analizar Calidad no escribe un error en la consola.
+- Rompe: en clasificación las importancias se miden en probabilidad, así que no se comparan con las anteriores de regresión logística y GradientBoosting binario; cambia la firma de `mostrar_grafico_importancias`.
 
 ### 2026-12-18 · #14 · ML correcto
 - Qué cambió: el escalado va dentro de cada modelo y se ajusta en cada pliegue; la partición de clasificación es estratificada y avisa cuando no puede; la métrica de validación cruzada se elige (F1 macro por defecto); la semilla está en `src/config/ajustes.py`; cada benchmarking entrena copias nuevas. SHAP recibe los datos escalados. Entrenar usa solo las predictoras elegidas, y Explicar dejó de avisar que la configuración «difiere» sin haber cambiado.
@@ -159,8 +168,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
-| SHAP falla en la mayoría de los modelos de clasificación: 5 de 8 en binaria y 8 de 8 en multiclase (#14; reproducido con datos sintéticos) | `explicador.obtener_importancias_shap` | No se pueden explicar esos modelos |
-| Con más de 2000 filas SHAP usa una muestra, pero el gráfico recibe todas las filas (#14; por lectura, sin test) | `09_Explicar_Modelo`, `ui/explicacion` | Probable error al dibujar |
 | Los valores faltantes se imputan con la media de todo el dataset antes de partirlo (#14; por lectura) | `entrenador.preparar_datos_para_ml` | Fuga menor de test y de pliegues |
 | La métrica, los folds, los puntos, la semilla y el paralelismo de la configuración no se usan (#14) | `07_Validacion_Cruzada`, `ui/validacion_cruzada` | Controles sin efecto |
 | La validación de fechas, la extracción de variables y el entrenamiento leen el texto de una fecha como mes/día (detectado en #16; sin test). Convertir antes la columna lo evita | `validador`, `transformador`, `entrenador` | Fechas día/mes mal interpretadas |

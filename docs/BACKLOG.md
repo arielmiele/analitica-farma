@@ -305,6 +305,17 @@ Surgieron al escribir los tests; no son parte de la auditoría original. Se ejec
   - [ ] Un test genera el reporte con datos sintéticos y cubre los tres casos.
   - [ ] Pasa la verificación manual de `REFACTOR.md`.
 
+#### #18. SHAP falla en modelos de clasificación
+- **Épica:** E5 · **Depende de:** #14 · **Esfuerzo:** 0,5–1 día
+- **Alcance:** `explicador.obtener_importancias_shap` falla en 14 de las 16 combinaciones de clasificación (8 modelos, binaria y multiclase). Con muestra, el gráfico recibe todas las filas.
+- **Criterios de aceptación:**
+  - [ ] Los 8 modelos se explican en binaria y en multiclase.
+  - [ ] La pantalla y el reporte dicen qué se explica.
+  - [ ] El gráfico funciona cuando se usa una muestra.
+  - [ ] Hay tests.
+  - [ ] Pasa la verificación manual de `REFACTOR.md`.
+- **Decisión a registrar:** qué clase se muestra en binaria y cómo se presenta multiclase.
+
 ---
 
 ## 4. Dependencias entre issues
