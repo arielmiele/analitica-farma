@@ -10,7 +10,7 @@ import pytest
 from sklearn.linear_model import LinearRegression
 
 from src.audit.logger import log_audit
-from src.database import auditoria_db, sqlite_conn, supabase_conn
+from src.database import auditoria_db, backend, sqlite_conn, supabase_conn
 from src.database.init_db import _CREATE_TABLES
 from src.modelos.modelo_serializer import serializar_modelo
 
@@ -26,7 +26,7 @@ EVENTO = {"usuario": "usuario-7", "accion": "PRUEBA", "entidad": "tests", "id_en
 def base_temporal(monkeypatch):
     """Escritura real de auditoría sobre el SQLite temporal que prepara conftest."""
     monkeypatch.setattr(auditoria_db, "registrar_auditoria", REGISTRAR_REAL)
-    monkeypatch.setattr(auditoria_db, "get_backend", lambda: "sqlite")
+    monkeypatch.setattr(backend, "get_backend", lambda: "sqlite")
     conn = sqlite_conn.get_connection()
     conn.executescript(_CREATE_TABLES)
     yield conn
@@ -64,7 +64,7 @@ def test_los_dos_backends_guardan_la_fecha_en_utc_con_el_mismo_formato(base_temp
     en_sqlite = base_temporal.execute("SELECT fecha FROM auditoria").fetchone()["fecha"]
 
     cliente = MagicMock()
-    monkeypatch.setattr(auditoria_db, "get_backend", lambda: "supabase")
+    monkeypatch.setattr(backend, "get_backend", lambda: "supabase")
     monkeypatch.setattr(supabase_conn, "get_client", lambda: cliente)
     log_audit(**EVENTO)
     en_supabase = cliente.table.return_value.insert.call_args.args[0]["fecha"]

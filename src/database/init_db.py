@@ -3,9 +3,10 @@ Inicialización del esquema y datos iniciales.
 Soporta SQLite (local) y Supabase (cloud) según DB_BACKEND.
 """
 import bcrypt
-from datetime import datetime
 from typing import Callable
-from src.database.backend import get_backend
+from src.database.backend import elegir
+from src.database.sqlite_conn import conexion
+from src.database.formatos import ahora_utc
 
 _CREATE_TABLES = """
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -126,10 +127,7 @@ def init_db(obtener_password_admin: Callable[[], str]) -> None:
     obtener_password_admin solo se llama cuando no hay ningún usuario, así que una
     instalación ya iniciada no necesita tener ese secreto configurado.
     """
-    if get_backend() == "supabase":
-        _init_supabase(obtener_password_admin)
-    else:
-        _init_sqlite(obtener_password_admin)
+    elegir(_init_sqlite, _init_supabase)(obtener_password_admin)
 
 
 def _hash(password: str) -> str:
@@ -138,14 +136,9 @@ def _hash(password: str) -> str:
 
 def _init_sqlite(obtener_password_admin) -> None:
     """Inicialización SQLite: crea tablas y usuario admin."""
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         conn.executescript(_CREATE_TABLES)
-        conn.commit()
         _crear_usuario_admin_sqlite(conn, obtener_password_admin)
-    finally:
-        conn.close()
 
 
 def _init_supabase(obtener_password_admin) -> None:
@@ -174,6 +167,5 @@ def _crear_usuario_admin_sqlite(conn, obtener_password_admin) -> None:
             """INSERT INTO usuarios (nombre, email, hash_password, rol, activo, fecha_creacion)
                VALUES (?, ?, ?, ?, ?, ?)""",
             ("Administrador", "admin@analitica-farma.com", hash_pw, "admin", 1,
-             datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+             ahora_utc()),
         )
-        conn.commit()

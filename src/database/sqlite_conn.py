@@ -2,6 +2,7 @@
 Conexión centralizada a la base de datos SQLite local.
 """
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 # Ruta al archivo de base de datos (relativa a la raíz del proyecto)
@@ -20,3 +21,14 @@ def get_connection() -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
+
+
+@contextmanager
+def conexion():
+    """Conexión para un bloque: confirma al terminar, deshace si hay error y siempre la cierra."""
+    conn = get_connection()
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()

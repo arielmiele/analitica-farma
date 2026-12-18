@@ -2,9 +2,10 @@
 Operaciones de escritura en la tabla auditoria.
 Soporta SQLite (local) y Supabase (cloud) según DB_BACKEND.
 """
-from datetime import datetime, timezone
 from typing import Optional
-from src.database.backend import get_backend
+from src.database.backend import elegir
+from src.database.sqlite_conn import conexion
+from src.database.formatos import ahora_utc
 
 
 def registrar_auditoria(
@@ -16,20 +17,16 @@ def registrar_auditoria(
     id_sesion: Optional[str] = None,
 ) -> None:
     """Inserta un registro de auditoría. Los errores los maneja log_audit."""
-    # Se genera acá para que los dos backends guarden el mismo formato
-    fecha = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    if get_backend() == "supabase":
-        _registrar_auditoria_supabase(usuario, accion, entidad, id_entidad, detalles, fecha, id_sesion)
-    else:
-        _registrar_auditoria_sqlite(usuario, accion, entidad, id_entidad, detalles, fecha, id_sesion)
+    # La fecha se genera acá para que los dos backends guarden el mismo formato
+    elegir(_registrar_auditoria_sqlite, _registrar_auditoria_supabase)(
+        usuario, accion, entidad, id_entidad, detalles, ahora_utc(), id_sesion
+    )
 
 
 # ── Implementación SQLite ─────────────────────────────────────────────────────
 
 def _registrar_auditoria_sqlite(usuario, accion, entidad, id_entidad, detalles, fecha, id_sesion):
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         conn.execute(
             """INSERT INTO auditoria (usuario, accion, entidad, id_entidad, detalles, fecha, id_sesion)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
@@ -39,9 +36,6 @@ def _registrar_auditoria_sqlite(usuario, accion, entidad, id_entidad, detalles, 
                 str(id_sesion) if id_sesion else None,
             ),
         )
-        conn.commit()
-    finally:
-        conn.close()
 
 
 # ── Implementación Supabase ───────────────────────────────────────────────────

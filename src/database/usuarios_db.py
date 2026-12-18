@@ -3,14 +3,13 @@ Operaciones CRUD sobre la tabla usuarios.
 Soporta SQLite (local) y Supabase (cloud) según DB_BACKEND.
 """
 from typing import Optional, Dict
-from src.database.backend import get_backend
+from src.database.backend import elegir
+from src.database.sqlite_conn import conexion
 
 
 def obtener_usuario_por_email(email: str) -> Optional[Dict]:
     """Devuelve los datos del usuario activo con ese email, o None si no existe."""
-    if get_backend() == "supabase":
-        return _obtener_usuario_por_email_supabase(email)
-    return _obtener_usuario_por_email_sqlite(email)
+    return elegir(_obtener_usuario_por_email_sqlite, _obtener_usuario_por_email_supabase)(email)
 
 
 def cargar_credentials_para_auth() -> Dict:
@@ -18,35 +17,25 @@ def cargar_credentials_para_auth() -> Dict:
     Carga usuarios activos en el formato que espera streamlit-authenticator.
     Usa el email como clave de usuario (username).
     """
-    if get_backend() == "supabase":
-        return _cargar_credentials_supabase()
-    return _cargar_credentials_sqlite()
+    return elegir(_cargar_credentials_sqlite, _cargar_credentials_supabase)()
 
 
 # ── Implementación SQLite ─────────────────────────────────────────────────────
 
 def _obtener_usuario_por_email_sqlite(email: str) -> Optional[Dict]:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         row = conn.execute(
             "SELECT id, nombre, email, hash_password, rol, activo FROM usuarios WHERE email = ? AND activo = 1",
             (email.strip().lower(),),
         ).fetchone()
         return dict(row) if row else None
-    finally:
-        conn.close()
 
 
 def _cargar_credentials_sqlite() -> Dict:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         rows = conn.execute(
             "SELECT nombre, email, hash_password FROM usuarios WHERE activo = 1"
         ).fetchall()
-    finally:
-        conn.close()
 
     usernames = {}
     for row in rows:

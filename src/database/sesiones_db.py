@@ -3,55 +3,40 @@ Operaciones sobre la tabla sesiones.
 Soporta SQLite (local) y Supabase (cloud) según DB_BACKEND.
 """
 import uuid
-from datetime import datetime
-from src.database.backend import get_backend
+from src.database.backend import elegir
+from src.database.sqlite_conn import conexion
+from src.database.formatos import ahora_utc
 
 
 def crear_sesion(id_usuario: int) -> str:
     """Genera un UUID de sesión, lo registra y lo devuelve."""
     id_sesion = str(uuid.uuid4())
-    if get_backend() == "supabase":
-        _crear_sesion_supabase(id_sesion, id_usuario)
-    else:
-        _crear_sesion_sqlite(id_sesion, id_usuario)
+    elegir(_crear_sesion_sqlite, _crear_sesion_supabase)(id_sesion, id_usuario)
     return id_sesion
 
 
 def cerrar_sesion(id_sesion: str) -> None:
     """Marca la sesión como INACTIVA y registra la fecha de cierre."""
-    if get_backend() == "supabase":
-        _cerrar_sesion_supabase(id_sesion)
-    else:
-        _cerrar_sesion_sqlite(id_sesion)
+    elegir(_cerrar_sesion_sqlite, _cerrar_sesion_supabase)(id_sesion)
 
 
 # ── Implementación SQLite ─────────────────────────────────────────────────────
 
 def _crear_sesion_sqlite(id_sesion: str, id_usuario: int) -> None:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         conn.execute(
             """INSERT INTO sesiones (id_sesion, id_usuario, fecha_inicio, estado)
                VALUES (?, ?, ?, 'ACTIVA')""",
-            (id_sesion, id_usuario, datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+            (id_sesion, id_usuario, ahora_utc()),
         )
-        conn.commit()
-    finally:
-        conn.close()
 
 
 def _cerrar_sesion_sqlite(id_sesion: str) -> None:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         conn.execute(
             "UPDATE sesiones SET estado = 'INACTIVA', fecha_fin = ? WHERE id_sesion = ?",
-            (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), id_sesion),
+            (ahora_utc(), id_sesion),
         )
-        conn.commit()
-    finally:
-        conn.close()
 
 
 # ── Implementación Supabase ───────────────────────────────────────────────────
@@ -71,5 +56,5 @@ def _cerrar_sesion_supabase(id_sesion: str) -> None:
     client = get_client()
     client.table("sesiones").update({
         "estado": "INACTIVA",
-        "fecha_fin": datetime.now().isoformat(),
+        "fecha_fin": ahora_utc(),
     }).eq("id_sesion", id_sesion).execute()

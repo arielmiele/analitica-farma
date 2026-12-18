@@ -3,9 +3,15 @@ Operaciones sobre benchmarking, historial y configuraciones de modelos.
 Soporta SQLite (local) y Supabase (cloud) según DB_BACKEND.
 """
 import json
-from datetime import datetime
 from typing import Optional, Dict
-from src.database.backend import get_backend
+from src.database.backend import elegir
+from src.database.sqlite_conn import conexion
+from src.database.formatos import a_json, ahora_utc
+
+
+_COLUMNAS_RESUMEN = (
+    "id, tipo_problema, variable_objetivo, cant_exitosos, cant_fallidos, mejor_modelo, fecha_ejecucion"
+)
 
 
 # ── Benchmarking ──────────────────────────────────────────────────────────────
@@ -17,23 +23,22 @@ def insertar_benchmarking_modelos(
     usuario: str,
 ) -> int:
     """Inserta los resultados del benchmarking. Devuelve el ID generado."""
-    if get_backend() == "supabase":
-        return _insertar_benchmarking_supabase(resultados, id_usuario, id_sesion)
-    return _insertar_benchmarking_sqlite(resultados, id_usuario, id_sesion)
+    return elegir(_insertar_benchmarking_sqlite, _insertar_benchmarking_supabase)(resultados, id_usuario, id_sesion)
 
 
 def obtener_ultimo_benchmarking(id_usuario: Optional[int] = None) -> Optional[Dict]:
     """Devuelve los resultados del último benchmarking."""
-    if get_backend() == "supabase":
-        return _obtener_ultimo_benchmarking_supabase(id_usuario)
-    return _obtener_ultimo_benchmarking_sqlite(id_usuario)
+    return elegir(_obtener_ultimo_benchmarking_sqlite, _obtener_ultimo_benchmarking_supabase)(id_usuario)
 
 
 def obtener_benchmarking_por_id(benchmarking_id: int) -> Optional[Dict]:
     """Devuelve los resultados de un benchmarking específico por su ID."""
-    if get_backend() == "supabase":
-        return _obtener_benchmarking_por_id_supabase(benchmarking_id)
-    return _obtener_benchmarking_por_id_sqlite(benchmarking_id)
+    return elegir(_obtener_benchmarking_por_id_sqlite, _obtener_benchmarking_por_id_supabase)(benchmarking_id)
+
+
+def listar_benchmarkings(limite: int, id_usuario: Optional[int] = None) -> list:
+    """Devuelve el resumen de los benchmarkings más recientes, sin sus resultados completos."""
+    return elegir(_listar_benchmarkings_sqlite, _listar_benchmarkings_supabase)(limite, id_usuario)
 
 
 # ── Historial de ejecuciones ──────────────────────────────────────────────────
@@ -46,16 +51,12 @@ def insertar_historial_ejecucion(
     duracion_segundos: float = 0.0,
 ) -> int:
     """Inserta un registro en historial_ejecuciones."""
-    if get_backend() == "supabase":
-        return _insertar_historial_supabase(resultados, id_usuario, id_sesion, dataset_nombre, duracion_segundos)
-    return _insertar_historial_sqlite(resultados, id_usuario, id_sesion, dataset_nombre, duracion_segundos)
+    return elegir(_insertar_historial_sqlite, _insertar_historial_supabase)(resultados, id_usuario, id_sesion, dataset_nombre, duracion_segundos)
 
 
 def obtener_historial_ejecuciones(id_usuario: Optional[int] = None, limit: int = 50) -> list:
     """Devuelve el historial de ejecuciones para el dashboard de auditoría."""
-    if get_backend() == "supabase":
-        return _obtener_historial_supabase(id_usuario, limit)
-    return _obtener_historial_sqlite(id_usuario, limit)
+    return elegir(_obtener_historial_sqlite, _obtener_historial_supabase)(id_usuario, limit)
 
 
 # ── Configuraciones de modelo ─────────────────────────────────────────────────
@@ -67,9 +68,7 @@ def guardar_configuracion_modelo(
     usuario: str,
 ) -> int:
     """Guarda la configuración del modelo y devuelve el ID generado."""
-    if get_backend() == "supabase":
-        return _guardar_config_supabase(configuracion, id_usuario, id_sesion)
-    return _guardar_config_sqlite(configuracion, id_usuario, id_sesion)
+    return elegir(_guardar_config_sqlite, _guardar_config_supabase)(configuracion, id_usuario, id_sesion)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -77,14 +76,12 @@ def guardar_configuracion_modelo(
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _insertar_benchmarking_sqlite(resultados, id_usuario, id_sesion) -> int:
-    from src.database.sqlite_conn import get_connection
     resultados_json = json.dumps(resultados, default=str)
     mejor_modelo = ""
     if resultados.get("mejor_modelo"):
         mejor_modelo = resultados["mejor_modelo"].get("nombre", "")
 
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         cursor = conn.execute(
             """INSERT INTO benchmarking_modelos
                (id_usuario, id_sesion, tipo_problema, variable_objetivo,
@@ -98,19 +95,14 @@ def _insertar_benchmarking_sqlite(resultados, id_usuario, id_sesion) -> int:
                 len(resultados.get("modelos_exitosos", [])),
                 len(resultados.get("modelos_fallidos", [])),
                 resultados_json,
-                datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                ahora_utc(),
             ),
         )
-        conn.commit()
         return cursor.lastrowid
-    finally:
-        conn.close()
 
 
 def _obtener_ultimo_benchmarking_sqlite(id_usuario) -> Optional[Dict]:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         if id_usuario:
             row = conn.execute(
                 "SELECT resultados_completos FROM benchmarking_modelos WHERE id_usuario = ? ORDER BY fecha_ejecucion DESC LIMIT 1",
@@ -123,14 +115,10 @@ def _obtener_ultimo_benchmarking_sqlite(id_usuario) -> Optional[Dict]:
         if row and row["resultados_completos"]:
             return json.loads(row["resultados_completos"])
         return None
-    finally:
-        conn.close()
 
 
 def _obtener_benchmarking_por_id_sqlite(benchmarking_id) -> Optional[Dict]:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         row = conn.execute(
             "SELECT resultados_completos FROM benchmarking_modelos WHERE id = ?",
             (benchmarking_id,),
@@ -138,8 +126,17 @@ def _obtener_benchmarking_por_id_sqlite(benchmarking_id) -> Optional[Dict]:
         if row and row["resultados_completos"]:
             return json.loads(row["resultados_completos"])
         return None
-    finally:
-        conn.close()
+
+
+def _listar_benchmarkings_sqlite(limite, id_usuario) -> list:
+    filtro, parametros = ("WHERE id_usuario = ?", [id_usuario]) if id_usuario else ("", [])
+    with conexion() as conn:
+        rows = conn.execute(
+            f"SELECT {_COLUMNAS_RESUMEN} FROM benchmarking_modelos {filtro} "
+            "ORDER BY fecha_ejecucion DESC LIMIT ?",
+            [*parametros, limite],
+        ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def _extraer_metrica_principal(resultados: Dict):
@@ -155,12 +152,10 @@ def _extraer_metrica_principal(resultados: Dict):
 
 
 def _insertar_historial_sqlite(resultados, id_usuario, id_sesion, dataset_nombre, duracion_segundos) -> int:
-    from src.database.sqlite_conn import get_connection
     mejor = resultados.get("mejor_modelo") or {}
     metrica_nombre, metrica_valor = _extraer_metrica_principal(resultados)
 
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         cursor = conn.execute(
             """INSERT INTO historial_ejecuciones
                (id_usuario, id_sesion, dataset_nombre, tipo_problema, variable_objetivo,
@@ -176,19 +171,14 @@ def _insertar_historial_sqlite(resultados, id_usuario, id_sesion, dataset_nombre
                 resultados.get("total_modelos", 0),
                 len(resultados.get("modelos_exitosos", [])),
                 duracion_segundos,
-                datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                ahora_utc(),
             ),
         )
-        conn.commit()
         return cursor.lastrowid
-    finally:
-        conn.close()
 
 
 def _obtener_historial_sqlite(id_usuario, limit) -> list:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         if id_usuario:
             rows = conn.execute(
                 """SELECT id, dataset_nombre, tipo_problema, variable_objetivo, modelo_ganador,
@@ -209,14 +199,10 @@ def _obtener_historial_sqlite(id_usuario, limit) -> list:
                 (limit,),
             ).fetchall()
         return [dict(r) for r in rows]
-    finally:
-        conn.close()
 
 
 def _guardar_config_sqlite(configuracion, id_usuario, id_sesion) -> int:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
+    with conexion() as conn:
         cursor = conn.execute(
             """INSERT INTO configuraciones_modelo
                (id_usuario, id_sesion, tipo_problema, variable_objetivo,
@@ -228,13 +214,10 @@ def _guardar_config_sqlite(configuracion, id_usuario, id_sesion) -> int:
                 str(configuracion.get("variable_objetivo", "")),
                 json.dumps(configuracion.get("variables_predictoras", [])),
                 json.dumps(configuracion),
-                datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                ahora_utc(),
             ),
         )
-        conn.commit()
         return cursor.lastrowid
-    finally:
-        conn.close()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -256,7 +239,7 @@ def _insertar_benchmarking_supabase(resultados, id_usuario, id_sesion) -> int:
         "mejor_modelo": mejor_modelo,
         "cant_exitosos": len(resultados.get("modelos_exitosos", [])),
         "cant_fallidos": len(resultados.get("modelos_fallidos", [])),
-        "resultados_completos": resultados,
+        "resultados_completos": a_json(resultados),
     }).execute()
     if result.data:
         return result.data[0].get("id", 0)
@@ -287,6 +270,16 @@ def _obtener_benchmarking_por_id_supabase(benchmarking_id) -> Optional[Dict]:
         data = result.data[0]["resultados_completos"]
         return data if isinstance(data, dict) else json.loads(data)
     return None
+
+
+def _listar_benchmarkings_supabase(limite, id_usuario) -> list:
+    from src.database.supabase_conn import get_client
+    query = get_client().table("benchmarking_modelos") \
+        .select(_COLUMNAS_RESUMEN) \
+        .order("fecha_ejecucion", desc=True).limit(limite)
+    if id_usuario:
+        query = query.eq("id_usuario", id_usuario)
+    return query.execute().data or []
 
 
 def _insertar_historial_supabase(resultados, id_usuario, id_sesion, dataset_nombre, duracion_segundos) -> int:
@@ -335,8 +328,8 @@ def _guardar_config_supabase(configuracion, id_usuario, id_sesion) -> int:
         "id_sesion": id_sesion,
         "tipo_problema": str(configuracion.get("tipo_problema", "")),
         "variable_objetivo": str(configuracion.get("variable_objetivo", "")),
-        "variables_predictoras": configuracion.get("variables_predictoras", []),
-        "configuracion_completa": configuracion,
+        "variables_predictoras": a_json(configuracion.get("variables_predictoras", [])),
+        "configuracion_completa": a_json(configuracion),
     }).execute()
     if result.data:
         return result.data[0].get("id", 0)

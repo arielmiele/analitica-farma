@@ -7,7 +7,7 @@ import pytest
 from sklearn.linear_model import LinearRegression
 from streamlit.testing.v1 import AppTest
 
-from src.database import datasets_db, modelos_db, sqlite_conn, supabase_conn
+from src.database import backend, datasets_db, sqlite_conn, supabase_conn
 from src.database.init_db import _CREATE_TABLES
 from src.datos import analizador, cargador, validador
 from src.errores import ErrorDeOperacion
@@ -23,8 +23,7 @@ DATOS = pd.DataFrame({"a": [1, 2, 3], "b": ["x", "y", "z"]})
 def base_temporal(monkeypatch, tmp_path):
     """SQLite vacío en una carpeta temporal; _DATASETS_DIR se calcula al importar y hay que moverlo."""
     monkeypatch.setattr(datasets_db, "_DATASETS_DIR", tmp_path / "datasets")
-    monkeypatch.setattr(datasets_db, "get_backend", lambda: "sqlite")
-    monkeypatch.setattr(modelos_db, "get_backend", lambda: "sqlite")
+    monkeypatch.setattr(backend, "get_backend", lambda: "sqlite")
     conn = sqlite_conn.get_connection()
     conn.executescript(_CREATE_TABLES)
     conn.execute("INSERT INTO usuarios (id, nombre, email, hash_password, fecha_creacion) VALUES (7, 'u', 'u@x', 'h', 'f')")
@@ -71,7 +70,7 @@ def test_eliminar_distingue_inexistente_de_fallido(base_temporal):
 @pytest.fixture
 def supabase(monkeypatch):
     cliente, storage = MagicMock(), MagicMock()
-    monkeypatch.setattr(datasets_db, "get_backend", lambda: "supabase")
+    monkeypatch.setattr(backend, "get_backend", lambda: "supabase")
     monkeypatch.setattr(supabase_conn, "get_client", lambda: cliente)
     monkeypatch.setattr(supabase_conn, "get_storage", lambda: storage)
     return cliente, storage.from_.return_value

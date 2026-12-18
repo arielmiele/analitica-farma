@@ -53,7 +53,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 12 | #14 | ML correcto | #4 | 2–3,5 | Terminado |
 | 13 | #18 | SHAP en clasificación | #14 | 0,5–1 | Terminado |
 | 14 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Terminado |
-| 15 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Pendiente |
+| 15 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Terminado |
 | 16 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
 | 17 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
 | 18 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-18 · #12 · Un solo punto de decisión de backend
+- Qué cambió: `backend.elegir` es el único que consulta el backend; `sqlite_conn.conexion` abre, confirma y cierra; la lista de benchmarkings pasa del evaluador a la capa de datos; todas las fechas se guardan en UTC; lo que se envía a Supabase se convierte antes a JSON.
+- Por qué: la decisión estaba repetida (H5) y el evaluador leía siempre SQLite.
+- Resultado medible: de 17 preguntas por el backend en 7 módulos queda 1; de 18 aperturas de conexión a mano, ninguna.
+- Riesgo y verificación: tests de esquemas, de las operaciones en SQLite y sobre un doble de Supabase; checklist manual en SQLite. **Supabase real no se probó.**
+- Rompe: las filas nuevas tienen la fecha en UTC (las viejas, hora local) y las pantallas la muestran así.
 
 ### 2026-12-18 · #9 · Estado de sesión único
 - Qué cambió: las claves de negocio están en `src/state/estado.py`; desaparece `predictores` y las claves de solo escritura; `SessionManager` queda con la autenticación. Cambiar datos, configuración, modelos o usuario descarta lo que deja de valer. Entrenar ya no repite el registro del entrenamiento en cada recarga y la auditoría de la configuración guarda el usuario real.
@@ -185,18 +192,16 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Cada redibujado vuelve a deserializar los modelos: 54 filas en una sola pasada (verificación de #15; encaja en #10) | páginas 06 a 09 | Ruido en la auditoría |
 | Una vez generado el reporte no se puede generar otro sin recargar la app (#17; por lectura) | `10_Reporte` | El PDF descargable puede quedar desactualizado |
 | El reporte anuncia las transformaciones aplicadas, pero ninguna página las guarda (#17; por lectura) | `10_Reporte` | Sección inexistente |
-| `shap_values` no es serializable a JSON; guardar el reporte en Supabase podría fallar (#17; sin verificar) | `09_Explicar_Modelo`, `reportes_db` | El reporte no quedaría registrado |
 | El login no limita los intentos fallidos (#7; por lectura) | `00_Logueo` | Se puede probar contraseñas sin freno |
 | El devcontainer arranca con CORS y protección XSRF desactivados (#7; por lectura) | `.devcontainer/devcontainer.json` | Más expuesto si se publica el puerto |
 | Convertir a `bool` en modo automático da `True` para `"False"` y `"0"` | `transformador.corregir_tipo_datos` | Valores invertidos |
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
-| Las demás tablas siguen guardando la hora local sin zona (#2 solo unificó `auditoria`) | `src/database/` | Fechas no comparables entre backends |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
-| La lista de benchmarkings anteriores lee siempre SQLite, aunque el backend sea Supabase (detectado en #3; por lectura) | `evaluador.obtener_ultimos_benchmarkings` | En la nube la lista saldría vacía |
 | En una sesión nueva, Entrenar Modelos muestra el último benchmarking guardado de cualquier usuario y dataset (#9) | `05_Entrenar_Modelos` | Resultados que no corresponden a los datos cargados |
 | "Forzar nuevo entrenamiento" no entrena: vuelve a mostrar los mismos resultados (#9; por lectura) | `05_Entrenar_Modelos` | Hay que usar "Iniciar evaluación" |
+| Las curvas de aprendizaje entrenan con las primeras filas sin mezclar (`random_state` se ignora sin `shuffle=True`): los tamaños chicos pueden tener una sola clase y fallar con `FitFailedWarning` (verificación de #12) | `modelos/validacion_cruzada` | Puntos de la curva sin valor |
 
 ## Verificación manual después de cada refactor
 

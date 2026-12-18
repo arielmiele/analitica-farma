@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### SQLite principal y Supabase probado con un doble (#12)
+- **Contexto:** cada módulo de la capa de datos preguntaba qué backend usar y nada vigilaba que los dos siguieran iguales. No hay despliegue activo.
+- **Decisión:** SQLite es el backend principal y la referencia; Supabase ofrece las mismas funciones y se revisa antes de desplegar. Solo `backend.elegir` decide. En los tests, Supabase se reemplaza por un doble que compara contra `schema_supabase.sql`. Todas las fechas se guardan en UTC.
+- **Descartado:** verificar ambos a mano en cada cambio; probar contra el proyecto real; dejar Supabase sin tests; una clase o un paquete por backend; mantener la hora local.
+- **Consecuencias:** un problema propio del servidor (permisos, tipos, RLS) solo aparece al probar con Supabase real. En la base local conviven filas en hora local y en UTC.
+
 ### Estado de sesión único (#9)
 - **Contexto:** claves por cadena repartidas entre páginas, dos nombres para las predictoras, datos y modelos que sobrevivían al cambiar de dataset o de usuario.
 - **Decisión:** las claves de negocio se declaran en `src/state/estado.py` y las predictoras son `variables_predictoras`. Un dataset nuevo o modificado descarta todo lo derivado; cambiar la configuración confirmada descarta los modelos; reentrenar descarta recomendación, explicación y reporte. Cerrar sesión borra todo el estado. La variable objetivo de los gráficos exploratorios (`target_col`) sigue separada de la del modelado.
@@ -168,7 +174,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #12 | Jerarquía entre backends; cómo se prueba Supabase |
 | #13 | Dónde viven los artefactos; política para modelos sin hash |
 | #11 | Corte entre cálculo y gráficos |
 | #10 | Cómo se evita reentrenar al redibujar y dónde viven los resultados |
