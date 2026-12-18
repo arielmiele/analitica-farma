@@ -130,7 +130,8 @@ class SidebarComponents:
                 # Mostrar información de configuración si está disponible en formato compacto
                 if dataset_info.get('variable_objetivo'):
                     st.write("---")
-                    tipo_problema = dataset_info.get('tipo_problema', '').capitalize()
+                    # Al pulsar "Cambiar tipo de problema" la clave existe, pero vale None
+                    tipo_problema = (dataset_info.get('tipo_problema') or 'sin definir').capitalize()
                     var_obj = dataset_info.get('variable_objetivo')
                     st.write(f"**Problema:** {tipo_problema} → **Objetivo:** `{var_obj}`")
                     

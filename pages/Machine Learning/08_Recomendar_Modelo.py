@@ -185,6 +185,13 @@ def main():
                         id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                     )
 
+# Nombre de la columna de la tabla comparativa para cada criterio
+COLUMNA_POR_CRITERIO = {
+    'accuracy': 'Accuracy', 'f1': 'F1-Score', 'precision': 'Precision', 'recall': 'Recall',
+    'r2': 'R²', 'rmse': 'RMSE', 'mae': 'MAE', 'mse': 'MSE',
+}
+
+
 def mostrar_recomendacion(recomendacion, resultados_benchmarking):
     """
     Muestra la recomendación del modelo.
@@ -308,16 +315,11 @@ def mostrar_recomendacion(recomendacion, resultados_benchmarking):
     df_comp = pd.DataFrame(modelos_df)
     
     # Ordenar según criterio seleccionado
-    if recomendacion['criterio_usado'] in ['accuracy', 'f1', 'precision', 'recall', 'r2']:
-        df_comp = df_comp.sort_values(
-            by=recomendacion['criterio_usado'].capitalize() if recomendacion['criterio_usado'] != 'r2' else 'R²',
-            ascending=False
-        )
-    else:  # 'rmse', 'mae', 'mse'
-        df_comp = df_comp.sort_values(
-            by=recomendacion['criterio_usado'].upper(),
-            ascending=True
-        )
+    criterio = recomendacion['criterio_usado']
+    df_comp = df_comp.sort_values(
+        by=COLUMNA_POR_CRITERIO[criterio],
+        ascending=criterio in ['rmse', 'mae', 'mse']  # en los errores, menos es mejor
+    )
     
     # Mostrar tabla
     st.dataframe(df_comp)
