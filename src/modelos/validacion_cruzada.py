@@ -8,6 +8,8 @@ import numpy as np
 from datetime import datetime
 from sklearn.model_selection import learning_curve, cross_val_score, StratifiedKFold, KFold
 from src.audit.logger import log_audit
+from src.config.ajustes import SEMILLA
+from src.modelos.modelo_serializer import nombre_estimador
 
 def verificar_datos_para_validacion(resultados_benchmarking: dict, id_sesion: str, usuario: str) -> dict:
     """
@@ -78,7 +80,7 @@ def verificar_datos_para_validacion(resultados_benchmarking: dict, id_sesion: st
         'solucion': ""
     }
 
-def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion: str, usuario: str, cv_folds=5) -> dict:
+def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion: str, usuario: str, cv_folds=5, metrica=None) -> dict:
     """
     Ejecuta validación cruzada completa con estadísticas detalladas.
     
@@ -90,15 +92,16 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
         cv_folds: Número de folds
+        metrica (str): Métrica en clasificación; 'accuracy' si no se indica
     Returns:
         dict: Resultados completos de validación cruzada
     """
     try:
         if tipo_problema == 'clasificacion':
-            cv_strategy = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=42)
-            scoring = 'accuracy'
+            cv_strategy = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=SEMILLA)
+            scoring = metrica or 'accuracy'
         else:
-            cv_strategy = KFold(n_splits=cv_folds, shuffle=True, random_state=42)
+            cv_strategy = KFold(n_splits=cv_folds, shuffle=True, random_state=SEMILLA)
             scoring = 'r2'
         cv_scores = cross_val_score(
             modelo, X, y,
@@ -110,7 +113,7 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
             usuario=usuario,
             accion="VALIDACION_CRUZADA_OK",
             entidad="validacion_cruzada",
-            id_entidad=type(modelo).__name__,
+            id_entidad=nombre_estimador(modelo),
             detalles=f"Validación cruzada ejecutada correctamente. Media: {np.mean(cv_scores):.3f}",
             id_sesion=id_sesion
         )
@@ -129,7 +132,7 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
             usuario=usuario,
             accion="ERROR_VALIDACION_CRUZADA",
             entidad="validacion_cruzada",
-            id_entidad=type(modelo).__name__,
+            id_entidad=nombre_estimador(modelo),
             detalles=f"Error en validación cruzada: {str(e)}",
             id_sesion=id_sesion
         )
@@ -138,7 +141,7 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
             'solucion': 'Verifique que el modelo sea compatible con los datos proporcionados'
         }
 
-def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: str, usuario: str) -> dict:
+def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: str, usuario: str, metrica=None) -> dict:
     """
     Genera curvas de aprendizaje reales usando learning_curve de scikit-learn.
     
@@ -149,11 +152,12 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
         tipo_problema: 'clasificacion' o 'regresion'
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
+        metrica (str): Métrica en clasificación; 'accuracy' si no se indica
     Returns:
         dict: Resultados de curvas de aprendizaje
     """
     try:
-        scoring = 'accuracy' if tipo_problema == 'clasificacion' else 'r2'
+        scoring = (metrica or 'accuracy') if tipo_problema == 'clasificacion' else 'r2'
         train_sizes = np.linspace(0.1, 1.0, 10)
         try:
             result = learning_curve(
@@ -162,7 +166,7 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
                 cv=5,
                 scoring=scoring,
                 n_jobs=-1,
-                random_state=42
+                random_state=SEMILLA
             )
             train_sizes_abs = result[0]
             train_scores = result[1] 
@@ -172,7 +176,7 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
                 usuario=usuario,
                 accion="ERROR_CURVAS_APRENDIZAJE",
                 entidad="validacion_cruzada",
-                id_entidad=type(modelo).__name__,
+                id_entidad=nombre_estimador(modelo),
                 detalles=f"Error en curvas de aprendizaje: {str(learning_error)}",
                 id_sesion=id_sesion
             )
@@ -189,7 +193,7 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
             usuario=usuario,
             accion="CURVAS_APRENDIZAJE_OK",
             entidad="validacion_cruzada",
-            id_entidad=type(modelo).__name__,
+            id_entidad=nombre_estimador(modelo),
             detalles=f"Curvas de aprendizaje generadas correctamente. Gap final: {float(overfitting_gap[-1]):.3f}",
             id_sesion=id_sesion
         )
@@ -210,7 +214,7 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
             usuario=usuario,
             accion="ERROR_GENERAR_CURVAS_APRENDIZAJE",
             entidad="validacion_cruzada",
-            id_entidad=type(modelo).__name__,
+            id_entidad=nombre_estimador(modelo),
             detalles=f"Error generando curvas de aprendizaje: {str(e)}",
             id_sesion=id_sesion
         )
@@ -374,13 +378,15 @@ def generar_analisis_completo_validacion_cruzada(modelo, resultados_benchmarking
         X_total = X_test
         y_total = y_test
         tipo_problema = resultados_benchmarking.get('tipo_problema', 'clasificacion')
+        # Los benchmarkings anteriores no guardaban la métrica: usaban accuracy
+        metrica = resultados_benchmarking.get('metrica_cv')
         cv_results = ejecutar_validacion_cruzada_completa(
-            modelo_objeto, X_total, y_total, tipo_problema, id_sesion, usuario
+            modelo_objeto, X_total, y_total, tipo_problema, id_sesion, usuario, metrica=metrica
         )
         if 'error' in cv_results:
             return cv_results
         learning_results = generar_curvas_aprendizaje_reales(
-            modelo_objeto, X_total, y_total, tipo_problema, id_sesion, usuario
+            modelo_objeto, X_total, y_total, tipo_problema, id_sesion, usuario, metrica=metrica
         )
         if 'error' in learning_results:
             return learning_results

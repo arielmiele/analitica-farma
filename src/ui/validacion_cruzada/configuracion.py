@@ -4,6 +4,7 @@ Contiene funciones para selección de modelos y configuración de parámetros de
 """
 
 import streamlit as st
+from src.config.ajustes import SEMILLA
 from src.state.session_manager import SessionManager
 
 # Instancia del gestor de sesión
@@ -103,7 +104,7 @@ def configurar_validacion():
         with col1:
             random_state = st.number_input(
                 "**Semilla aleatoria:**", 
-                value=42, min_value=1, max_value=999,
+                value=SEMILLA, min_value=1, max_value=999,
                 help="Para reproducibilidad de resultados"
             )
         

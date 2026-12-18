@@ -5,7 +5,10 @@ Todas las funciones aquí son independientes de la UI y cumplen con el patrón M
 import shap
 import numpy as np
 import pandas as pd
+from sklearn.pipeline import Pipeline
 from src.audit.logger import log_audit
+from src.config.ajustes import SEMILLA
+from src.modelos.modelo_serializer import nombre_estimador
 
 def importancias_por_variable(importancias):
     """
@@ -18,8 +21,8 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
     """
     Calcula los valores SHAP y la importancia de cada feature para el modelo dado.
     Args:
-        modelo: Modelo entrenado (scikit-learn compatible)
-        X: DataFrame de features
+        modelo: Pipeline de escalado y modelo, como lo arma el benchmarking
+        X: DataFrame de features sin escalar
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
         max_display: Máximo de features a mostrar
@@ -36,9 +39,15 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
             accion="INICIO_EXPLICACION_SHAP",
             entidad="explicador",
             id_entidad="N/A",
-            detalles=f"Cálculo de importancias SHAP para modelo {type(modelo).__name__}",
+            detalles=f"Cálculo de importancias SHAP for modelo {nombre_estimador(modelo)}",
             id_sesion=id_sesion
         )
+
+        if not isinstance(modelo, Pipeline):
+            raise ValueError(
+                "Este modelo se entrenó antes de que el escalado se guardara con él. "
+                "Volvé a entrenar para poder explicarlo."
+            )
 
         # Validar que X no tenga NaN
         if X.isnull().any().any():
@@ -58,7 +67,7 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
         X_shap = X
         sampled = False
         if len(X) > MAX_ROWS_SHAP:
-            X_shap = X.sample(n=SAMPLE_SIZE, random_state=42)
+            X_shap = X.sample(n=SAMPLE_SIZE, random_state=SEMILLA)
             sampled = True
             log_audit(
                 usuario=usuario,
@@ -69,13 +78,18 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
                 id_sesion=id_sesion
             )
 
+        # SHAP explica el estimador final, así que necesita los datos tal como él los ve:
+        # escalados y sin nombres de columna, igual que en el entrenamiento
+        datos_shap = modelo[:-1].transform(X_shap.to_numpy(dtype=float))
+        modelo = modelo[-1]
+
         # Selección de explainer según tipo de modelo
         if hasattr(modelo, 'predict_proba'):
-            explainer = shap.Explainer(modelo, X_shap)
+            explainer = shap.Explainer(modelo, datos_shap)
         else:
-            explainer = shap.Explainer(modelo.predict, X_shap)
+            explainer = shap.Explainer(modelo.predict, datos_shap)
 
-        shap_values = explainer(X_shap)
+        shap_values = explainer(datos_shap)
         # Importancia media absoluta
         importancias = pd.DataFrame({
             'feature': X_shap.columns,
@@ -87,7 +101,7 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
             accion="EXPLICACION_SHAP_EXITOSA",
             entidad="explicador",
             id_entidad="N/A",
-            detalles=f"Importancias SHAP calculadas correctamente para modelo {type(modelo).__name__}"
+            detalles=f"Importancias SHAP calculadas correctamente para modelo {nombre_estimador(modelo)}"
                      + (f" (muestra de {SAMPLE_SIZE} filas)" if sampled else ""),
             id_sesion=id_sesion
         )

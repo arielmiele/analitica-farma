@@ -8,7 +8,11 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 # Importar módulos propios
-from src.modelos.entrenador import ejecutar_benchmarking, obtener_ultimo_benchmarking
+from src.modelos.entrenador import (
+    METRICAS_CV_CLASIFICACION,
+    ejecutar_benchmarking,
+    obtener_ultimo_benchmarking,
+)
 from src.modelos.configurador import guardar_configuracion_modelo
 from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
@@ -19,7 +23,7 @@ session = SessionManager()
 
 # Función con caché para ejecutar el benchmarking sin repetirse al recargar la página
 @st.cache_data(show_spinner=False, ttl=3600)  # Cache válida por 1 hora
-def ejecutar_benchmarking_cached(X, y, tipo_problema, test_size, trigger_key=None):
+def ejecutar_benchmarking_cached(X, y, tipo_problema, test_size, metrica_cv, predictoras, trigger_key=None):
     """
     Versión en caché de la función de benchmarking para evitar re-entrenamientos automáticos.
     
@@ -28,6 +32,8 @@ def ejecutar_benchmarking_cached(X, y, tipo_problema, test_size, trigger_key=Non
         y: Series con variable objetivo
         tipo_problema: Tipo de problema ('clasificacion' o 'regresion')
         test_size: Tamaño del conjunto de prueba
+        metrica_cv: Métrica de validación cruzada en clasificación
+        predictoras: Columnas elegidas por el usuario
         trigger_key: Parámetro que al cambiar invalida la caché (para control manual)
         
     Returns:
@@ -35,7 +41,10 @@ def ejecutar_benchmarking_cached(X, y, tipo_problema, test_size, trigger_key=Non
     """
     usuario = SessionManager().obtener_estado("usuario_id", "sistema")
     id_sesion = SessionManager().obtener_estado("id_sesion", "sin_sesion")
-    return ejecutar_benchmarking(X, y, tipo_problema=tipo_problema, test_size=test_size, usuario=usuario, id_sesion=id_sesion)
+    return ejecutar_benchmarking(
+        X, y, tipo_problema=tipo_problema, test_size=test_size, usuario=usuario, id_sesion=id_sesion,
+        metrica_cv=metrica_cv, predictoras=predictoras,
+    )
 
 def main():
     st.title("🤖 Evaluación de Modelos de Machine Learning")
@@ -196,12 +205,22 @@ def main():
             step=0.05,
             format="%.2f"
         )
+        metrica_cv = st.selectbox(
+            "Métrica de validación cruzada (clasificación):",
+            options=list(METRICAS_CV_CLASIFICACION),
+            format_func=METRICAS_CV_CLASIFICACION.get,
+            help="F1 macro y balanced accuracy pesan igual todas las clases; "
+                 "accuracy puede engañar si hay clases desbalanceadas. En regresión se usa R²."
+        )
     
     # Mostrar banner de advertencia si hay un modelo entrenado pero los predictores cambiaron
     benchmarking_actual = session.obtener_estado("resultados_benchmarking")
     vars_sesion = session.obtener_estado("variables_predictoras", [])
     if benchmarking_actual and vars_sesion:
-        cols_entrenamiento = set(benchmarking_actual.get("columnas_originales", []))
+        cols_entrenamiento = set(
+            benchmarking_actual.get("predictoras_seleccionadas")
+            or benchmarking_actual.get("columnas_originales", [])
+        )
         cols_actuales = set(vars_sesion)
         if cols_entrenamiento and cols_entrenamiento != cols_actuales:
             st.warning(
@@ -240,6 +259,7 @@ def main():
             "variable_objetivo": var_objetivo,
             "variables_predictoras": columnas_pred,
             "test_size": test_size,
+            "metrica_cv": metrica_cv,
             "timestamp": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
         }
         # Actualizar session_state con las columnas efectivamente usadas
@@ -291,9 +311,9 @@ def main():
     
     # Si estamos en el paso de configurar fechas, mostrar opciones
     if paso_entrenamiento == "configurar_fechas" and datos_pre_entrenamiento:
-        var_objetivo_fechas = datos_pre_entrenamiento["var_objetivo"]
         df_actual = session.cargar_dataframe()
-        X = df_actual.drop(columns=[var_objetivo_fechas]) if df_actual is not None else pd.DataFrame()
+        predictoras = datos_pre_entrenamiento["config"]["variables_predictoras"]
+        X = df_actual[predictoras] if df_actual is not None else pd.DataFrame()
         columnas_a_procesar = datos_pre_entrenamiento["columnas_fecha"]
         
         st.subheader("🗓️ Configuración de columnas de fecha")
@@ -362,7 +382,7 @@ def main():
                 st.error("⚠️ No se pudo cargar el dataset desde la sesión. Por favor, recargue los datos.")
                 session.guardar_estado("paso_entrenamiento", None)
                 return
-            X = df_actual.drop(columns=[var_objetivo])
+            X = df_actual[config["variables_predictoras"]].copy()
             y = df_actual[var_objetivo]
             
             # Procesar columnas de fecha según la opción seleccionada
@@ -452,6 +472,8 @@ def main():
                     X, y, 
                     tipo_problema=tipo_problema,
                     test_size=test_size,
+                    metrica_cv=config["metrica_cv"],
+                    predictoras=config["variables_predictoras"],
                     trigger_key=session.obtener_trigger_benchmarking()
                 )
                 
@@ -545,6 +567,8 @@ def mostrar_resumen_resultados(resultados):
     
     st.subheader("📊 Resumen de resultados")
     mostrar_modelos_con_error(resultados)
+    for aviso in resultados.get('avisos', []):
+        st.warning(f"⚠️ {aviso}")
     
     # Información general
     col1, col2, col3 = st.columns(3)
@@ -593,6 +617,10 @@ def mostrar_resumen_resultados(resultados):
     st.subheader("📋 Comparación de modelos")
     
     if resultados['modelos_exitosos']:
+        # Los resultados anteriores no guardaban la métrica de validación cruzada
+        metrica_cv = resultados.get('metrica_cv')
+        if metrica_cv:
+            st.caption(f"CV Score: {METRICAS_CV_CLASIFICACION.get(metrica_cv, 'R²')}")
         # Crear DataFrame para la tabla comparativa
         modelos_df = pd.DataFrame()
         

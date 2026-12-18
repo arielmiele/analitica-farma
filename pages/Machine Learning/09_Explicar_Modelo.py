@@ -1,6 +1,6 @@
 import streamlit as st
 from src.modelos.explicador import importancias_por_variable, obtener_importancias_shap
-from src.modelos.entrenador import cargar_modelo_entrenado, preparar_datos_para_ml
+from src.modelos.entrenador import cargar_modelo_entrenado, obtener_ultimo_benchmarking, preparar_datos_para_ml
 from src.datos.cargador import cargar_datos_entrada
 from src.ui.explicacion import mostrar_grafico_importancias
 from src.state.session_manager import SessionManager
@@ -130,98 +130,35 @@ if st.button("Explicar modelo"):
                     id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
                     usuario=session.obtener_estado("usuario_id", "sistema")
                 )
-                # Alinear X_pre con las columnas exactas con las que fue entrenado el modelo.
-                # PRIORIDAD: 1) feature_names_in_ del modelo (fuente de verdad)
-                #            2) variables_predictoras de sesión (fallback)
-                #            3) configuración guardada (último recurso)
-                feature_names = None
+                # Mismo benchmarking del que sale el modelo: sus columnas, ya preprocesadas
+                benchmarking = obtener_ultimo_benchmarking() or {}
+                feature_names = benchmarking.get("columnas_entrenamiento")
 
-                # 1. Desde el modelo entrenado (más confiable — refleja el entrenamiento real)
-                if modelo is not None and not isinstance(modelo, dict) and hasattr(modelo, 'feature_names_in_') and getattr(modelo, 'feature_names_in_', None) is not None:
-                    feature_names = list(modelo.feature_names_in_)
-                    st.info(f"ℹ️ Usando las **{len(feature_names)} variables** con las que fue entrenado el modelo.", icon="🤖")
-
-                # 2. Desde columnas_entrenamiento guardadas en resultados_benchmarking
-                if not feature_names:
-                    resultados_bench = session.obtener_estado("resultados_benchmarking")
-                    cols_entrenamiento = resultados_bench.get("columnas_entrenamiento") if resultados_bench else None
-                    if cols_entrenamiento:
-                        feature_names = cols_entrenamiento
-                        st.info(f"ℹ️ Variables obtenidas del último benchmarking ({len(feature_names)} columnas post-preprocesamiento).")
-
-                # 3. Desde la sesión
-                if not feature_names:
-                    feature_names_session = st.session_state.get('variables_predictoras', None)
-                    if feature_names_session:
-                        feature_names = feature_names_session
-                        st.info(f"ℹ️ Variables predictoras obtenidas desde la sesión ({len(feature_names)}).")
-
-                # 4. Desde la configuración guardada
-                if not feature_names:
-                    try:
-                        from src.modelos.configurador import obtener_configuracion_modelo
-                        config = obtener_configuracion_modelo(
-                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                            usuario=session.obtener_estado("usuario_id", "sistema"),
-                            id_configuracion=modelo_id
-                        )
-                        if config and 'variables_predictoras' in config:
-                            feature_names = config['variables_predictoras']
-                            st.info(f"ℹ️ Variables predictoras recuperadas desde la configuración guardada ({len(feature_names)}).")
-                        else:
-                            st.warning("No se pudo determinar las variables usadas en el entrenamiento. Considera reentrenar el modelo.")
-                            log_audit(
-                                usuario=session.obtener_estado("usuario_id", "sistema"),
-                                accion="ADVERTENCIA_EXPLICACION",
-                                entidad="explicar_modelo",
-                                id_entidad=modelo_id,
-                                detalles="No se pudo determinar las variables predictoras desde ninguna fuente.",
-                                id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
-                            )
-                    except Exception as e:
-                        st.warning(f"Error al recuperar variables predictoras desde la configuración: {e}")
-                        log_audit(
-                            usuario=session.obtener_estado("usuario_id", "sistema"),
-                            accion="ERROR_EXPLICACION",
-                            entidad="explicar_modelo",
-                            id_entidad=modelo_id,
-                            detalles=f"Error al recuperar variables desde configuración: {str(e)}",
-                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
-                        )
-
-                # Avisar si hay diferencia entre configuración actual y lo que espera el modelo
+                # Se comparan las columnas elegidas, no las codificadas (linea_sur no es una elección)
+                usadas = benchmarking.get("predictoras_seleccionadas")
                 vars_sesion = st.session_state.get('variables_predictoras', [])
-                if feature_names and vars_sesion and set(feature_names) != set(vars_sesion):
-                    diff_modelo = set(feature_names) - set(vars_sesion)
-                    diff_sesion = set(vars_sesion) - set(feature_names)
-                    msg = (
-                        f"⚠️ La configuración actual de predictores **difiere** de lo que el modelo espera. "
-                        f"La explicación se calculará con las **{len(feature_names)} variables del entrenamiento**.\n\n"
+                if usadas and vars_sesion and set(usadas) != set(vars_sesion):
+                    st.warning(
+                        f"⚠️ La selección actual de predictores **difiere** de la que usó el modelo "
+                        f"(`{'`, `'.join(usadas)}`). La explicación se calcula con las del entrenamiento. "
+                        "Para explicar la nueva selección, **volvé a entrenar**."
                     )
-                    if diff_modelo:
-                        msg += f"- Variables que el modelo necesita (no en config actual): `{'`, `'.join(sorted(diff_modelo))}`\n"
-                    if diff_sesion:
-                        msg += f"- Variables en config actual (no en el modelo): `{'`, `'.join(sorted(diff_sesion))}`\n"
-                    msg += "\nSi querés explicar el modelo con la nueva selección, **reentrená el modelo** primero."
-                    st.warning(msg)
 
-                if feature_names:
-                    try:
-                        X_pre = X_pre[feature_names]
-                    except Exception as e:
-                        st.warning(f"No se pudieron filtrar las variables predictoras: {e}. Verifica que el dataset de entrada tenga las mismas columnas que el modelo.")
-                        log_audit(
-                            usuario=session.obtener_estado("usuario_id", "sistema"),
-                            accion="ERROR_EXPLICACION",
-                            entidad="explicar_modelo",
-                            id_entidad=modelo_id,
-                            detalles=f"Error al filtrar variables predictoras: {str(e)}",
-                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
-                        )
-                        st.stop()
-                else:
-                    st.warning("No se pudo determinar las variables predictoras. Considera reentrenar el modelo o revisar la serialización.")
-                    st.info("Puedes reentrenar el modelo para asegurar que las variables se guarden correctamente.")
+                if not feature_names:
+                    st.warning("No se pudo determinar las variables usadas en el entrenamiento. Volvé a entrenar el modelo.")
+                    st.stop()
+                try:
+                    X_pre = X_pre[feature_names]
+                except KeyError as e:
+                    st.warning(f"No se pudieron filtrar las variables predictoras: {e}. Verifica que el dataset de entrada tenga las mismas columnas que el modelo.")
+                    log_audit(
+                        usuario=session.obtener_estado("usuario_id", "sistema"),
+                        accion="ERROR_EXPLICACION",
+                        entidad="explicar_modelo",
+                        id_entidad=modelo_id,
+                        detalles=f"Error al filtrar variables predictoras: {str(e)}",
+                        id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                    )
                     st.stop()
                 importancias, shap_values = obtener_importancias_shap(
                     modelo,
