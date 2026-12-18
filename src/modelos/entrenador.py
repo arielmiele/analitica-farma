@@ -8,7 +8,7 @@ import time
 import scipy.sparse as sp
 from datetime import datetime
 from typing import Dict, List, Tuple, Optional
-from .modelo_serializer import serializar_modelos_benchmarking, deserializar_modelos_benchmarking
+from .modelo_serializer import huella_datos, serializar_modelos_benchmarking, deserializar_modelos_benchmarking
 from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
 from src.modelos.particion import PLIEGUES_CV, aviso_pocas_muestras, revisar_estratificacion
@@ -355,6 +355,7 @@ def ejecutar_benchmarking(
         'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         'total_modelos': len(modelos),
         'variable_objetivo': y.name,
+        'id_dataset': huella_datos(X, y),
         'total_filas': len(X),
         'porcentaje_test': test_size * 100,
         # Guardar datos de prueba para visualizaciones avanzadas

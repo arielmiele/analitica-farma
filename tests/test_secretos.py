@@ -141,3 +141,11 @@ def test_la_app_con_base_vacia_y_sin_contrasena_muestra_que_configurar():
 
     assert not pagina.exception
     assert "AUTH_ADMIN_PASSWORD" in pagina.error[0].value
+
+
+def test_sin_model_key_la_app_no_arranca_y_dice_que_configurar(monkeypatch):
+    monkeypatch.delenv("AUTH_MODEL_KEY")
+
+    pagina = AppTest.from_file(str(Path(__file__).parent.parent / "app.py"), default_timeout=60).run()
+
+    assert "AUTH_MODEL_KEY" in pagina.error[0].value

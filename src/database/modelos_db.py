@@ -84,11 +84,11 @@ def _insertar_benchmarking_sqlite(resultados, id_usuario, id_sesion) -> int:
     with conexion() as conn:
         cursor = conn.execute(
             """INSERT INTO benchmarking_modelos
-               (id_usuario, id_sesion, tipo_problema, variable_objetivo,
+               (id_usuario, id_sesion, id_dataset, tipo_problema, variable_objetivo,
                 mejor_modelo, cant_exitosos, cant_fallidos, resultados_completos, fecha_ejecucion)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
-                id_usuario, id_sesion,
+                id_usuario, id_sesion, resultados.get("id_dataset"),
                 resultados.get("tipo_problema", ""),
                 resultados.get("variable_objetivo", ""),
                 mejor_modelo,
@@ -234,6 +234,7 @@ def _insertar_benchmarking_supabase(resultados, id_usuario, id_sesion) -> int:
     result = client.table("benchmarking_modelos").insert({
         "id_usuario": id_usuario,
         "id_sesion": id_sesion,
+        "id_dataset": resultados.get("id_dataset"),
         "tipo_problema": resultados.get("tipo_problema", ""),
         "variable_objetivo": resultados.get("variable_objetivo", ""),
         "mejor_modelo": mejor_modelo,

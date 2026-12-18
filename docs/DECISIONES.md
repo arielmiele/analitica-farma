@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Modelos firmados con HMAC y clave fuera de la base (#13)
+- **Contexto:** los modelos se guardan con `joblib` en la base y se cargaban sin comprobar nada; `joblib.load` puede ejecutar código.
+- **Decisión:** cada modelo lleva un HMAC-SHA256 calculado con `model_key`, un secreto que no está en la base, y sus metadatos (versión de scikit-learn, fecha, parámetros y huella de los datos de entrenamiento como id de dataset). La firma se comprueba antes de `joblib.load`. Los modelos siguen en `resultados_completos`. Los anteriores, sin firma, no se cargan.
+- **Descartado:** SHA-256 sin clave (quien escribe en la base podría cambiar modelo y hash); archivos aparte o Storage; firmar una vez lo ya guardado.
+- **Consecuencias:** sin `model_key` la app no arranca; si la clave cambia, hay que volver a entrenar. No protege de quien tenga a la vez la base y la clave. Los metadatos no van firmados: son informativos.
+
 ### SQLite principal y Supabase probado con un doble (#12)
 - **Contexto:** cada módulo de la capa de datos preguntaba qué backend usar y nada vigilaba que los dos siguieran iguales. No hay despliegue activo.
 - **Decisión:** SQLite es el backend principal y la referencia; Supabase ofrece las mismas funciones y se revisa antes de desplegar. Solo `backend.elegir` decide. En los tests, Supabase se reemplaza por un doble que compara contra `schema_supabase.sql`. Todas las fechas se guardan en UTC.
@@ -162,7 +168,7 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 | Qué | Issue |
 |---|---|
-| Qué clave usa realmente el despliegue (el código documenta la `service_role` key) | #13 |
+| Qué clave usa realmente el despliegue (el código documenta la `service_role` key). Revisado el 18/12/2026 (#13): no hay despliegue, así que ninguna está en uso; comprobarlo al desplegar | #13 |
 
 Al verificarlos, se anota aquí el resultado.
 
@@ -174,6 +180,5 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #13 | Dónde viven los artefactos; política para modelos sin hash |
 | #11 | Corte entre cálculo y gráficos |
 | #10 | Cómo se evita reentrenar al redibujar y dónde viven los resultados |

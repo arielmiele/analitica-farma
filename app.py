@@ -15,6 +15,8 @@ cargar_configuracion()
 
 # Inicializar la base de datos (idempotente: solo crea si no existe)
 try:
+    # Sin ella no se puede firmar ni verificar ningún modelo: mejor saberlo antes de entrenar
+    leer_secreto("auth", "model_key", "AUTH_MODEL_KEY")
     init_db(lambda: leer_secreto("auth", "admin_password", "AUTH_ADMIN_PASSWORD"))
 except SecretoFaltante as e:
     st.error(str(e))
