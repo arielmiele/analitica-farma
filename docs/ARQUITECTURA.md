@@ -43,7 +43,7 @@ Reglas:
 
 ## Persistencia
 
-Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` implementa ambos. El esquema está definido dos veces (`init_db.py` y `schema_supabase.sql`) con las mismas 8 tablas: `usuarios`, `sesiones`, `datasets`, `configuraciones_modelo`, `benchmarking_modelos`, `reportes`, `auditoria`, `historial_ejecuciones`. Diferencias conocidas: `auditoria.fecha` (texto en SQLite, `TIMESTAMPTZ` en Supabase; ambas reciben UTC) y `resultados_completos` (`TEXT` frente a `JSONB`). Un test (#12) verifica que los esquemas no diverjan.
+Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` implementa ambos con los mismos argumentos, y solo `backend.elegir` decide cuál se usa. SQLite es el principal; Supabase se prueba con un doble y se revisa antes de desplegar. El esquema está definido dos veces (`init_db.py` y `schema_supabase.sql`) con las mismas 8 tablas: `usuarios`, `sesiones`, `datasets`, `configuraciones_modelo`, `benchmarking_modelos`, `reportes`, `auditoria`, `historial_ejecuciones`. Diferencias conocidas: `auditoria.fecha` (texto en SQLite, `TIMESTAMPTZ` en Supabase; ambas reciben UTC) y `resultados_completos` (`TEXT` frente a `JSONB`). Un test verifica que las tablas y columnas no diverjan.
 
 ## Contrato de auditoría
 
@@ -81,9 +81,9 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 
 Excepciones en `entidad`: `01_Cargar_Datos` guarda el nombre del archivo o del dataset, el login exitoso guarda `USUARIO`, y `04_Configurar_Datos` usa `entrenar_modelos` al navegar.
 
-### Fechas anteriores a #2
+### Fechas anteriores a #2 y #12
 
-En SQLite las filas viejas tienen la hora local sin zona (`AAAA-MM-DD HH:MM:SS`) y no se modifican. Las nuevas se distinguen por el `+00:00`.
+En SQLite las filas viejas (de `auditoria` antes de #2, del resto antes de #12) tienen la hora local sin zona (`AAAA-MM-DD HH:MM:SS`) y no se modifican. Las nuevas se distinguen por el `+00:00`.
 
 ### Filas anteriores a #1
 
@@ -104,8 +104,7 @@ Al cerrar el issue se borra la fila.
 | Brecha | Issue |
 |---|---|
 | Cómputo de negocio y función cacheada con efectos secundarios en las páginas 05, 06 y 08 | #10 |
-| `evaluador.py` consulta SQLite fuera de `src/database/` y sin mirar el backend; cuatro módulos superan 600 líneas | #11 |
-| 17 puntos de despacho de backend en 7 módulos; cada función de SQLite abre su conexión | #12 |
+| Cuatro módulos superan 600 líneas | #11 |
 | Modelos guardados sin hash ni versión de scikit-learn | #13 |
 
 ## Reglas para código nuevo
