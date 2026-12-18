@@ -10,25 +10,13 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 from src.audit.logger import log_audit
 from src.datos.validador import validar_estructura, validar_variable_objetivo
 from src.modelos.configurador import guardar_configuracion_modelo
+from src.state.estado import estado
 
 # Id numérico del usuario para la trazabilidad
-usuario_id_raw = st.session_state.get("usuario_id", "sistema")
 try:
-    usuario_id = int(usuario_id_raw)
+    usuario_id = int(estado.usuario)
 except (ValueError, TypeError):
     usuario_id = 0  # Valor por defecto si no es convertible a int
-
-# Inicializar session_state para esta página
-if 'variable_objetivo' not in st.session_state:
-    st.session_state.variable_objetivo = None
-if 'variables_predictoras' not in st.session_state:
-    st.session_state.variables_predictoras = []
-if 'tipo_problema' not in st.session_state:
-    st.session_state.tipo_problema = None
-if 'configuracion_validada' not in st.session_state:
-    st.session_state.configuracion_validada = False
-if 'paso_configuracion' not in st.session_state:
-    st.session_state.paso_configuracion = 0  # 0: inicio, 1: mapeo, 2: resultado
 
 # Título y descripción de la página
 st.title("🎯 Configurar Datos para Modelado")
@@ -39,18 +27,17 @@ para el análisis y modelado.
 """)
 
 # Verificar si hay datos cargados
-if 'df' not in st.session_state or st.session_state.df is None:
+if estado.df is None:
     st.warning("⚠️ No hay datos cargados. Por favor, carga un dataset primero en la página 'Cargar Datos'.")
     if st.button("Ir a Cargar Datos", use_container_width=True):
-        st.session_state.paso_carga = 0  # Reiniciar el paso de carga
-        st.switch_page("pages/datos/01_Cargar_Datos.py")
+        st.switch_page("pages/Datos/01_Cargar_Datos.py")
 else:
     # Mostrar información del dataset cargado
-    st.write(f"### Dataset cargado: {st.session_state.filename}")
-    st.write(f"Dimensiones: {st.session_state.df.shape[0]} filas × {st.session_state.df.shape[1]} columnas")
+    st.write(f"### Dataset cargado: {estado.filename}")
+    st.write(f"Dimensiones: {estado.df.shape[0]} filas × {estado.df.shape[1]} columnas")
     
     # Pasos de configuración
-    if st.session_state.paso_configuracion == 0:
+    if estado.paso_configuracion == 0:
         # Paso inicial: Explicación y selección de tipo de problema
         st.write("### Paso 1: Seleccionar tipo de problema")
         st.markdown("""
@@ -64,37 +51,37 @@ else:
         col1, col2 = st.columns(2)
         with col1:
             if st.button("🔢 Regresión", use_container_width=True):
-                st.session_state.tipo_problema = "regresion"
-                st.session_state.paso_configuracion = 1
-                log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=st.session_state.filename, detalles="Usuario seleccionó problema de regresión", id_sesion=st.session_state.get("id_sesion", "sin_sesion"))
+                estado.tipo_problema = "regresion"
+                estado.paso_configuracion = 1
+                log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=estado.filename, detalles="Usuario seleccionó problema de regresión", id_sesion=estado.sesion)
                 st.rerun()
                 
         with col2:
             if st.button("🏷️ Clasificación", use_container_width=True):
-                st.session_state.tipo_problema = "clasificacion"
-                st.session_state.paso_configuracion = 1
-                log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=st.session_state.filename, detalles="Usuario seleccionó problema de clasificación", id_sesion=st.session_state.get("id_sesion", "sin_sesion"))
+                estado.tipo_problema = "clasificacion"
+                estado.paso_configuracion = 1
+                log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=estado.filename, detalles="Usuario seleccionó problema de clasificación", id_sesion=estado.sesion)
                 st.rerun()
                 
-    elif st.session_state.paso_configuracion == 1:        
+    elif estado.paso_configuracion == 1:        
         # Paso de mapeo: Selección de variable objetivo y variables predictoras
-        tipo_problema_cap = st.session_state.tipo_problema.capitalize() if st.session_state.tipo_problema else "Problema"
+        tipo_problema_cap = estado.tipo_problema.capitalize() if estado.tipo_problema else "Problema"
         st.write(f"### Paso 2: Definir variables para {tipo_problema_cap}")
         
         # Información específica según el tipo de problema
-        if st.session_state.tipo_problema == "regresion":
+        if estado.tipo_problema == "regresion":
             st.info("ℹ️ Selecciona una variable numérica continua como objetivo para tu modelo de regresión.")
             # Filtrar solo columnas numéricas para regresión
-            columnas_candidatas = st.session_state.df.select_dtypes(include=['number']).columns.tolist()
+            columnas_candidatas = estado.df.select_dtypes(include=['number']).columns.tolist()
             if not columnas_candidatas:
                 st.error("❌ No se encontraron columnas numéricas en el dataset. Una regresión requiere una variable objetivo numérica.")
                 if st.button("⬅️ Volver atrás", use_container_width=True):
-                    st.session_state.paso_configuracion = 0
+                    estado.paso_configuracion = 0
                     st.rerun()
         else:  # clasificación
             st.info("ℹ️ Selecciona una variable categórica como objetivo para tu modelo de clasificación.")
             # Para clasificación permitimos cualquier tipo de columna
-            columnas_candidatas = st.session_state.df.columns.tolist()
+            columnas_candidatas = estado.df.columns.tolist()
         
         # Selección de variable objetivo (solo una)
         st.write("#### Variable objetivo")
@@ -108,11 +95,11 @@ else:
         # Si se seleccionó una variable objetivo
         if variable_objetivo:
             # Guardar en session_state
-            st.session_state.variable_objetivo = variable_objetivo
+            estado.variable_objetivo = variable_objetivo
             
             # Mostrar variables predictoras disponibles (excluyendo la objetivo)
             st.write("#### Variables predictoras")
-            variables_disponibles = [col for col in st.session_state.df.columns if col != variable_objetivo]
+            variables_disponibles = [col for col in estado.df.columns if col != variable_objetivo]
             
             # Multiselect para variables predictoras
             variables_seleccionadas = st.multiselect(
@@ -123,14 +110,14 @@ else:
             )
             
             # Guardar en session_state
-            st.session_state.variables_predictoras = variables_seleccionadas
+            estado.variables_predictoras = variables_seleccionadas
             
             # Botones de navegación
             col1, col2 = st.columns([1, 2])
             with col1:
                 if st.button("⬅️ Cambiar tipo de problema", use_container_width=True):
-                    st.session_state.paso_configuracion = 0
-                    st.session_state.tipo_problema = None
+                    estado.paso_configuracion = 0
+                    estado.tipo_problema = None
                     st.rerun()
             
             with col2:
@@ -140,11 +127,11 @@ else:
                 else:
                     # Validar configuración
                     es_valida, mensaje = validar_variable_objetivo(
-                        st.session_state.df, 
+                        estado.df, 
                         variable_objetivo, 
-                        st.session_state.tipo_problema,
+                        estado.tipo_problema,
                         usuario=usuario_id,
-                        id_sesion=st.session_state.get("id_sesion", "sin_sesion")
+                        id_sesion=estado.sesion
                     )
                     
                     if not es_valida:
@@ -153,57 +140,47 @@ else:
                         if st.button("✅ Confirmar selección", use_container_width=True):
                             # Guardar configuración
                             configuracion = {
-                                "tipo_problema": st.session_state.tipo_problema,
-                                "variable_objetivo": st.session_state.variable_objetivo,
-                                "variables_predictoras": st.session_state.variables_predictoras,
+                                "tipo_problema": estado.tipo_problema,
+                                "variable_objetivo": estado.variable_objetivo,
+                                "variables_predictoras": estado.variables_predictoras,
                                 "fecha_configuracion": datetime.now().isoformat()
                             }
                             
                             # Validar estructura completa
                             estructura_valida, mensaje_estructura = validar_estructura(
-                                st.session_state.df,
+                                estado.df,
                                 configuracion,
                                 usuario=usuario_id,
-                                id_sesion=st.session_state.get("id_sesion", "sin_sesion")
+                                id_sesion=estado.sesion
                             )
                             
                             if estructura_valida:
-                                # Si ya hay benchmarking entrenado con diferente selección, invalidarlo
-                                benchmarking_previo = st.session_state.get("resultados_benchmarking")
-                                if benchmarking_previo:
-                                    cols_previas = set(
-                                        benchmarking_previo.get("predictoras_seleccionadas")
-                                        or benchmarking_previo.get("columnas_originales", [])
+                                # Los modelos entrenados con otra configuración dejan de valer
+                                if estado.confirmar_configuracion():
+                                    log_audit(
+                                        usuario=usuario_id,
+                                        accion="INVALIDAR_BENCHMARKING",
+                                        entidad="configurar_datos",
+                                        id_entidad=estado.filename,
+                                        detalles="Benchmarking invalidado: cambió la configuración del modelado",
+                                        id_sesion=estado.sesion
                                     )
-                                    cols_nuevas = set(variables_seleccionadas)
-                                    if cols_previas and cols_previas != cols_nuevas:
-                                        st.session_state.resultados_benchmarking = None
-                                        st.session_state.modelo_recomendado = None
-                                        st.session_state.interpretabilidad = None
-                                        log_audit(
-                                            usuario=usuario_id,
-                                            accion="INVALIDAR_BENCHMARKING",
-                                            entidad="configurar_datos",
-                                            id_entidad=st.session_state.filename,
-                                            detalles=f"Benchmarking invalidado: predictores cambiaron de {len(cols_previas)} a {len(cols_nuevas)} variables",
-                                            id_sesion=st.session_state.get("id_sesion", "sin_sesion")
-                                        )
 
                                 # Guardar configuración en la base de datos
-                                guardar_configuracion_modelo(configuracion, usuario=usuario_id, id_usuario=usuario_id, id_sesion=st.session_state.get("id_sesion", "sin_sesion"))
+                                guardar_configuracion_modelo(configuracion, usuario=usuario_id, id_usuario=usuario_id, id_sesion=estado.sesion)
                                 
                                 # Actualizar estado
-                                st.session_state.configuracion_validada = True
-                                st.session_state.paso_configuracion = 2
+                                estado.configuracion_validada = True
+                                estado.paso_configuracion = 2
                                 
                                 # Registrar acción
                                 log_audit(
                                     usuario=usuario_id, 
                                     accion="CONFIGURACION_VARIABLES", 
                                     entidad="configurar_datos", 
-                                    id_entidad=st.session_state.filename,
+                                    id_entidad=estado.filename,
                                     detalles=f"Variable objetivo: {variable_objetivo}, Predictoras: {variables_seleccionadas}",
-                                    id_sesion=st.session_state.get("id_sesion", "sin_sesion")
+                                    id_sesion=estado.sesion
                                 )
                                 
                                 st.rerun()
@@ -212,7 +189,7 @@ else:
         else:
             st.warning("⚠️ Debes seleccionar una variable objetivo para continuar.")
             
-    elif st.session_state.paso_configuracion == 2:
+    elif estado.paso_configuracion == 2:
         # Resumen de configuración y próximos pasos
         st.write("### ✅ Configuración completada correctamente")
           # Mostrar resumen de configuración
@@ -220,37 +197,37 @@ else:
         
         col1, col2 = st.columns(2)
         with col1:
-            tipo_problema_cap = st.session_state.tipo_problema.capitalize() if st.session_state.tipo_problema else "Problema"
+            tipo_problema_cap = estado.tipo_problema.capitalize() if estado.tipo_problema else "Problema"
             st.write(f"**Tipo de problema:** {tipo_problema_cap}")
-            st.write(f"**Variable objetivo:** {st.session_state.variable_objetivo}")
+            st.write(f"**Variable objetivo:** {estado.variable_objetivo}")
         
         with col2:
             # Mostrar estadísticas de la variable objetivo
-            if st.session_state.tipo_problema == "regresion":
+            if estado.tipo_problema == "regresion":
                 st.write("**Estadísticas de la variable objetivo:**")
-                stats = st.session_state.df[st.session_state.variable_objetivo].describe()
+                stats = estado.df[estado.variable_objetivo].describe()
                 st.write(f"- Min: {stats['min']:.2f}")
                 st.write(f"- Max: {stats['max']:.2f}")
                 st.write(f"- Media: {stats['mean']:.2f}")
                 st.write(f"- Desv. Estándar: {stats['std']:.2f}")
             else:  # clasificación
                 st.write("**Distribución de clases:**")
-                clase_counts = st.session_state.df[st.session_state.variable_objetivo].value_counts()
+                clase_counts = estado.df[estado.variable_objetivo].value_counts()
                 for clase, count in clase_counts.items():
-                    st.write(f"- {clase}: {count} ({count/len(st.session_state.df)*100:.1f}%)")
+                    st.write(f"- {clase}: {count} ({count/len(estado.df)*100:.1f}%)")
           # Mostrar variables predictoras
-        st.write(f"**Variables predictoras seleccionadas ({len(st.session_state.variables_predictoras)}):**")
-        if len(st.session_state.variables_predictoras) > 10:
-            st.write(", ".join(st.session_state.variables_predictoras[:10]) + f" y {len(st.session_state.variables_predictoras)-10} más...")
+        st.write(f"**Variables predictoras seleccionadas ({len(estado.variables_predictoras)}):**")
+        if len(estado.variables_predictoras) > 10:
+            st.write(", ".join(estado.variables_predictoras[:10]) + f" y {len(estado.variables_predictoras)-10} más...")
         else:
-            st.write(", ".join(st.session_state.variables_predictoras))
+            st.write(", ".join(estado.variables_predictoras))
           
         # Botones de navegación
         col1, col2 = st.columns(2)
         with col1:
             if st.button("⬅️ Modificar configuración", use_container_width=True):
-                st.session_state.paso_configuracion = 1
-                st.session_state.configuracion_validada = False
+                estado.paso_configuracion = 1
+                estado.configuracion_validada = False
                 st.rerun()
         
         with col2:
@@ -260,8 +237,8 @@ else:
                     usuario=usuario_id, 
                     accion="NAVEGACION", 
                     entidad="entrenar_modelos", 
-                    id_entidad=st.session_state.filename,
-                    detalles=f"Continuar con entrenamiento de modelos para {st.session_state.filename}",
-                    id_sesion=st.session_state.get("id_sesion", "sin_sesion")
+                    id_entidad=estado.filename,
+                    detalles=f"Continuar con entrenamiento de modelos para {estado.filename}",
+                    id_sesion=estado.sesion
                 )
                 st.switch_page("pages/Machine Learning/05_Entrenar_Modelos.py")

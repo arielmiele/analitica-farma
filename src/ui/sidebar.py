@@ -1,5 +1,8 @@
+import datetime
+
 import streamlit as st
 from src.state.session_manager import SessionManager
+from src.state.estado import estado
 
 # Definición de los pasos del workflow con las claves de sesión que indican su completitud.
 # Pasos obligatorios del flujo principal (8 pasos). Validación Cruzada es opcional/avanzado.
@@ -33,7 +36,7 @@ class SidebarComponents:
         import pandas as pd
 
         def _es_completado(key: str) -> bool:
-            valor = st.session_state.get(key)
+            valor = getattr(estado, key)
             try:
                 if isinstance(valor, pd.DataFrame):
                     return not valor.empty
@@ -105,41 +108,43 @@ class SidebarComponents:
         Renderiza la información del dataset en el sidebar
         """
         with st.expander("📊 Información del Dataset", expanded=True):
-            dataset_info = SessionManager.get_dataset_info()
-            
-            if dataset_info:
+            if estado.df is not None:
+                filas, columnas = estado.df.shape
                 # Mostrar nombre con estilo más compacto
-                st.write(f"Nombre: **{dataset_info['nombre']}**")
+                st.write(f"Nombre: **{estado.filename or 'Sin nombre'}**")
                 
                 # Información compacta del dataset en 2 columnas
                 col1, col2 = st.columns(2)
                 
                 with col1:
                     # Mostrar origen
-                    st.write(f"**Origen:** {dataset_info['origen']}")
+                    st.write(f"**Origen:** {'Local (SQLite)' if estado.metodo_carga == 'existente' else 'CSV'}")
                     
                     # Fecha más compacta
-                    if dataset_info.get('fecha_carga'):
-                        st.write(f"**Fecha:** {dataset_info['fecha_carga']}")
+                    fecha = estado.upload_timestamp
+                    if fecha:
+                        if isinstance(fecha, datetime.datetime):
+                            fecha = fecha.strftime('%d/%m/%y')
+                        st.write(f"**Fecha:** {fecha}")
                 
                 with col2:
                     # Dimensiones del dataframe
-                    st.write(f"**Filas:** {dataset_info['filas']}")
-                    st.write(f"**Cols:** {dataset_info['columnas']}")
+                    st.write(f"**Filas:** {filas}")
+                    st.write(f"**Cols:** {columnas}")
                 
                 # Mostrar información de configuración si está disponible en formato compacto
-                if dataset_info.get('variable_objetivo'):
+                if estado.variable_objetivo:
                     st.write("---")
                     # Al pulsar "Cambiar tipo de problema" la clave existe, pero vale None
-                    tipo_problema = (dataset_info.get('tipo_problema') or 'sin definir').capitalize()
-                    var_obj = dataset_info.get('variable_objetivo')
+                    tipo_problema = (estado.tipo_problema or 'sin definir').capitalize()
+                    var_obj = estado.variable_objetivo
                     st.write(f"**Problema:** {tipo_problema} → **Objetivo:** `{var_obj}`")
                     
                     # Mostrar predictores en forma compacta
-                    if dataset_info.get('num_predictores', 0) > 0:
-                        st.write(f"**Predictores:** {dataset_info['num_predictores']} variables")
+                    predictores = estado.variables_predictoras
+                    if predictores:
+                        st.write(f"**Predictores:** {len(predictores)} variables")
                         # Mostrar los primeros 3-5 predictores y un expander para ver todos
-                        predictores = dataset_info.get('lista_predictores', [])
                         if predictores:
                             max_show = 5
                             primeros = predictores[:max_show]
@@ -160,7 +165,7 @@ class SidebarComponents:
         """
         Renderiza la información del modelo de ML seleccionado en el sidebar
         """
-        modelo_recomendado = SessionManager.obtener_estado("modelo_recomendado", None)
+        modelo_recomendado = estado.modelo_recomendado
         if modelo_recomendado and isinstance(modelo_recomendado, dict):
             modelo = modelo_recomendado.get("modelo_recomendado", {})
             if modelo:

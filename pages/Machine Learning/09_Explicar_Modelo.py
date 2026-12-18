@@ -9,9 +9,9 @@ from src.modelos.explicador import (
 from src.modelos.entrenador import cargar_modelo_entrenado, obtener_ultimo_benchmarking, preparar_datos_para_ml
 from src.datos.cargador import cargar_datos_entrada
 from src.ui.explicacion import mostrar_grafico_importancias
-from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
 from src.errores import ErrorDeOperacion
+from src.state.estado import estado
 
 st.title("Explicación del Modelo: Variables Influyentes")
 
@@ -21,18 +21,17 @@ El modelo a explicar es el recomendado y seleccionado previamente en el flujo de
 """)
 
 # Obtener modelo recomendado de la sesión
-session = SessionManager()
 # Log de acceso a la página
 log_audit(
-    usuario=session.obtener_estado("usuario_id", "sistema"),
+    usuario=estado.usuario,
     accion="ACCESO_PAGINA",
     entidad="explicar_modelo",
     id_entidad="",
     detalles="Acceso a la página de explicación de modelo",
-    id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+    id_sesion=estado.sesion
 )
 
-modelo_recomendado = session.obtener_estado("modelo_recomendado")
+modelo_recomendado = estado.modelo_recomendado
 
 if not modelo_recomendado or not isinstance(modelo_recomendado, dict) or not modelo_recomendado.get('modelo_recomendado'):
     st.warning("No hay modelo recomendado seleccionado en la sesión. Seleccione un modelo en la sección de recomendación antes de continuar.")
@@ -53,15 +52,15 @@ if not modelos_disponibles or modelo_id not in modelos_disponibles:
 st.info(f"Modelo a explicar: **{modelo_id}**", icon="🤖")
 
 # Obtener la columna objetivo persistida desde la configuración de datos
-columna_objetivo = st.session_state.get('variable_objetivo', None)
+columna_objetivo = estado.variable_objetivo
 
 # Cargar datos de entrada y mostrar información previa
 X, y, info = None, None, None
 try:
     if columna_objetivo:
-        X, y = cargar_datos_entrada(st.session_state.get('df'), columna_objetivo=columna_objetivo)
+        X, y = cargar_datos_entrada(estado.df, columna_objetivo=columna_objetivo)
     else:
-        X, y = cargar_datos_entrada(st.session_state.get('df'))
+        X, y = cargar_datos_entrada(estado.df)
     if X is not None and not X.empty:
         info = {
             'Filas': X.shape[0],
@@ -115,19 +114,19 @@ if st.button("Explicar modelo"):
         if X is None or X.empty:
             st.error("No se pudieron cargar los datos de entrada. Verifique el dataset y vuelva a intentarlo.")
             log_audit(
-                usuario=session.obtener_estado("usuario_id", "sistema"),
+                usuario=estado.usuario,
                 accion="ERROR_EXPLICACION",
                 entidad="explicar_modelo",
                 id_entidad=modelo_id,
                 detalles="No se pudieron cargar los datos de entrada para explicación.",
-                id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                id_sesion=estado.sesion
             )
         else:
             try:
                 X_pre = preparar_datos_para_ml(
                     X,
-                    id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                    usuario=session.obtener_estado("usuario_id", "sistema")
+                    id_sesion=estado.sesion,
+                    usuario=estado.usuario
                 )
                 # Mismo benchmarking del que sale el modelo: sus columnas, ya preprocesadas
                 benchmarking = obtener_ultimo_benchmarking() or {}
@@ -135,7 +134,7 @@ if st.button("Explicar modelo"):
 
                 # Se comparan las columnas elegidas, no las codificadas (linea_sur no es una elección)
                 usadas = benchmarking.get("predictoras_seleccionadas")
-                vars_sesion = st.session_state.get('variables_predictoras', [])
+                vars_sesion = estado.variables_predictoras
                 if usadas and vars_sesion and set(usadas) != set(vars_sesion):
                     st.warning(
                         f"⚠️ La selección actual de predictores **difiere** de la que usó el modelo "
@@ -151,12 +150,12 @@ if st.button("Explicar modelo"):
                 except KeyError as e:
                     st.warning(f"No se pudieron filtrar las variables predictoras: {e}. Verifica que el dataset de entrada tenga las mismas columnas que el modelo.")
                     log_audit(
-                        usuario=session.obtener_estado("usuario_id", "sistema"),
+                        usuario=estado.usuario,
                         accion="ERROR_EXPLICACION",
                         entidad="explicar_modelo",
                         id_entidad=modelo_id,
                         detalles=f"Error al filtrar variables predictoras: {str(e)}",
-                        id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                        id_sesion=estado.sesion
                     )
                     st.stop()
                 muestra = tamano_muestra(modelo, len(X_pre))
@@ -169,8 +168,8 @@ if st.button("Explicar modelo"):
                 importancias, shap_values = obtener_importancias_shap(
                     modelo,
                     X_pre,
-                    id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                    usuario=session.obtener_estado("usuario_id", "sistema")
+                    id_sesion=estado.sesion,
+                    usuario=estado.usuario
                 )
                 clases, minoritaria, alcance = None, 0, ""
                 if shap_values.values.ndim == 3:  # clasificación: un valor por clase
@@ -184,19 +183,19 @@ if st.button("Explicar modelo"):
                     'columnas': list(X_pre.columns),
                     'modelo_id': modelo_id,
                     'alcance': alcance,
-                    'usuario': session.obtener_estado("usuario_id", "sistema"),
-                    'id_sesion': session.obtener_estado("id_sesion", "sin_sesion")
+                    'usuario': estado.usuario,
+                    'id_sesion': estado.sesion
                 }
-                session.guardar_estado("interpretabilidad", interpretabilidad_data)
+                estado.interpretabilidad = interpretabilidad_data
                 mostrar_grafico_importancias(importancias, shap_values, clases, minoritaria)
                 st.success("Explicación generada correctamente.")
                 log_audit(
-                    usuario=session.obtener_estado("usuario_id", "sistema"),
+                    usuario=estado.usuario,
                     accion="EXPLICACION_SHAP",
                     entidad="explicar_modelo",
                     id_entidad=modelo_id,
                     detalles=f"Explicación SHAP generada para modelo {modelo_id}",
-                    id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                    id_sesion=estado.sesion
                 )
                 st.info(
                     """
@@ -212,12 +211,12 @@ if st.button("Explicar modelo"):
             except Exception as e:
                 st.error(f"Error al calcular las importancias SHAP: {e}")
                 log_audit(
-                    usuario=session.obtener_estado("usuario_id", "sistema"),
+                    usuario=estado.usuario,
                     accion="ERROR_EXPLICACION",
                     entidad="explicar_modelo",
                     id_entidad=modelo_id,
                     detalles=f"Error al calcular importancias SHAP: {str(e)}",
-                    id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                    id_sesion=estado.sesion
                 )
                 
 # Botones de navegación
@@ -236,7 +235,7 @@ if X is None or (hasattr(X, 'empty') and X.empty):
     with st.expander("🔧 Depuración (siempre visible si hay error de carga)", expanded=True):
         st.markdown("**Depuración de estado de sesión y dataset**")
         debug_data = [
-            ("variable_objetivo en sesión", st.session_state.get('variable_objetivo', None)),
+            ("variable_objetivo en sesión", estado.variable_objetivo),
             ("Columnas en X", list(X.columns) if X is not None else None),
             ("y (nombre y tipo)", f"{getattr(y, 'name', None)} | {type(y)}" if y is not None else None),
             ("info", info),
@@ -246,6 +245,6 @@ if X is None or (hasattr(X, 'empty') and X.empty):
         ]
         st.table([[k, v if v not in [None, [], ''] else ':red[None o vacío]'] for k, v in debug_data])
         st.markdown("**Estado de sesión relevante:**")
-        st.json({k: v for k, v in st.session_state.items() if k in ['df', 'filename', 'variable_objetivo', 'metodo_carga', 'upload_timestamp']})
+        st.json({k: getattr(estado, k) for k in ['df', 'filename', 'variable_objetivo', 'metodo_carga', 'upload_timestamp']})
         st.info("Si 'variable_objetivo' es None o las columnas están vacías, revisa la configuración de datos y asegúrate de completar el paso de configuración antes de explicar el modelo.")
     st.stop()

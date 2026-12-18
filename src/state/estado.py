@@ -1,0 +1,175 @@
+"""
+Estado de la sesión: único lugar donde se definen las claves de negocio.
+
+Las páginas leen y escriben `estado.<clave>`; debajo sigue estando st.session_state,
+con el mismo nombre. Las claves de widgets quedan en cada página.
+"""
+import pandas as pd
+import streamlit as st
+
+
+class _Clave:
+    """Una clave de st.session_state. Leerla no la crea: si falta, devuelve el valor por defecto."""
+
+    def __init__(self, defecto=None):
+        self._defecto = defecto
+
+    def __set_name__(self, clase, nombre):
+        self.nombre = nombre
+
+    def __get__(self, estado, clase=None):
+        if estado is None:
+            return self
+        if self.nombre in st.session_state:
+            return st.session_state[self.nombre]
+        return self._defecto() if callable(self._defecto) else self._defecto
+
+    def __set__(self, estado, valor):
+        st.session_state[self.nombre] = valor
+
+
+# Lo que depende de cada etapa. Al cambiar una, se borra lo suyo y lo de las siguientes.
+_TRAS_ENTRENAMIENTO = (
+    "modelo_recomendado", "interpretabilidad",
+    "reporte_generado", "resultado_reporte", "id_reporte", "error_guardar",
+)
+_TRAS_CONFIGURACION = (
+    "resultados_benchmarking", "datos_pre_entrenamiento", "paso_entrenamiento",
+) + _TRAS_ENTRENAMIENTO
+_TRAS_DATOS = (
+    "validacion_realizada", "validacion_completa", "errores_tipo", "errores_fecha",
+    "duplicados_info", "calidad_datos", "target_col",
+    "variable_objetivo", "variables_predictoras", "tipo_problema",
+    "paso_configuracion", "configuracion_validada", "configuracion_confirmada",
+) + _TRAS_CONFIGURACION
+
+_DEPENDIENTES = {
+    "datos": _TRAS_DATOS,
+    "configuracion": _TRAS_CONFIGURACION,
+    "entrenamiento": _TRAS_ENTRENAMIENTO,
+}
+
+
+class Estado:
+    # Usuario y sesión (los escribe SessionManager)
+    logged_in = _Clave(False)
+    usuario_id = _Clave()
+    usuario_nombre = _Clave()
+    usuario_rol = _Clave()
+    usuario_email = _Clave()
+    id_sesion = _Clave()
+
+    # Dataset activo
+    df = _Clave()
+    filename = _Clave()
+    upload_timestamp = _Clave()
+    metodo_carga = _Clave()
+
+    # Validación y calidad
+    validacion_realizada = _Clave(False)
+    validacion_completa = _Clave(False)
+    errores_tipo = _Clave(list)
+    errores_fecha = _Clave(list)
+    duplicados_info = _Clave()
+    calidad_datos = _Clave()
+    target_col = _Clave()  # solo para los gráficos exploratorios de Analizar Calidad
+
+    # Configuración del modelado
+    variable_objetivo = _Clave()
+    variables_predictoras = _Clave(list)
+    tipo_problema = _Clave()
+    paso_configuracion = _Clave(0)  # 0: tipo, 1: variables, 2: resumen
+    configuracion_validada = _Clave(False)
+    configuracion_confirmada = _Clave()  # con la que valen los resultados actuales
+
+    # Entrenamiento y lo que sale de él
+    paso_entrenamiento = _Clave()
+    datos_pre_entrenamiento = _Clave()
+    resultados_benchmarking = _Clave()
+    resultados_descartados = _Clave(False)
+    benchmarking_trigger = _Clave(0)
+    total_entrenamientos = _Clave(0)
+    ultimo_entrenamiento = _Clave()
+    modelo_recomendado = _Clave()
+    interpretabilidad = _Clave()
+
+    # Reporte
+    reporte_generado = _Clave(False)
+    resultado_reporte = _Clave()
+    id_reporte = _Clave()
+    error_guardar = _Clave()
+
+    @property
+    def usuario(self):
+        """Usuario para la auditoría."""
+        return self.usuario_id if self.usuario_id is not None else "sistema"
+
+    @property
+    def sesion(self):
+        """Sesión para la auditoría."""
+        return self.id_sesion if self.id_sesion is not None else "sin_sesion"
+
+    def invalidar(self, desde):
+        """
+        Descarta lo que dejó de valer porque cambió una etapa.
+
+        Args:
+            desde (str): 'datos', 'configuracion' o 'entrenamiento'
+        """
+        # Recordarlo evita que Entrenar Modelos recupere de la base lo que se acaba de descartar
+        if desde != "entrenamiento" and self.resultados_benchmarking:
+            self.resultados_descartados = True
+        for clave in _DEPENDIENTES[desde]:
+            if clave in st.session_state:
+                del st.session_state[clave]
+
+    def cargar_dataset(self, df, filename, metodo_carga, momento):
+        """Reemplaza el dataset activo. Con df=None lo descarta."""
+        self.invalidar("datos")
+        self.df = df
+        self.filename = filename
+        self.metodo_carga = metodo_carga
+        self.upload_timestamp = momento
+
+    def confirmar_configuracion(self):
+        """
+        Si la configuración confirmada cambió, descarta los modelos entrenados con la anterior.
+
+        Returns:
+            bool: True si había resultados y se descartaron
+        """
+        nueva = _firma(self.tipo_problema, self.variable_objetivo, self.variables_predictoras)
+        if nueva == self.configuracion_confirmada:
+            return False
+        habia_resultados = bool(self.resultados_benchmarking)
+        self.invalidar("configuracion")
+        self.configuracion_confirmada = nueva
+        return habia_resultados
+
+    def registrar_resultados(self, resultados, configuracion):
+        """Guarda un entrenamiento nuevo y descarta lo que salía del anterior."""
+        self.invalidar("entrenamiento")
+        self.resultados_benchmarking = resultados
+        self.configuracion_confirmada = _firma(
+            configuracion["tipo_problema"],
+            configuracion["variable_objetivo"],
+            configuracion["variables_predictoras"],
+        )
+        self.paso_entrenamiento = None  # si no, cada recarga volvería a registrar el entrenamiento
+        self.total_entrenamientos += 1
+        self.ultimo_entrenamiento = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    def guardar_aviso(self, seccion, tipo, mensaje):
+        """Deja un mensaje para mostrar después de st.rerun(), que borra lo ya dibujado."""
+        st.session_state.setdefault(f"avisos_{seccion}", []).append((tipo, mensaje))
+
+    def tomar_avisos(self, seccion):
+        """Devuelve los mensajes pendientes de una sección y los quita."""
+        return st.session_state.pop(f"avisos_{seccion}", [])
+
+
+def _firma(tipo_problema, variable_objetivo, predictoras):
+    return (tipo_problema, variable_objetivo, frozenset(predictoras))
+
+
+estado = Estado()

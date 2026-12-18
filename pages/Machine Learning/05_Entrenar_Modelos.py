@@ -14,12 +14,10 @@ from src.modelos.entrenador import (
     obtener_ultimo_benchmarking,
 )
 from src.modelos.configurador import guardar_configuracion_modelo
-from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
 from src.ui.avisos_modelos import mostrar_modelos_con_error
+from src.state.estado import estado
 
-# Inicializar gestor de sesión
-session = SessionManager()
 
 # Función con caché para ejecutar el benchmarking sin repetirse al recargar la página
 @st.cache_data(show_spinner=False, ttl=3600)  # Cache válida por 1 hora
@@ -39,8 +37,8 @@ def ejecutar_benchmarking_cached(X, y, tipo_problema, test_size, metrica_cv, pre
     Returns:
         dict: Resultados del benchmarking
     """
-    usuario = SessionManager().obtener_estado("usuario_id", "sistema")
-    id_sesion = SessionManager().obtener_estado("id_sesion", "sin_sesion")
+    usuario = estado.usuario
+    id_sesion = estado.sesion
     return ejecutar_benchmarking(
         X, y, tipo_problema=tipo_problema, test_size=test_size, usuario=usuario, id_sesion=id_sesion,
         metrica_cv=metrica_cv, predictoras=predictoras,
@@ -50,20 +48,17 @@ def main():
     st.title("🤖 Evaluación de Modelos de Machine Learning")
     
     # Verificar si hay resultados de benchmarking y mostrar estadísticas
-    if session.obtener_estado("resultados_benchmarking"):
-        # Obtener estadísticas de benchmarking
-        stats = session.get_benchmarking_stats()
-        
+    if estado.resultados_benchmarking:
         # Añadir información sobre las estadísticas de entrenamiento
         with st.expander("📈 Estadísticas de entrenamiento", expanded=False):
             col1, col2 = st.columns(2)
             with col1:
-                st.write(f"**Total de entrenamientos:** {stats['total_entrenamientos']}")
-                st.write(f"**Último entrenamiento:** {stats['ultimo_entrenamiento'] or 'No disponible'}")
+                st.write(f"**Total de entrenamientos:** {estado.total_entrenamientos}")
+                st.write(f"**Último entrenamiento:** {estado.ultimo_entrenamiento or 'No disponible'}")
             with col2:
-                st.write(f"**Contador de trigger:** {stats['trigger_count']}")
-                if stats['ultimo_benchmarking_id']:
-                    st.write(f"**ID del último benchmarking:** {stats['ultimo_benchmarking_id']}")
+                st.write(f"**Contador de trigger:** {estado.benchmarking_trigger}")
+                if "id" in estado.resultados_benchmarking:
+                    st.write(f"**ID del último benchmarking:** {estado.resultados_benchmarking['id']}")
             
             st.info("""
             Nota sobre la caché: Streamlit guarda en caché los resultados del entrenamiento para evitar cálulos
@@ -71,16 +66,16 @@ def main():
             "Forzar nuevo entrenamiento" que aparece debajo.
             """)
     # Inicializar tipo_problema con valor predeterminado o cargarlo de la sesión si existe
-    tipo_problema = session.obtener_estado("tipo_problema", "clasificacion")
+    tipo_problema = estado.tipo_problema or "clasificacion"
     
     # Verificar si hay datos cargados
-    if not session.is_dataset_loaded():
+    if estado.df is None:
         st.warning("⚠️ No hay datos cargados. Por favor, cargue un conjunto de datos primero.")
         st.info("👈 Vaya a la sección 'Cargar Datos' en el menú lateral.")
         return
     
     # Obtener el dataframe actual
-    df = session.cargar_dataframe()
+    df = estado.df
     
     # Sección de explicación
     with st.expander("ℹ️ Acerca de esta página", expanded=False):
@@ -122,7 +117,7 @@ def main():
         st.subheader("🎯 Configuración del modelo")
         
         # Cargar variable objetivo de la sesión si existe
-        var_objetivo = session.obtener_estado("variable_objetivo", None)
+        var_objetivo = estado.variable_objetivo
         
         # Permitir al usuario seleccionar o cambiar la variable objetivo
         if df is not None:
@@ -133,7 +128,7 @@ def main():
                 index=columnas.index(var_objetivo) if var_objetivo in columnas else 0
             )
             # Guardar variable objetivo en la sesión
-            session.guardar_estado("variable_objetivo", var_objetivo)
+            estado.variable_objetivo = var_objetivo
         else:
             st.warning("No se pudo cargar el dataset correctamente para seleccionar la variable objetivo.")
         
@@ -160,7 +155,7 @@ def main():
             )
             
             # Guardar tipo de problema en la sesión
-            session.guardar_estado("tipo_problema", tipo_problema)
+            estado.tipo_problema = tipo_problema
             
             # Mostrar información adicional según el tipo de problema
             if tipo_problema == "clasificacion":
@@ -214,8 +209,8 @@ def main():
         )
     
     # Mostrar banner de advertencia si hay un modelo entrenado pero los predictores cambiaron
-    benchmarking_actual = session.obtener_estado("resultados_benchmarking")
-    vars_sesion = session.obtener_estado("variables_predictoras", [])
+    benchmarking_actual = estado.resultados_benchmarking
+    vars_sesion = estado.variables_predictoras
     if benchmarking_actual and vars_sesion:
         cols_entrenamiento = set(
             benchmarking_actual.get("predictoras_seleccionadas")
@@ -242,10 +237,10 @@ def main():
             return
         
         # Incrementar el trigger para forzar un nuevo entrenamiento
-        session.incrementar_trigger_benchmarking()
+        estado.benchmarking_trigger += 1
         
         # Respetar la selección de predictores del usuario (página 04)
-        variables_predictoras = session.obtener_estado("variables_predictoras", [])
+        variables_predictoras = estado.variables_predictoras
         if variables_predictoras:
             columnas_pred = [c for c in variables_predictoras if c in df.columns and c != var_objetivo]
         else:
@@ -263,7 +258,7 @@ def main():
             "timestamp": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
         }
         # Actualizar session_state con las columnas efectivamente usadas
-        session.guardar_estado("variables_predictoras", columnas_pred)
+        estado.variables_predictoras = columnas_pred
         
         # Preparar datos para el benchmarking usando SOLO las columnas seleccionadas
         X = df[columnas_pred]
@@ -284,13 +279,13 @@ def main():
                     columnas_a_procesar.append(columna)
         
         # Guardar solo metadatos (NO los DataFrames completos para ahorrar memoria)
-        session.guardar_estado("datos_pre_entrenamiento", {
+        estado.datos_pre_entrenamiento = {
             "tipo_problema": tipo_problema,
             "test_size": test_size,
             "var_objetivo": var_objetivo,
             "config": config,
             "columnas_fecha": columnas_a_procesar
-        })
+        }
         
         # Si hay columnas de fecha, mostrar advertencia y opciones, y detener el flujo
         if columnas_a_procesar:
@@ -298,20 +293,20 @@ def main():
             st.info("Antes de continuar con el entrenamiento, debe decidir cómo manejar estas columnas.")
             
             # Guardar el estado para saber que estamos en este paso
-            session.guardar_estado("paso_entrenamiento", "configurar_fechas")
+            estado.paso_entrenamiento = "configurar_fechas"
             st.rerun()  # Recargar la página para mostrar las opciones de fechas
         else:
             # Si no hay columnas de fecha, continuar con el entrenamiento directamente
-            session.guardar_estado("paso_entrenamiento", "ejecutar_entrenamiento")
+            estado.paso_entrenamiento = "ejecutar_entrenamiento"
             st.rerun()  # Recargar la página para iniciar el entrenamiento
             
     # Verificar en qué paso del entrenamiento estamos
-    paso_entrenamiento = session.obtener_estado("paso_entrenamiento", None)
-    datos_pre_entrenamiento = session.obtener_estado("datos_pre_entrenamiento", None)
+    paso_entrenamiento = estado.paso_entrenamiento
+    datos_pre_entrenamiento = estado.datos_pre_entrenamiento
     
     # Si estamos en el paso de configurar fechas, mostrar opciones
     if paso_entrenamiento == "configurar_fechas" and datos_pre_entrenamiento:
-        df_actual = session.cargar_dataframe()
+        df_actual = estado.df
         predictoras = datos_pre_entrenamiento["config"]["variables_predictoras"]
         X = df_actual[predictoras] if df_actual is not None else pd.DataFrame()
         columnas_a_procesar = datos_pre_entrenamiento["columnas_fecha"]
@@ -359,10 +354,10 @@ def main():
         if st.button("✅ Confirmar y continuar con el entrenamiento", type="primary"):
             # Guardar la opción seleccionada
             datos_pre_entrenamiento["opcion_fecha"] = opcion_fecha
-            session.guardar_estado("datos_pre_entrenamiento", datos_pre_entrenamiento)
+            estado.datos_pre_entrenamiento = datos_pre_entrenamiento
             
             # Cambiar al paso de entrenamiento
-            session.guardar_estado("paso_entrenamiento", "ejecutar_entrenamiento")
+            estado.paso_entrenamiento = "ejecutar_entrenamiento"
             st.rerun()  # Recargar la página para iniciar el entrenamiento
     
     # Si estamos en el paso de ejecutar el entrenamiento, proceder con el benchmarking
@@ -377,10 +372,10 @@ def main():
             opcion_fecha = datos_pre_entrenamiento.get("opcion_fecha", "Mantener como están (podría causar errores)")
             
             # Reconstruir X/y desde el DataFrame en sesión
-            df_actual = session.cargar_dataframe()
+            df_actual = estado.df
             if df_actual is None:
                 st.error("⚠️ No se pudo cargar el dataset desde la sesión. Por favor, recargue los datos.")
-                session.guardar_estado("paso_entrenamiento", None)
+                estado.paso_entrenamiento = None
                 return
             X = df_actual[config["variables_predictoras"]].copy()
             y = df_actual[var_objetivo]
@@ -414,19 +409,19 @@ def main():
             # Guardar la configuración en la base de datos y obtener su ID
             guardar_configuracion_modelo(
                 config,
-                id_usuario=session.obtener_estado("usuario_id", "sistema"),
-                id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                usuario=session.obtener_estado("usuario", "sistema")
+                id_usuario=estado.usuario,
+                id_sesion=estado.sesion,
+                usuario=estado.usuario
             )
             
             # Registrar en el log de auditoría
             log_audit(
-                usuario=session.obtener_estado("usuario_id", "sistema"),
+                usuario=estado.usuario,
                 accion="INICIAR_BENCHMARKING",
                 entidad="Entrenar_Modelos",
                 id_entidad=var_objetivo,
                 detalles=f"Iniciando benchmarking de modelos para {var_objetivo}",
-                id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                id_sesion=estado.sesion
             )
             
             # Iniciar barra de progreso
@@ -474,7 +469,7 @@ def main():
                     test_size=test_size,
                     metrica_cv=config["metrica_cv"],
                     predictoras=config["variables_predictoras"],
-                    trigger_key=session.obtener_trigger_benchmarking()
+                    trigger_key=estado.benchmarking_trigger
                 )
                 
                 # Completar la barra de progreso
@@ -486,22 +481,19 @@ def main():
                 status_text.text("¡Benchmarking completado con éxito!")
             
             # Guardar resultados en la sesión
-            session.guardar_estado("resultados_benchmarking", resultados)
-            
-            # Registrar el entrenamiento en las estadísticas
-            session.registrar_entrenamiento()
+            estado.registrar_resultados(resultados, config)
             
             # Notificar éxito y redirigir
             st.success("✅ Evaluación de modelos completada con éxito. Vea los resultados a continuación.")
             
             # Registrar en el log de auditoría
             log_audit(
-                usuario=session.obtener_estado("usuario_id", "sistema"),
+                usuario=estado.usuario,
                 accion="BENCHMARKING_COMPLETADO",
                 entidad="Entrenar_Modelos",
                 id_entidad=var_objetivo,
                 detalles=f"Benchmarking completado con {len(resultados['modelos_exitosos'])} modelos exitosos",
-                id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                id_sesion=estado.sesion
             )
             
             # Mostrar resumen de resultados
@@ -510,14 +502,14 @@ def main():
         except Exception as e:
             st.error(f"❌ Error al ejecutar el benchmarking: {str(e)}")
             log_audit(
-                usuario=session.obtener_estado("usuario_id", "sistema"),
+                usuario=estado.usuario,
                 accion="ERROR_BENCHMARKING",
                 entidad="Entrenar_Modelos",
-                id_entidad=session.obtener_estado("variable_objetivo", "N/A"),
+                id_entidad=estado.variable_objetivo or "N/A",
                 detalles=f"Error al ejecutar benchmarking: {str(e)}",
-                id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                id_sesion=estado.sesion
             )    # Cargar y mostrar resultados previos si existen
-    elif session.obtener_estado("resultados_benchmarking"):
+    elif estado.resultados_benchmarking:
         # Mensaje informativo con marco más destacado
         st.success("🔍 Mostrando resultados del último benchmarking ejecutado.")
         st.markdown("---")
@@ -527,27 +519,27 @@ def main():
         with col1:
             if st.button("🔄 Forzar nuevo entrenamiento", type="secondary", use_container_width=True):
                 # Incrementar el trigger para invalidar la caché
-                session.incrementar_trigger_benchmarking()
+                estado.benchmarking_trigger += 1
                 # Limpiar el estado actual para forzar un nuevo entrenamiento completo
-                session.guardar_estado("paso_entrenamiento", None)
-                session.guardar_estado("datos_pre_entrenamiento", None)
+                estado.paso_entrenamiento = None
+                estado.datos_pre_entrenamiento = None
                 st.rerun()
         with col2:
             # Agregar instrucciones claras para el usuario
             st.caption("Use este botón si desea volver a entrenar todos los modelos con la configuración actual.")
             
         # Mostrar los resultados
-        mostrar_resumen_resultados(session.obtener_estado("resultados_benchmarking"))
+        mostrar_resumen_resultados(estado.resultados_benchmarking)
     
     # Si no hay resultados en la sesión, intentar cargar de la base de datos
-    else:
+    elif not estado.resultados_descartados:
         try:
             ultimo_benchmarking = obtener_ultimo_benchmarking()
             if ultimo_benchmarking:
                 st.info("🔍 Mostrando resultados del último benchmarking guardado en la base de datos.")
                 
                 # Guardar en la sesión para futuros accesos
-                session.guardar_estado("resultados_benchmarking", ultimo_benchmarking)
+                estado.resultados_benchmarking = ultimo_benchmarking
                 
                 # Mostrar resumen
                 mostrar_resumen_resultados(ultimo_benchmarking)
@@ -748,15 +740,11 @@ def mostrar_resumen_resultados(resultados):
     
     with col1:
         if st.button("📊 Ir a Evaluación detallada", use_container_width=True):
-            # Guardar instrucción de navegación en la sesión
-            session.guardar_estado("navegacion", "Evaluar_Modelos")
             # Redirigir a la página de evaluación
             st.switch_page("pages/Machine Learning/06_Evaluar_Modelos.py")
     
     with col2:
         if st.button("👑 Ir a Recomendación de modelo", use_container_width=True):
-            # Guardar instrucción de navegación en la sesión
-            session.guardar_estado("navegacion", "Recomendar_Modelo")
             # Redirigir a la página de recomendación
             st.switch_page("pages/Machine Learning/08_Recomendar_Modelo.py")
 

@@ -31,18 +31,16 @@ from src.modelos.visualizador import (
 )
 from src.modelos.modelo_serializer import deserializar_modelos_benchmarking
 from src.modelos.diagnostico_modelo import diagnosticar_objetos_modelo
-from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
 from src.ui.avisos_modelos import mostrar_modelos_con_error
+from src.state.estado import estado
 
-# Inicializar gestor de sesión
-session = SessionManager()
 
 def main():
     st.title("📊 Evaluación Detallada de Modelos")
     
     # Verificar si hay resultados de benchmarking
-    resultados_benchmarking = session.obtener_estado("resultados_benchmarking")
+    resultados_benchmarking = estado.resultados_benchmarking
     
     # Si hay resultados, verificar si los modelos necesitan ser deserializados
     if resultados_benchmarking:
@@ -59,18 +57,18 @@ def main():
         if necesita_deserializacion:
             resultados_benchmarking = deserializar_modelos_benchmarking(
                 resultados_benchmarking,
-                usuario=session.obtener_estado("usuario_id", "sistema"),
-                id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                usuario=estado.usuario,
+                id_sesion=estado.sesion
             )
-            session.guardar_estado("resultados_benchmarking", resultados_benchmarking)
+            estado.resultados_benchmarking = resultados_benchmarking
             st.success("✅ Modelos deserializados automáticamente")
         
         # Mostrar diagnóstico de objetos modelo (debugging)
         with st.expander("📋 Diagnóstico de modelos", expanded=False):
             diagnosticar_objetos_modelo(
                 resultados_benchmarking,
-                usuario=session.obtener_estado("usuario_id", "sistema"),
-                id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                usuario=estado.usuario,
+                id_sesion=estado.sesion
             )
             st.info("Si los objetos modelo no están disponibles, intente ejecutar un nuevo benchmarking o cargar uno existente.")
     
@@ -82,9 +80,9 @@ def main():
         try:
             benchmarkings_previos = obtener_ultimos_benchmarkings(
                 limite=5,
-                id_usuario=session.obtener_estado("usuario_id", "sistema"),
-                id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                usuario=session.obtener_estado("usuario_id", "sistema")
+                id_usuario=estado.usuario,
+                id_sesion=estado.sesion,
+                usuario=estado.usuario
             )
             if benchmarkings_previos:
                 st.subheader("📜 Benchmarkings anteriores")
@@ -111,12 +109,12 @@ def main():
                         
                         # Registrar en el log
                         log_audit(
-                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                            usuario=estado.usuario,
                             accion="CARGAR_BENCHMARKING",
                             entidad="Evaluar_Modelos",
                             id_entidad=selected_id,
                             detalles=f"Cargando benchmarking ID: {selected_id}",
-                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                            id_sesion=estado.sesion
                         )
                         
                         # Verificar que selected_id no sea None antes de convertirlo
@@ -128,8 +126,8 @@ def main():
                             if benchmarking:
                                 benchmarking = deserializar_modelos_benchmarking(
                                     benchmarking,
-                                    usuario=session.obtener_estado("usuario_id", "sistema"),
-                                    id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                                    usuario=estado.usuario,
+                                    id_sesion=estado.sesion
                                 )
                                 st.success("✅ Modelos deserializados correctamente")
                         else:
@@ -138,14 +136,14 @@ def main():
                         
                         if benchmarking:
                             # Guardar en sesión
-                            session.guardar_estado("resultados_benchmarking", benchmarking)
+                            estado.resultados_benchmarking = benchmarking
                             st.success(f"✅ Benchmarking ID {selected_id} cargado correctamente.")
                             
                             # Verificar si los objetos modelo están disponibles
                             diagnosticar_objetos_modelo(
                                 benchmarking,
-                                usuario=session.obtener_estado("usuario_id", "sistema"),
-                                id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                                usuario=estado.usuario,
+                                id_sesion=estado.sesion
                             )
                             
                             st.rerun()
@@ -154,12 +152,12 @@ def main():
                     except Exception as error:
                         st.error(f"❌ Error al cargar benchmarking: {str(error)}")
                         log_audit(
-                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                            usuario=estado.usuario,
                             accion="ERROR_CARGAR_BENCHMARKING",
                             entidad="Evaluar_Modelos",
                             id_entidad=selected_id,
                             detalles=f"Error al cargar benchmarking ID {selected_id}: {str(error)}",
-                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                            id_sesion=estado.sesion
                         )
             else:
                 st.info("No hay benchmarkings previos disponibles.")
@@ -396,12 +394,12 @@ def main():
                     except Exception as e:
                         st.error(f"Error al generar visualizaciones: {str(e)}")
                         log_audit(
-                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                            usuario=estado.usuario,
                             accion="ERROR_VISUALIZACION",
                             entidad="Evaluar_Modelos",
                             id_entidad=modelo['nombre'] if modelo else "N/A",
                             detalles=f"Error al generar visualizaciones para {modelo['nombre'] if modelo else 'N/A'}: {str(e)}",
-                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                            id_sesion=estado.sesion
                         )
                         return
                     
@@ -439,8 +437,8 @@ def main():
                                     clases=[str(c) for c in clases],  # Convertir a lista de strings
                                     normalizar=opciones_norm[tipo_norm],
                                     titulo=f"Matriz de Confusión - {modelo['nombre']}",
-                                    id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                                    usuario=session.obtener_estado("usuario_id", "sistema")
+                                    id_sesion=estado.sesion,
+                                    usuario=estado.usuario
                                 )
                                 
                                 st.pyplot(matriz_confusion_fig)
@@ -476,8 +474,8 @@ def main():
                                 clases=[str(c) for c in clases],  # Convertir a lista de strings
                                 multi_clase=es_multiclase,
                                 titulo=f"Curva ROC - {modelo['nombre']}",
-                                id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                                usuario=session.obtener_estado("usuario_id", "sistema")
+                                id_sesion=estado.sesion,
+                                usuario=estado.usuario
                             )
                                 
                             st.pyplot(roc_fig)
@@ -517,8 +515,8 @@ def main():
                             clases=[str(c) for c in clases],  # Convertir a lista de strings
                             multi_clase=es_multiclase,
                             titulo=f"Curva Precision-Recall - {modelo['nombre']}",
-                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                            usuario=session.obtener_estado("usuario_id", "sistema")
+                            id_sesion=estado.sesion,
+                            usuario=estado.usuario
                         )
                         
                         st.pyplot(pr_fig)
@@ -560,8 +558,8 @@ def main():
                                     X_test,
                                     y_test,
                                     titulo="Comparación de Modelos - Curva ROC",
-                                    id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                                    usuario=session.obtener_estado("usuario_id", "sistema")
+                                    id_sesion=estado.sesion,
+                                    usuario=estado.usuario
                                 )
                                 
                                 st.pyplot(comp_fig)
@@ -770,8 +768,8 @@ def main():
                                         y_test, 
                                         y_pred, 
                                         titulo=f"Análisis de Residuos - {modelo['nombre']}",
-                                        id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                                        usuario=session.obtener_estado("usuario_id", "sistema")
+                                        id_sesion=estado.sesion,
+                                        usuario=estado.usuario
                                     )
                                     
                                     st.pyplot(residuos_fig)
@@ -800,12 +798,12 @@ def main():
                                     except Exception as e:
                                         st.error(f"Error al calcular residuos: {str(e)}")
                                         log_audit(
-                                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                                            usuario=estado.usuario,
                                             accion="ERROR_CALCULO_RESIDUOS",
                                             entidad="Evaluar_Modelos",
                                             id_entidad=modelo['nombre'] if modelo else "N/A",
                                             detalles=f"Error al calcular residuos: {str(e)}",
-                                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                                            id_sesion=estado.sesion
                                         )
                         
                         # TAB 2: Comparación de Distribuciones
@@ -817,8 +815,8 @@ def main():
                                         y_test, 
                                         y_pred, 
                                         titulo=f"Comparación de Distribuciones - {modelo['nombre']}",
-                                        id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
-                                        usuario=session.obtener_estado("usuario_id", "sistema")
+                                        id_sesion=estado.sesion,
+                                        usuario=estado.usuario
                                     )
                                     
                                     st.pyplot(dist_fig)
@@ -836,12 +834,12 @@ def main():
                                 except Exception as e:
                                     st.error(f"Error al generar visualización de distribuciones: {str(e)}")
                                     log_audit(
-                                        usuario=session.obtener_estado("usuario_id", "sistema"),
+                                        usuario=estado.usuario,
                                         accion="ERROR_VISUALIZACIONES",
                                         entidad="Evaluar_Modelos",
                                         id_entidad=modelo['nombre'] if modelo else "N/A",
                                         detalles=f"Error al generar visualización de distribuciones: {str(e)}",
-                                        id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                                        id_sesion=estado.sesion
                                     )
                             else:
                                 st.warning("No hay datos suficientes para generar la comparación de distribuciones.")
@@ -917,12 +915,12 @@ def main():
                                     except Exception as e:
                                         st.error(f"Error al comparar modelos: {str(e)}")
                                         log_audit(
-                                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                                            usuario=estado.usuario,
                                             accion="ERROR_COMPARACION_MODELOS",
                                             entidad="Evaluar_Modelos",
                                             id_entidad=modelo['nombre'] if modelo else "N/A",
                                             detalles=f"Error al comparar modelos: {str(e)}",
-                                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                                            id_sesion=estado.sesion
                                         )
                                 else:
                                     st.warning("No se pudieron cargar los modelos seleccionados para la comparación.")
@@ -932,12 +930,12 @@ def main():
                     except Exception as e:
                         st.error(f"Error al generar visualizaciones: {str(e)}")
                         log_audit(
-                            usuario=session.obtener_estado("usuario_id", "sistema"),
+                            usuario=estado.usuario,
                             accion="ERROR_VISUALIZACION",
                             entidad="Evaluar_Modelos",
                             id_entidad=modelo['nombre'] if modelo else "N/A",
                             detalles=f"Error al generar visualizaciones para {modelo['nombre'] if modelo else 'N/A'}: {str(e)}",
-                            id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
+                            id_sesion=estado.sesion
                         )
                 else:
                     st.info("""
@@ -954,7 +952,7 @@ def main():
                 try:
                     from src.database.modelos_db import obtener_historial_ejecuciones
                     historial = obtener_historial_ejecuciones(
-                        id_usuario=session.obtener_estado("usuario_id", None),
+                        id_usuario=estado.usuario_id,
                         limit=20
                     )
                     if historial:
@@ -986,22 +984,16 @@ def main():
             
             with col1:
                 if st.button("🔙 Volver a Entrenar Modelos", use_container_width=True):
-                    # Guardar instrucción de navegación en la sesión
-                    session.guardar_estado("navegacion", "Entrenar_Modelos")
                     # Redirigir a la página de entrenamiento
                     st.switch_page("pages/Machine Learning/05_Entrenar_Modelos.py")
             
             with col2:
                 if st.button("🧠 Validación Cruzada", use_container_width=True):
-                    # Guardar instrucción de navegación en la sesión
-                    session.guardar_estado("navegacion", "Validacion_Cruzada")
                     # Redirigir a la página de validación cruzada
                     st.switch_page("pages/Machine Learning/07_Validacion_Cruzada.py")
             
             with col3:
                 if st.button("👑 Recomendar Modelo", use_container_width=True):
-                    # Guardar instrucción de navegación en la sesión
-                    session.guardar_estado("navegacion", "Recomendar_Modelo")
                     # Redirigir a la página de recomendación
                     st.switch_page("pages/Machine Learning/08_Recomendar_Modelo.py")
     else:

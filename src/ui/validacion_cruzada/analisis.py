@@ -5,7 +5,6 @@ La lógica de cálculos está en src.modelos.validacion_cruzada
 """
 
 import streamlit as st
-from src.state.session_manager import SessionManager
 from src.modelos.validacion_cruzada import (
     verificar_datos_para_validacion,
     generar_analisis_completo_validacion_cruzada
@@ -13,7 +12,6 @@ from src.modelos.validacion_cruzada import (
 from src.audit.logger import log_audit
 
 # Instancias de servicios
-session = SessionManager()
 
 
 def verificar_datos_disponibles(resultados_benchmarking, id_sesion: str, usuario: str):
@@ -76,9 +74,6 @@ def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_ses
             # Agregar las recomendaciones al contexto del modelo para que estén disponibles
             modelo_con_recomendaciones = modelo.copy()
             modelo_con_recomendaciones['recomendaciones'] = resultados_curvas.get('recomendaciones', [])
-            
-            # Guardar resultados en sesión para uso posterior
-            session.guardar_estado(f"validacion_cv_{modelo['nombre']}", resultados_curvas)
             
             # Importar dinámicamente la función de visualización para evitar dependencias circulares
             from .visualizacion import mostrar_resultados_analisis

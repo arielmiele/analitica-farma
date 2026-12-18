@@ -5,15 +5,14 @@ Contiene funciones para selección de modelos y configuración de parámetros de
 
 import streamlit as st
 from src.config.ajustes import SEMILLA
-from src.state.session_manager import SessionManager
+from src.state.estado import estado
 
 # Instancia del gestor de sesión
-session = SessionManager()
 
 
 def seleccionar_modelo():
     """Permite seleccionar un modelo para análisis."""
-    resultados_benchmarking = session.obtener_estado("resultados_benchmarking")
+    resultados_benchmarking = estado.resultados_benchmarking
     
     if not resultados_benchmarking or not resultados_benchmarking.get('modelos_exitosos'):
         st.warning("⚠️ No hay modelos entrenados disponibles para análisis.")
