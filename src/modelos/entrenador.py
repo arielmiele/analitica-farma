@@ -7,11 +7,15 @@ import numpy as np
 import time
 import scipy.sparse as sp
 from datetime import datetime
-from typing import Dict, Tuple, Optional
+from typing import Dict, List, Tuple, Optional
 from .modelo_serializer import serializar_modelos_benchmarking, deserializar_modelos_benchmarking
 from src.audit.logger import log_audit
+from src.config.ajustes import SEMILLA
+from src.modelos.particion import PLIEGUES_CV, aviso_pocas_muestras, revisar_estratificacion
 from src.errores import ErrorDeOperacion
+from sklearn.base import clone
 from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score, 
@@ -47,28 +51,37 @@ from sklearn.neighbors import KNeighborsRegressor
 
 # Definición de modelos para clasificación y regresión
 CLASSIFICATION_MODELS = {
-    'LogisticRegression': LogisticRegression(max_iter=1000, random_state=42),
-    'DecisionTree': DecisionTreeClassifier(random_state=42),
-    'RandomForest': RandomForestClassifier(random_state=42),
-    'GradientBoosting': GradientBoostingClassifier(random_state=42),
-    'SVC': SVC(probability=True, random_state=42),
+    'LogisticRegression': LogisticRegression(max_iter=1000, random_state=SEMILLA),
+    'DecisionTree': DecisionTreeClassifier(random_state=SEMILLA),
+    'RandomForest': RandomForestClassifier(random_state=SEMILLA),
+    'GradientBoosting': GradientBoostingClassifier(random_state=SEMILLA),
+    'SVC': SVC(probability=True, random_state=SEMILLA),
     'KNeighbors': KNeighborsClassifier(),
     'GaussianNB': GaussianNB(),
-    'AdaBoost': AdaBoostClassifier(random_state=42)
+    'AdaBoost': AdaBoostClassifier(random_state=SEMILLA)
 }
 
 REGRESSION_MODELS = {
     'LinearRegression': LinearRegression(),
-    'Ridge': Ridge(random_state=42),
-    'Lasso': Lasso(random_state=42),
-    'ElasticNet': ElasticNet(random_state=42),
-    'DecisionTree': DecisionTreeRegressor(random_state=42),
-    'RandomForest': RandomForestRegressor(random_state=42),
-    'GradientBoosting': GradientBoostingRegressor(random_state=42),
+    'Ridge': Ridge(random_state=SEMILLA),
+    'Lasso': Lasso(random_state=SEMILLA),
+    'ElasticNet': ElasticNet(random_state=SEMILLA),
+    'DecisionTree': DecisionTreeRegressor(random_state=SEMILLA),
+    'RandomForest': RandomForestRegressor(random_state=SEMILLA),
+    'GradientBoosting': GradientBoostingRegressor(random_state=SEMILLA),
     'SVR': SVR(),
     'KNeighbors': KNeighborsRegressor(),
-    'AdaBoost': AdaBoostRegressor(random_state=42)
+    'AdaBoost': AdaBoostRegressor(random_state=SEMILLA)
 }
+
+# Métricas de validación cruzada para clasificación (la primera es la de por defecto).
+# F1 macro pesa igual todas las clases: ignorar la minoritaria baja el puntaje.
+METRICAS_CV_CLASIFICACION = {
+    'f1_macro': 'F1 macro',
+    'balanced_accuracy': 'Balanced accuracy',
+    'accuracy': 'Accuracy',
+}
+
 
 def detectar_tipo_problema(y: pd.Series) -> str:
     """
@@ -99,10 +112,11 @@ def preparar_datos(
     test_size: float = 0.2,
     id_sesion: str = "sin_sesion",
     usuario: str = "sistema"
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[LabelEncoder]]:
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[LabelEncoder], List[str]]:
     """
-    Prepara los datos para entrenar modelos, realizando la división en train/test
-    y aplicando las transformaciones necesarias.
+    Divide en train/test (estratificado en clasificación, si las clases lo permiten)
+    y codifica las etiquetas. No escala: el escalado va dentro de cada modelo, para que
+    se ajuste solo con los datos con que ese modelo entrena.
     
     Args:
         X (pd.DataFrame): Variables predictoras
@@ -113,7 +127,7 @@ def preparar_datos(
         usuario (str): Usuario que ejecuta la acción
         
     Returns:
-        Tuple: X_train, X_test, y_train, y_test, le (LabelEncoder si es clasificación)
+        Tuple: X_train, X_test, y_train, y_test, le (LabelEncoder si es clasificación), avisos
     """
     # Reemplazar valores infinitos por NaN para evitar errores en sklearn
     X = X.replace([np.inf, -np.inf], np.nan)
@@ -132,27 +146,39 @@ def preparar_datos(
         )
 
     # Dividir datos en entrenamiento y prueba
+    estratificar, avisos = False, []
+    if tipo_problema == 'clasificacion':
+        estratificar, avisos = revisar_estratificacion(y, test_size)
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_size, random_state=42
+        X, y, test_size=test_size, random_state=SEMILLA, stratify=y if estratificar else None
     )
-    
-    # Escalar características
-    scaler = StandardScaler()
-    X_train = scaler.fit_transform(X_train)
-    X_test = scaler.transform(X_test)
+    if tipo_problema == 'clasificacion':
+        avisos += aviso_pocas_muestras(y, y_train)
+    for aviso in avisos:
+        log_audit(
+            usuario=usuario,
+            accion="WARNING_CLASES_POCAS_MUESTRAS",
+            entidad="entrenador",
+            id_entidad="preparar_datos",
+            detalles=aviso,
+            id_sesion=id_sesion
+        )
+    X_train = X_train.to_numpy(dtype=float)
+    X_test = X_test.to_numpy(dtype=float)
     
     # Para clasificación, codificar etiquetas si no son numéricas
     le = None
     if tipo_problema == 'clasificacion' and (y.dtype == 'object' or y.dtype == 'category'):
         le = LabelEncoder()
-        y_train = le.fit_transform(y_train)
+        le.fit(y)  # con todas las filas: sin estratificar, una clase puede quedar solo en test
+        y_train = le.transform(y_train)
         y_test = le.transform(y_test)
     
     # Asegurar que sean arrays de numpy sin importar el caso previo
     y_train = np.asarray(y_train)
     y_test = np.asarray(y_test)
     
-    return X_train, X_test, y_train, y_test, le
+    return X_train, X_test, y_train, y_test, le, avisos
 
 def entrenar_modelo(
     nombre_modelo: str, 
@@ -163,7 +189,8 @@ def entrenar_modelo(
     y_test: np.ndarray,
     tipo_problema: str,
     id_sesion: str,
-    usuario: str
+    usuario: str,
+    metrica_cv: str = 'f1_macro'
 ) -> Dict:
     """
     Entrena un modelo específico y calcula sus métricas.
@@ -176,6 +203,7 @@ def entrenar_modelo(
         tipo_problema (str): 'clasificacion' o 'regresion'
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
+        metrica_cv (str): Métrica de validación cruzada en clasificación (regresión usa R²)
         
     Returns:
         Dict: Diccionario con resultados del entrenamiento
@@ -217,7 +245,7 @@ def entrenar_modelo(
             }
             
             # Calcular cross-validation
-            cv_scores = cross_val_score(modelo, X_train, y_train, cv=5, scoring='accuracy')
+            cv_scores = cross_val_score(modelo, X_train, y_train, cv=PLIEGUES_CV, scoring=metrica_cv)
             resultado['metricas']['cv_score_media'] = cv_scores.mean()
             resultado['metricas']['cv_score_std'] = cv_scores.std()
             
@@ -230,7 +258,7 @@ def entrenar_modelo(
             }
             
             # Calcular cross-validation
-            cv_scores = cross_val_score(modelo, X_train, y_train, cv=5, scoring='r2')
+            cv_scores = cross_val_score(modelo, X_train, y_train, cv=PLIEGUES_CV, scoring='r2')
             resultado['metricas']['cv_score_media'] = cv_scores.mean()
             resultado['metricas']['cv_score_std'] = cv_scores.std()
         
@@ -265,7 +293,9 @@ def ejecutar_benchmarking(
     tipo_problema: Optional[str] = None,
     test_size: float = 0.2,
     id_usuario: int = 1,
-    db_path: Optional[str] = None
+    db_path: Optional[str] = None,
+    metrica_cv: str = 'f1_macro',
+    predictoras: Optional[List[str]] = None
 ) -> Dict:
     """
     Ejecuta un benchmarking de múltiples modelos de ML.
@@ -279,6 +309,8 @@ def ejecutar_benchmarking(
         test_size (float): Tamaño del conjunto de prueba
         id_usuario (int): ID del usuario que realiza la acción
         db_path (str, opcional): Ruta a la base de datos
+        metrica_cv (str): Métrica de validación cruzada en clasificación (regresión usa R²)
+        predictoras (list, opcional): Columnas elegidas por el usuario, antes de transformar fechas
         
     Returns:
         Dict: Resultados del benchmarking
@@ -300,12 +332,19 @@ def ejecutar_benchmarking(
     X_preprocesado = preparar_datos_para_ml(X, id_sesion, usuario)
     
     # Preparar datos
-    X_train, X_test, y_train, y_test, le = preparar_datos(
+    X_train, X_test, y_train, y_test, le, avisos = preparar_datos(
         X_preprocesado, y, tipo_problema, test_size, id_sesion=id_sesion, usuario=usuario
     )
     
     # Seleccionar los modelos según el tipo de problema
-    modelos = CLASSIFICATION_MODELS if tipo_problema == 'clasificacion' else REGRESSION_MODELS
+    catalogo = CLASSIFICATION_MODELS if tipo_problema == 'clasificacion' else REGRESSION_MODELS
+    # Copias nuevas en cada ejecución; el escalador viaja con el modelo y se guarda con él
+    modelos = {
+        nombre: Pipeline([('escalado', StandardScaler()), ('modelo', clone(estimador))])
+        for nombre, estimador in catalogo.items()
+    }
+    if tipo_problema != 'clasificacion':
+        metrica_cv = 'r2'
     
     # Resultados del benchmarking
     resultados = {
@@ -325,7 +364,10 @@ def ejecutar_benchmarking(
         'columnas_originales': X.columns.tolist(),
         # columnas_entrenamiento: columnas POST-preprocesamiento (las que el modelo realmente ve)
         'columnas_entrenamiento': X_preprocesado.columns.tolist(),
-        'tiene_label_encoder': le is not None
+        'tiene_label_encoder': le is not None,
+        'metrica_cv': metrica_cv,
+        'avisos': avisos,
+        'predictoras_seleccionadas': list(predictoras or X.columns)
     }
     
     # Guardar label encoder si existe
@@ -345,7 +387,7 @@ def ejecutar_benchmarking(
         
         try:
             resultado = entrenar_modelo(
-                nombre, modelo, X_train, y_train, X_test, y_test, tipo_problema, id_sesion, usuario
+                nombre, modelo, X_train, y_train, X_test, y_test, tipo_problema, id_sesion, usuario, metrica_cv
             )
             
             # Agregar a lista de exitosos o fallidos

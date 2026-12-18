@@ -6,6 +6,9 @@ configure sale de las variables de entorno, así que los scripts y tests no nece
 """
 import os
 
+# Semilla única de particiones, modelos y muestreos: un mismo dataset da los mismos resultados
+SEMILLA = 42
+
 _configurado: dict[str, str] = {}
 
 

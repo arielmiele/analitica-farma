@@ -2,10 +2,7 @@
 Módulo para gestionar la configuración de modelos de machine learning.
 """
 from src.audit.logger import log_audit
-from src.database.modelos_db import (
-    guardar_configuracion_modelo as _guardar,
-    obtener_configuracion_modelo as _obtener,
-)
+from src.database.modelos_db import guardar_configuracion_modelo as _guardar
 
 
 def guardar_configuracion_modelo(configuracion, id_usuario, id_sesion, usuario):
@@ -34,9 +31,3 @@ def guardar_configuracion_modelo(configuracion, id_usuario, id_sesion, usuario):
             id_sesion=id_sesion,
         )
         raise
-
-
-def obtener_configuracion_modelo(id_sesion, usuario, id_configuracion=None, id_usuario=None):
-    """Obtiene la configuración más reciente desde SQLite."""
-    return _obtener(id_sesion, usuario, id_configuracion, id_usuario)
-

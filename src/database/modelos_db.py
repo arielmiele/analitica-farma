@@ -72,18 +72,6 @@ def guardar_configuracion_modelo(
     return _guardar_config_sqlite(configuracion, id_usuario, id_sesion)
 
 
-def obtener_configuracion_modelo(
-    id_sesion: str,
-    usuario: str,
-    id_configuracion: Optional[int] = None,
-    id_usuario: Optional[int] = None,
-) -> Optional[Dict]:
-    """Obtiene la configuración más reciente que coincida con los filtros dados."""
-    if get_backend() == "supabase":
-        return _obtener_config_supabase(id_sesion, id_configuracion, id_usuario)
-    return _obtener_config_sqlite(id_sesion, id_configuracion, id_usuario)
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # IMPLEMENTACIÓN SQLITE
 # ══════════════════════════════════════════════════════════════════════════════
@@ -249,27 +237,6 @@ def _guardar_config_sqlite(configuracion, id_usuario, id_sesion) -> int:
         conn.close()
 
 
-def _obtener_config_sqlite(id_sesion, id_configuracion, id_usuario) -> Optional[Dict]:
-    from src.database.sqlite_conn import get_connection
-    conn = get_connection()
-    try:
-        query = "SELECT configuracion_completa FROM configuraciones_modelo WHERE 1=1"
-        params = []
-        if id_configuracion:
-            query += " AND id = ?"
-            params.append(id_configuracion)
-        if id_usuario:
-            query += " AND id_usuario = ?"
-            params.append(id_usuario)
-        query += " ORDER BY fecha_creacion DESC LIMIT 1"
-        row = conn.execute(query, params).fetchone()
-        if row and row["configuracion_completa"]:
-            return json.loads(row["configuracion_completa"])
-        return None
-    finally:
-        conn.close()
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # IMPLEMENTACIÓN SUPABASE
 # ══════════════════════════════════════════════════════════════════════════════
@@ -374,20 +341,3 @@ def _guardar_config_supabase(configuracion, id_usuario, id_sesion) -> int:
     if result.data:
         return result.data[0].get("id", 0)
     return 0
-
-
-def _obtener_config_supabase(id_sesion, id_configuracion, id_usuario) -> Optional[Dict]:
-    from src.database.supabase_conn import get_client
-    client = get_client()
-    query = client.table("configuraciones_modelo") \
-        .select("configuracion_completa") \
-        .order("fecha_creacion", desc=True).limit(1)
-    if id_configuracion:
-        query = query.eq("id", id_configuracion)
-    if id_usuario:
-        query = query.eq("id_usuario", id_usuario)
-    result = query.execute()
-    if result.data and result.data[0].get("configuracion_completa"):
-        data = result.data[0]["configuracion_completa"]
-        return data if isinstance(data, dict) else json.loads(data)
-    return None

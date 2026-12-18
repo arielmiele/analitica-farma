@@ -4,6 +4,18 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Métrica de validación cruzada y clases con pocas muestras (#14)
+- **Contexto:** la validación cruzada usaba siempre `accuracy`, que da un puntaje alto a un modelo que ignora la clase minoritaria. La partición no se estratificaba.
+- **Decisión:** en clasificación el defecto es F1 macro, con balanced accuracy y accuracy como alternativas al entrenar; regresión sigue con R². La validación cruzada usa la métrica con que se entrenó. El ranking sigue por accuracy de test. Si alguna clase no permite estratificar, se parte al azar y se avisa; también se avisa con menos de 5 filas por clase en entrenamiento.
+- **Descartado:** balanced accuracy o accuracy por defecto; detener el entrenamiento; excluir las filas de la clase rara.
+- **Consecuencias:** el puntaje de validación cruzada de clasificación no se compara con el anterior. Con clases muy raras, sus métricas no son fiables aunque el entrenamiento termine.
+
+### El escalado viaja con el modelo (#14)
+- **Contexto:** se escalaba todo el entrenamiento antes de la validación cruzada y el escalador no se guardaba, así que SHAP recibía datos sin escalar.
+- **Decisión:** cada modelo es un `Pipeline` de escalado y estimador. Los guardados antes siguen sirviendo para evaluar, pero para explicarlos hay que volver a entrenar.
+- **Descartado:** guardar el escalador aparte; explicar los modelos viejos con un aviso.
+- **Consecuencias:** `X_test` se guarda sin escalar. Los benchmarkings anteriores no son comparables con los nuevos.
+
 ### Dependencias, datos versionados y codificación de CSV (#5)
 - **Contexto:** `requirements.txt` fijaba 155 paquetes, casi todos transitivos o sobrantes. Había un dataset en Parquet versionado, y bases SQLite antiguas en el historial. `chardet` no estaba declarado, así que todo CSV se leía como UTF-8.
 - **Decisión:** se declaran solo las dependencias directas, con versión fija. El Parquet (datos sintéticos) sale del repositorio y el historial no se purga: no hay datos reales ni credenciales vigentes (la cuenta de Snowflake de un ejemplo antiguo ya no existe). Los CSV se leen como UTF-8 y, si falla, como Latin-1.
@@ -144,7 +156,6 @@ Se resuelven dentro de cada issue y pasan a la sección anterior con el formato 
 
 | Issue | Decisión pendiente |
 |---|---|
-| #14 | Métrica de validación cruzada por defecto; clases con pocas muestras |
 | #9 | Nombres canónicos de claves de sesión |
 | #12 | Jerarquía entre backends; cómo se prueba Supabase |
 | #13 | Dónde viven los artefactos; política para modelos sin hash |

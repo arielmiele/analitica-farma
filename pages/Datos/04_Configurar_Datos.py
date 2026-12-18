@@ -171,7 +171,10 @@ else:
                                 # Si ya hay benchmarking entrenado con diferente selección, invalidarlo
                                 benchmarking_previo = st.session_state.get("resultados_benchmarking")
                                 if benchmarking_previo:
-                                    cols_previas = set(benchmarking_previo.get("columnas_originales", []))
+                                    cols_previas = set(
+                                        benchmarking_previo.get("predictoras_seleccionadas")
+                                        or benchmarking_previo.get("columnas_originales", [])
+                                    )
                                     cols_nuevas = set(variables_seleccionadas)
                                     if cols_previas and cols_previas != cols_nuevas:
                                         st.session_state.resultados_benchmarking = None

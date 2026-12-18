@@ -12,6 +12,8 @@ import pandas as pd
 import pytest
 from matplotlib.figure import Figure
 from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from streamlit.testing.v1 import AppTest
 
 from src.modelos.explicador import importancias_por_variable, obtener_importancias_shap
@@ -35,7 +37,7 @@ def _texto(pdf_bytes):
 def _importancias(ids):
     rng = np.random.default_rng(0)
     X = pd.DataFrame(rng.normal(size=(30, 2)), columns=["presion", "temperatura"])
-    modelo = LinearRegression().fit(X, 3 * X["presion"] + X["temperatura"])
+    modelo = make_pipeline(StandardScaler(), LinearRegression()).fit(X.to_numpy(), 3 * X["presion"] + X["temperatura"])
     tabla, _ = obtener_importancias_shap(modelo, X, **ids)
     return importancias_por_variable(tabla)
 

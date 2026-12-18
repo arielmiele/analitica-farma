@@ -7,8 +7,16 @@ import joblib
 import base64
 import io
 from typing import Any, Dict
+from sklearn.pipeline import Pipeline
 from src.audit.logger import log_audit
 from src.errores import ErrorDeOperacion
+
+
+def nombre_estimador(modelo: Any) -> str:
+    """Algoritmo del modelo, para la auditoría: lo guardado es un Pipeline que incluye el escalado."""
+    if isinstance(modelo, Pipeline):
+        modelo = modelo[-1]
+    return type(modelo).__name__
 
 
 def serializar_modelo(modelo: Any, id_sesion: str, usuario: str) -> str:
@@ -32,7 +40,7 @@ def serializar_modelo(modelo: Any, id_sesion: str, usuario: str) -> str:
             usuario=usuario,
             accion="SERIALIZACION_MODELO_OK",
             entidad="modelo_serializer",
-            id_entidad=type(modelo).__name__,
+            id_entidad=nombre_estimador(modelo),
             detalles=f"Modelo serializado correctamente ({len(serialized_model)} bytes)",
             id_sesion=id_sesion
         )
@@ -42,7 +50,7 @@ def serializar_modelo(modelo: Any, id_sesion: str, usuario: str) -> str:
             usuario=usuario,
             accion="ERROR_SERIALIZAR_MODELO",
             entidad="modelo_serializer",
-            id_entidad=type(modelo).__name__,
+            id_entidad=nombre_estimador(modelo),
             detalles=f"Error al serializar modelo: {str(e)}",
             id_sesion=id_sesion
         )
@@ -69,7 +77,7 @@ def deserializar_modelo(serialized_model: str, id_sesion: str, usuario: str) -> 
             usuario=usuario,
             accion="DESERIALIZACION_MODELO_OK",
             entidad="modelo_serializer",
-            id_entidad=type(modelo).__name__,
+            id_entidad=nombre_estimador(modelo),
             detalles="Modelo deserializado correctamente",
             id_sesion=id_sesion
         )

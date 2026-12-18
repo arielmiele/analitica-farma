@@ -51,15 +51,14 @@ def test_detectar_tipo_problema(y, esperado):
     assert entrenador.detectar_tipo_problema(y) == esperado
 
 
-def test_preparar_datos_particiona_y_escala_con_train(datos):
+def test_preparar_datos_particiona_sin_escalar(datos):
     X, y_reg, _ = datos
 
-    X_train, X_test, y_train, y_test, le = entrenador.preparar_datos(X, y_reg, "regresion")
+    X_train, X_test, y_train, y_test, le, avisos = entrenador.preparar_datos(X, y_reg, "regresion")
 
     assert (len(X_train), len(X_test)) == (48, 12)
-    assert X_train.mean(axis=0) == pytest.approx([0, 0], abs=1e-9)
-    assert X_train.std(axis=0) == pytest.approx([1, 1])
-    assert le is None
+    assert X_train.mean(axis=0)[1] == pytest.approx(100, abs=5)  # sin escalar
+    assert le is None and avisos == []
     assert isinstance(y_train, np.ndarray) and isinstance(y_test, np.ndarray)
 
 
@@ -75,7 +74,7 @@ def test_preparar_datos_es_reproducible(datos):
 def test_preparar_datos_codifica_etiquetas_de_texto(datos):
     X, _, y_clf = datos
 
-    _, _, y_train, _, le = entrenador.preparar_datos(X, y_clf, "clasificacion")
+    _, _, y_train, _, le, _ = entrenador.preparar_datos(X, y_clf, "clasificacion")
 
     assert le.classes_.tolist() == ["alto", "bajo"]
     assert set(y_train) == {0, 1}
@@ -158,7 +157,7 @@ def test_benchmarking_solo_con_categoricas_entrena(ids, persistencia):
 def test_entrenar_modelo(datos, ids, modelo, tipo_problema, metricas):
     X, y_reg, y_clf = datos
     y = y_reg if tipo_problema == "regresion" else y_clf
-    X_train, X_test, y_train, y_test, _ = entrenador.preparar_datos(X, y, tipo_problema)
+    X_train, X_test, y_train, y_test, *_ = entrenador.preparar_datos(X, y, tipo_problema)
 
     resultado = entrenador.entrenar_modelo(
         "modelo", modelo, X_train, y_train, X_test, y_test, tipo_problema, **ids
