@@ -56,7 +56,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 15 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Terminado |
 | 16 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Terminado |
 | 17 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Terminado |
-| 18 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
+| 18 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Terminado |
 
 ## Registro de refactores terminados
 
@@ -70,6 +70,14 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-18 · #10 · Servicios y páginas delgadas
+- **Qué cambió:** nueva capa `src/services/` (entrenamiento, evaluación, recomendación, sesión); las páginas 05, 06 y 08 quedan como orquestadoras, con las vistas en `src/ui/` y el cálculo en `src/modelos/`. Sin `st.cache_data` en el entrenamiento ni `trigger_key`.
+- **Por qué:** las páginas mezclaban interfaz, cálculo y auditoría, y no se podían probar ni explicar.
+- **Resultado medible:** 05 pasa de 752 a 36 líneas, 06 de 1008 a 37 y 08 de 497 a 31; la complejidad máxima de `ruff` baja de 69 a no superar 15, sin excepciones en `pages/` para esas tres. `radon` en `pages/` no informa nada peor que B.
+- **Corregido además:** benchmarkings guardados siempre como usuario 1 y recuperados de cualquiera; gráficos con predicciones inventadas cuando el modelo no cargaba; modelos cargados en cada redibujado de Explicar; progreso simulado.
+- **Riesgo y verificación:** tests de cada servicio y de las páginas con datos sintéticos, más prueba manual por etapa.
+- **Rompe:** desaparece «Forzar nuevo entrenamiento»; los benchmarkings anteriores solo los ve el usuario 1; los gráficos ya no registran eventos `*_OK`.
 
 ### 2026-12-18 · #11 · Partir módulos grandes
 - **Qué cambió:** `visualizador` se dividió en `graficos_clasificacion`, `graficos_regresion`, `estilo_graficos` e `interpretaciones`; de `entrenador` salió `preprocesamiento`; el reporte quedó en `generador` (arma y guarda), `secciones` y `pdf`. Tests nuevos para las métricas, las interpretaciones y los gráficos.
@@ -204,7 +212,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | La detección de columnas de fecha mira 5 valores al azar (#16; por lectura) | `validador.validar_tipos_datos` | Con algunos valores inválidos, la opción de convertir aparece o no según la ejecución |
 | La sugerencia de extraer variables de una fecha válida se cuenta como problema (verificación de #16) | `validador.validar_fechas` | Cartel rojo aunque no haya errores |
 | Algunas filas quedan con `usuario` `sistema` e `id_sesion` `sin_sesion` aunque hay sesión iniciada (verificación de #15) | `visualizacion`, `recomendador` | Trazabilidad incompleta |
-| Cada redibujado vuelve a deserializar los modelos: 54 filas en una sola pasada (verificación de #15; encaja en #10) | páginas 06 a 09 | Ruido en la auditoría |
 | Una vez generado el reporte no se puede generar otro sin recargar la app (#17; por lectura) | `10_Reporte` | El PDF descargable puede quedar desactualizado |
 | El reporte anuncia las transformaciones aplicadas, pero ninguna página las guarda (#17; por lectura) | `10_Reporte` | Sección inexistente |
 | El login no limita los intentos fallidos (#7; por lectura) | `00_Logueo` | Se puede probar contraseñas sin freno |
@@ -213,6 +220,9 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
+| Validación Cruzada y Explicar registran `ACCESO_PAGINA` en cada redibujado (#10) | `07_Validacion_Cruzada`, `09_Explicar_Modelo` | Ruido en la auditoría |
+| Con la matriz de confusión normalizada, la interpretación redondea las proporciones a 0 o 1 (#10; por lectura) | `interpretaciones` | Texto sin sentido |
+| Seleccionar un modelo se audita dos veces y la elección no se guarda en la base (#10) | `recomendador`, `services/recomendacion` | Filas duplicadas; la selección se pierde al cerrar sesión |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
 | En una sesión nueva, Entrenar Modelos muestra el último benchmarking guardado de cualquier usuario y dataset (#9) | `05_Entrenar_Modelos` | Resultados que no corresponden a los datos cargados |
 | "Forzar nuevo entrenamiento" no entrena: vuelve a mostrar los mismos resultados (#9; por lectura) | `05_Entrenar_Modelos` | Hay que usar "Iniciar evaluación" |

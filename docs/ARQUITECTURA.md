@@ -19,7 +19,7 @@ Las dependencias solo van hacia abajo. No se renombran carpetas: cada una se asi
 | Capa | Contenido | Carpetas | Puede importar |
 |---|---|---|---|
 | UI | Páginas, componentes, estado de sesión, autenticación | `app.py`, `pages/`, `src/ui/`, `src/state/` | Servicios, dominio |
-| Servicios | Casos de uso que orquestan dominio y persistencia y emiten la auditoría | `src/services/` (se crea en #10), `src/reportes/` | Dominio, persistencia |
+| Servicios | Casos de uso que orquestan dominio y persistencia y emiten la auditoría | `src/services/`, `src/reportes/` | Dominio, persistencia |
 | Dominio | Funciones puras sobre DataFrames y modelos: validar, limpiar, transformar, métricas, entrenamiento | `src/datos/`, `src/modelos/` (cálculo) | Solo el propio dominio |
 | Persistencia | Repositorios SQLite y Supabase, auditoría, artefactos de modelo | `src/database/`, `src/audit/` | Nada de UI |
 | Base | Configuración y errores comunes | `src/config/`, `src/errores.py` | Nada del proyecto |
@@ -29,7 +29,6 @@ Todas las capas pueden importar la base.
 Reglas:
 - `import streamlit` solo existe en la capa UI. `st.secrets` se lee solo en `src/state/secretos.py`.
 - La configuración de la base de datos se carga al arrancar: `app.py` la pasa de `st.secrets` a `src/config/ajustes.py`, y lo que no esté allí sale de las variables de entorno.
-- Excepción temporal: `src/state/session_manager.py` importa `sesiones_db` (se mueve a un servicio en #10).
 - El dominio no importa persistencia ni auditoría: audita el servicio.
 - Solo `src/database/` abre conexiones `sqlite3` o decide el backend.
 
@@ -37,7 +36,7 @@ Reglas:
 
 1. `01_Cargar_Datos` lee el CSV y deja el DataFrame en el estado de sesión.
 2. `02`, `03` y `04` validan, analizan y configuran. La configuración se guarda en `configuraciones_modelo`.
-3. `05_Entrenar_Modelos` guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64).
+3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar evaluación» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64).
 4. `06` a `09` leen esos resultados. `10_Reporte` genera el PDF.
 5. La auditoría atraviesa todos los pasos. Los datasets persistidos se guardan como parquet con nombre UUID en `data/datasets/`.
 
@@ -72,10 +71,10 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 | `02_Validar_Datos`, `validador`, `transformador`, `limpiador`, `formateador` | validación, corrección de tipos, fechas y duplicados |
 | `03_Analizar_Calidad`, `analizador` | `EDA_*`, `ERROR_*` |
 | `04_Configurar_Datos`, `configurador` | selección del problema y las variables, `*_CONFIGURACION` |
-| `05_Entrenar_Modelos`, `entrenador`, `preprocesamiento`, `modelo_serializer` | `*_BENCHMARKING`, `*_ENTRENAMIENTO*`, preprocesamiento, `*SERIALIZ*` |
-| `06_Evaluar_Modelos`, `evaluador`, `graficos_clasificacion`, `graficos_regresion` | cálculo de métricas y gráficos, `*_OK`, `ERROR_*`, `WARNING_*` |
+| `services/entrenamiento` (como `Entrenar_Modelos`), `entrenador`, `preprocesamiento`, `modelo_serializer` | `*_BENCHMARKING`, `*_ENTRENAMIENTO*`, preprocesamiento, `*SERIALIZ*` |
+| `services/evaluacion` (como `Evaluar_Modelos`), `evaluador`, `graficos_clasificacion`, `graficos_regresion` | `CARGAR_BENCHMARKING`, `EVALUAR_MODELO` (una vez por modelo), `ERROR_*`, `WARNING_*` |
 | `07_Validacion_Cruzada`, `validacion_cruzada`, `diagnostico_modelo`, `src/ui/validacion_cruzada` | validación cruzada y diagnóstico |
-| `08_Recomendar_Modelo`, `recomendador` | recomendación y selección de modelo |
+| `services/recomendacion` (como `Recomendar_Modelo`), `recomendador` | recomendación y selección de modelo |
 | `09_Explicar_Modelo`, `explicador` | explicación SHAP |
 | `10_Reporte`, `reportes/pdf` | `GENERAR_REPORTE`, `ERROR_REPORTE`, `ERROR_GUARDAR_REPORTE`, `ERROR_GRAFICO_REPORTE` |
 
@@ -99,12 +98,7 @@ WHERE id_sesion IS NULL AND entidad = upper(entidad) AND instr(entidad, '_') > 0
 
 ## Brechas conocidas
 
-Al cerrar el issue se borra la fila.
-
-| Brecha | Issue |
-|---|---|
-| Cómputo de negocio y función cacheada con efectos secundarios en las páginas 05, 06 y 08 | #10 |
-| `06_Evaluar_Modelos` supera 600 líneas | #10 |
+Ninguna abierta: el backlog está completo.
 
 ## Reglas para código nuevo
 
