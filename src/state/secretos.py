@@ -22,11 +22,12 @@ def _leer_de_secrets(seccion: str, clave: str) -> str:
 
 
 def cargar_configuracion() -> None:
-    """Pasa a src/config/ajustes.py lo que haya en secrets sobre la base de datos."""
+    """Pasa a src/config/ajustes.py lo que haya en secrets y necesiten las capas de abajo."""
     ajustes.configurar(
         backend=_leer_de_secrets("general", "DB_BACKEND"),
         supabase_url=_leer_de_secrets("supabase", "url"),
         supabase_key=_leer_de_secrets("supabase", "key"),
+        clave_modelos=_leer_de_secrets("auth", "model_key"),
     )
 
 

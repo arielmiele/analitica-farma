@@ -36,6 +36,10 @@ from src.ui.avisos_modelos import mostrar_modelos_con_error
 from src.state.estado import estado
 
 
+def _hay_modelos_sin_cargar(resultados):
+    return any("error_carga" in modelo for modelo in resultados.get("modelos_exitosos", []))
+
+
 def main():
     st.title("📊 Evaluación Detallada de Modelos")
     
@@ -61,7 +65,8 @@ def main():
                 id_sesion=estado.sesion
             )
             estado.resultados_benchmarking = resultados_benchmarking
-            st.success("✅ Modelos deserializados automáticamente")
+            if not _hay_modelos_sin_cargar(resultados_benchmarking):
+                st.success("✅ Modelos deserializados automáticamente")
         
         # Mostrar diagnóstico de objetos modelo (debugging)
         with st.expander("📋 Diagnóstico de modelos", expanded=False):
@@ -129,7 +134,8 @@ def main():
                                     usuario=estado.usuario,
                                     id_sesion=estado.sesion
                                 )
-                                st.success("✅ Modelos deserializados correctamente")
+                                if not _hay_modelos_sin_cargar(benchmarking):
+                                    st.success("✅ Modelos deserializados correctamente")
                         else:
                             st.error("❌ ID de benchmarking no válido.")
                             benchmarking = None

@@ -19,6 +19,7 @@ def auditoria(monkeypatch, tmp_path):
     """
     # La configuración es global al proceso: cada test empieza sin nada cargado
     monkeypatch.setattr(ajustes, "_configurado", {})
+    monkeypatch.setenv("AUTH_MODEL_KEY", "clave-de-prueba-para-firmar-modelos")
     registros = []
     monkeypatch.setattr(auditoria_db, "registrar_auditoria", lambda **campos: registros.append(campos))
     # Segunda barrera: cualquier otra conexión SQLite cae en una carpeta temporal.

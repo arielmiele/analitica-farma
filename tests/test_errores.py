@@ -103,7 +103,7 @@ def test_serializar_y_deserializar_lanzan(ids, auditoria):
     with pytest.raises(ErrorDeOperacion, match="serializar"):
         modelo_serializer.serializar_modelo(lambda: None, **ids)
     with pytest.raises(ErrorDeOperacion, match="reconstruir"):
-        modelo_serializer.deserializar_modelo("no es un modelo", **ids)
+        modelo_serializer.deserializar_modelo("no es un modelo", modelo_serializer.firmar("no es un modelo"), **ids)
 
     assert _acciones(auditoria) == ["ERROR_SERIALIZAR_MODELO", "ERROR_DESERIALIZAR_MODELO"]
 
@@ -117,7 +117,9 @@ def test_un_modelo_que_falla_no_arrastra_a_los_demas(ids):
     assert "error_serializacion" in guardado["modelos_exitosos"][1]
     assert "modelo_objeto" not in guardado["modelos_exitosos"][1]
 
-    guardado["modelos_exitosos"][1].update(modelo_serializado="roto", tiene_modelo_objeto=True)
+    guardado["modelos_exitosos"][1].update(
+        modelo_serializado="roto", firma=modelo_serializer.firmar("roto"), tiene_modelo_objeto=True
+    )
     cargado = modelo_serializer.deserializar_modelos_benchmarking(guardado, **ids)["modelos_exitosos"]
 
     assert isinstance(cargado[0]["modelo_objeto"], LinearRegression)

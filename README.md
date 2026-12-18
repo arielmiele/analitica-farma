@@ -118,6 +118,7 @@ Seguimiento de experimentos, versionado de modelos y auditoría avanzada. Planif
   - Solicita acceso a un usuario habilitado. El acceso está restringido y la aplicación no cuenta con gestión de usuarios; solo quienes tengan permisos podrán operar la herramienta.
   - Local: con SQLite (valor por defecto) no requiere servicios externos.
   - Clave de sesión (obligatoria): `[auth] cookie_key` en `.streamlit/secrets.toml` o la variable `AUTH_COOKIE_KEY`. Generarla con `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+  - Firma de los modelos guardados (obligatoria): `[auth] model_key` o `AUTH_MODEL_KEY`, generada igual y distinta de la anterior. Si se cambia, hay que volver a entrenar.
   - Primera ejecución sobre una base sin usuarios: `[auth] admin_password` o `AUTH_ADMIN_PASSWORD`, la contraseña de `admin@analitica-farma.com`.
   - Cloud (Streamlit Community Cloud): configurar Supabase con `DB_BACKEND=supabase`, `SUPABASE_URL` y `SUPABASE_KEY`.
 
