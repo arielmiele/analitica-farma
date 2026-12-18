@@ -10,6 +10,40 @@ from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
 from src.modelos.modelo_serializer import nombre_estimador
 
+# SHAP es caro: con más filas que el máximo se explica una muestra, como (máximo, muestra).
+# En clasificación el máximo es menor porque se evalúa predict_proba, hasta 9 s cada 100 filas.
+FILAS_REGRESION = (2000, 1000)
+FILAS_CLASIFICACION = (500, 500)
+FILAS_FONDO = 50  # filas de referencia contra las que SHAP compara en clasificación
+
+
+def tamano_muestra(modelo, filas):
+    """Filas que se van a explicar si el dataset supera el máximo; None si se explica entero."""
+    clasificacion = isinstance(modelo, Pipeline) and hasattr(modelo[-1], 'predict_proba')
+    maximo, muestra = FILAS_CLASIFICACION if clasificacion else FILAS_REGRESION
+    return muestra if filas > maximo else None
+
+
+def clases_explicadas(modelo, y, nombres=None):
+    """
+    Nombres de las clases, en el orden de predict_proba, y posición de la menos frecuente.
+
+    Args:
+        modelo: Pipeline de clasificación
+        y (pd.Series): Variable objetivo del dataset
+        nombres (list): Etiquetas originales, si el benchmarking las codificó
+    """
+    nombres = [str(n) for n in (nombres or modelo[-1].classes_)]
+    conteo = y.astype(str).value_counts()
+    return nombres, min(range(len(nombres)), key=lambda i: conteo.get(nombres[i], 0))
+
+
+def alcance_explicacion(nombres, minoritaria):
+    """Qué probabilidad explican las importancias, para la pantalla y el reporte."""
+    if len(nombres) == 2:
+        return f"Se explica la probabilidad de la clase «{nombres[minoritaria]}», la menos frecuente."
+    return f"Las importancias promedian las {len(nombres)} clases: {', '.join(nombres)}."
+
 def importancias_por_variable(importancias):
     """
     Convierte la tabla de importancias en {variable: valor}, el formato que lee el reporte.
@@ -28,18 +62,16 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
         max_display: Máximo de features a mostrar
     Returns:
         importancias: DataFrame con importancia media de cada feature
-        shap_values: Valores SHAP calculados
+        shap_values: Valores SHAP calculados, con las filas explicadas (sin escalar) en .data.
+            En clasificación tienen una tercera dimensión: la clase.
     """
-    MAX_ROWS_SHAP = 2000
-    SAMPLE_SIZE = 1000
-
     try:
         log_audit(
             usuario=usuario,
             accion="INICIO_EXPLICACION_SHAP",
             entidad="explicador",
             id_entidad="N/A",
-            detalles=f"Cálculo de importancias SHAP for modelo {nombre_estimador(modelo)}",
+            detalles=f"Cálculo de importancias SHAP para modelo {nombre_estimador(modelo)}",
             id_sesion=id_sesion
         )
 
@@ -65,16 +97,15 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
 
         # Sampling para datasets grandes (SHAP es O(n²) en tiempo)
         X_shap = X
-        sampled = False
-        if len(X) > MAX_ROWS_SHAP:
-            X_shap = X.sample(n=SAMPLE_SIZE, random_state=SEMILLA)
-            sampled = True
+        muestra = tamano_muestra(modelo, len(X))
+        if muestra:
+            X_shap = X.sample(n=muestra, random_state=SEMILLA)
             log_audit(
                 usuario=usuario,
                 accion="SHAP_SAMPLING_APLICADO",
                 entidad="explicador",
                 id_entidad="N/A",
-                detalles=f"Dataset reducido de {len(X)} a {SAMPLE_SIZE} filas para cálculo SHAP",
+                detalles=f"Dataset reducido de {len(X)} a {muestra} filas para cálculo SHAP",
                 id_sesion=id_sesion
             )
 
@@ -83,17 +114,25 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
         datos_shap = modelo[:-1].transform(X_shap.to_numpy(dtype=float))
         modelo = modelo[-1]
 
-        # Selección de explainer según tipo de modelo
+        # Se explica una función y no el objeto: así sirve para cualquier algoritmo
         if hasattr(modelo, 'predict_proba'):
-            explainer = shap.Explainer(modelo, datos_shap)
+            fondo = shap.sample(datos_shap, FILAS_FONDO, random_state=SEMILLA)
+            explainer = shap.Explainer(modelo.predict_proba, fondo, seed=SEMILLA)
         else:
             explainer = shap.Explainer(modelo.predict, datos_shap)
 
         shap_values = explainer(datos_shap)
-        # Importancia media absoluta
+        # Para el gráfico: las filas explicadas, en sus unidades originales
+        shap_values.data = X_shap.to_numpy(dtype=float)
+        shap_values.feature_names = list(X_shap.columns)
+
+        # Importancia media absoluta; en clasificación, promediada entre clases
+        magnitud = np.abs(shap_values.values).mean(axis=0)
+        if magnitud.ndim == 2:
+            magnitud = magnitud.mean(axis=1)
         importancias = pd.DataFrame({
             'feature': X_shap.columns,
-            'importance': np.abs(shap_values.values).mean(axis=0)
+            'importance': magnitud
         }).sort_values('importance', ascending=False).head(max_display)
 
         log_audit(
@@ -102,7 +141,7 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
             entidad="explicador",
             id_entidad="N/A",
             detalles=f"Importancias SHAP calculadas correctamente para modelo {nombre_estimador(modelo)}"
-                     + (f" (muestra de {SAMPLE_SIZE} filas)" if sampled else ""),
+                     + (f" (muestra de {muestra} filas)" if muestra else ""),
             id_sesion=id_sesion
         )
         return importancias, shap_values

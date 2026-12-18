@@ -49,12 +49,14 @@ def test_la_interpretabilidad_muestra_cada_variable_con_su_importancia(ids):
         calidad_datos={"mensaje": "-"},
         benchmarking={"mensaje": "-"},
         modelo_seleccionado={"mensaje": "-"},
-        interpretabilidad={"modelo_id": "Regresion Lineal", "importancias": importancias},
+        interpretabilidad={"modelo_id": "Regresion Lineal", "importancias": importancias,
+                           "alcance": "Se explica la clase falla."},
         nombre_dataset="lotes.csv",
         usuario="usuario-test",
     )
 
     texto = _texto(resultado["pdf_bytes"])
+    assert "Se explica la clase falla." in texto
     assert set(importancias) == {"presion", "temperatura"}
     for variable, valor in importancias.items():
         assert valor > 0

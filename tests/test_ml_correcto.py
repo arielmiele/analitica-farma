@@ -150,9 +150,9 @@ def test_shap_explica_el_estimador_con_los_datos_escalados(datos, ids, monkeypat
 
     tabla, _ = obtener_importancias_shap(modelo, X, **ids)
 
-    estimador, datos_shap = recibido[0]
-    assert estimador is modelo[-1]
-    assert datos_shap.mean(axis=0).tolist() == pytest.approx([0, 0], abs=1e-9)
+    funcion, fondo = recibido[0]
+    assert funcion.__self__ is modelo[-1]
+    assert np.abs(fondo.mean(axis=0)).max() < 0.5  # sin escalar, las medias serían 20 y 100
     assert set(tabla["feature"]) == {"temperatura", "presion"}
     assert "LogisticRegression" in auditoria[0]["detalles"]
 

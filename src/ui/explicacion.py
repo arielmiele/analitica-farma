@@ -6,13 +6,22 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import shap
 
-def mostrar_grafico_importancias(importancias, shap_values, X):
+def _resumen(valores, shap_values):
+    """Summary plot de una matriz filas x variables."""
+    figura = plt.figure(figsize=(8, 4))
+    shap.summary_plot(valores, shap_values.data, feature_names=shap_values.feature_names, show=False)
+    st.pyplot(figura)
+    plt.close(figura)
+
+
+def mostrar_grafico_importancias(importancias, shap_values, clases=None, minoritaria=0):
     """
     Muestra gráficos de importancia de features usando SHAP y matplotlib en Streamlit.
     Args:
         importancias: DataFrame con importancia media de cada feature
-        shap_values: Objeto SHAP values
-        X: DataFrame de features
+        shap_values: Objeto SHAP values, con los datos explicados
+        clases (list): Nombres de las clases; None en regresión
+        minoritaria (int): Clase que se detalla en binaria
     """
     st.subheader("Gráfico de Importancia de Variables (SHAP)")
     st.dataframe(importancias, hide_index=True)
@@ -25,9 +34,17 @@ def mostrar_grafico_importancias(importancias, shap_values, X):
     ax.set_title('Importancia de variables según SHAP')
     plt.xticks(rotation=45, ha='right')
     st.pyplot(fig)
+    plt.close(fig)
 
     # Gráfico summary plot de SHAP
     st.subheader("SHAP Summary Plot")
-    fig2 = plt.figure(figsize=(8, 4))
-    shap.summary_plot(shap_values.values, X, show=False)
-    st.pyplot(fig2)
+    valores = shap_values.values
+    if valores.ndim == 2:
+        _resumen(valores, shap_values)
+    elif len(clases) == 2:
+        st.caption(f"Probabilidad de la clase «{clases[minoritaria]}»")
+        _resumen(valores[:, :, minoritaria], shap_values)
+    else:
+        for indice, pestana in enumerate(st.tabs(clases)):
+            with pestana:
+                _resumen(valores[:, :, indice], shap_values)
