@@ -105,7 +105,6 @@ Al cerrar el issue se borra la fila.
 |---|---|
 | Cómputo de negocio y función cacheada con efectos secundarios en las páginas 05, 06 y 08 | #10 |
 | Cuatro módulos superan 600 líneas | #11 |
-| Modelos guardados sin hash ni versión de scikit-learn | #13 |
 
 ## Reglas para código nuevo
 

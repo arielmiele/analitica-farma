@@ -54,7 +54,7 @@ La numeración de este documento es la del backlog, no la de GitHub. Para `Close
 | 13 | #18 | SHAP en clasificación | #14 | 0,5–1 | Terminado |
 | 14 | #9 | Estado de sesión único | #4, #6 | 1,5–2,5 | Terminado |
 | 15 | #12 | Un solo punto de decisión de backend | #2, #8 | 3–5 | Terminado |
-| 16 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Pendiente |
+| 16 | #13 | Integridad de modelos guardados | #3, #12 | 2–3 | Terminado |
 | 17 | #11 | Partir módulos grandes | #6 (tras #12) | 2,5–4 | Pendiente |
 | 18 | #10 | Servicios y páginas delgadas | #3, #8, #9, #14 | 4–6 | Pendiente |
 
@@ -70,6 +70,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-18 · #13 · Integridad de los modelos guardados
+- Qué cambió: cada modelo se guarda firmado (HMAC-SHA256 con `model_key`) y con sus metadatos; la firma se comprueba antes de `joblib.load`; se llena `benchmarking_modelos.id_dataset`.
+- Por qué: un contenido alterado en la base se habría ejecutado al cargarlo (H7).
+- Resultado medible: ningún camino llama a `joblib.load` sin firma válida.
+- Riesgo y verificación: tests con modelo alterado, sin firma, con otra clave y sin clave; checklist manual.
+- Rompe: hace falta `model_key` para arrancar; los modelos guardados antes no se cargan y hay que volver a entrenar.
 
 ### 2026-12-18 · #12 · Un solo punto de decisión de backend
 - Qué cambió: `backend.elegir` es el único que consulta el backend; `sqlite_conn.conexion` abre, confirma y cierra; la lista de benchmarkings pasa del evaluador a la capa de datos; todas las fechas se guardan en UTC; lo que se envía a Supabase se convierte antes a JSON.
