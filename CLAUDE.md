@@ -8,7 +8,7 @@ analitica-farma: aplicación Streamlit de analítica para datos de procesos farm
 
 ## Fuente de verdad
 
-- El backlog está en `BACKLOG.md` y en los 17 issues de GitHub (5 milestones). Los criterios de aceptación están en ambos. El número del backlog no es el de GitHub: la equivalencia está en `docs/REFACTOR.md`.
+- El backlog está en `BACKLOG.md` y en los 18 issues de GitHub (5 milestones). Los criterios de aceptación están en ambos. El número del backlog no es el de GitHub: la equivalencia está en `docs/REFACTOR.md`.
 - Antes de tocar código leer `docs/ARQUITECTURA.md` y `docs/DECISIONES.md`.
 - Los refactores y su estado están en `docs/REFACTOR.md`.
 - La auditoría y su validación están en `docs/historico/` y no se editan.
@@ -28,7 +28,7 @@ La configuración de `pytest` y `ruff` está en `pyproject.toml`. El despliegue 
 
 - No volver a auditar. No proponer reescribir el proyecto ni cambiar de tecnología: la capa de datos sigue con `sqlite3` y el cliente de Supabase, sin ORM ni herramientas de migración. No agregar funcionalidades nuevas.
 - Sin Scrum, ceremonias ni documentación corporativa. Mantener los documentos breves.
-- Un issue a la vez, en este orden: #4 → #1 → #15 → #16 → #17 → #7 → #5 → #6 → #2 → #3 → #8 → #14 → #9 → #12 → #13 → #11 → #10. No empezar un issue sin sus dependencias cerradas (columna "Depende de" de `docs/REFACTOR.md`).
+- Un issue a la vez, en este orden: #4 → #1 → #15 → #16 → #17 → #7 → #5 → #6 → #2 → #3 → #8 → #14 → #18 → #9 → #12 → #13 → #11 → #10. No empezar un issue sin sus dependencias cerradas (columna "Depende de" de `docs/REFACTOR.md`).
 - Los issues con etiqueta `decisión` obligan a elegir. No decidir por cuenta propia: presentar las opciones y registrar la elegida en `docs/DECISIONES.md`.
 - Al cerrar un issue: agregar la entrada en `docs/REFACTOR.md` y marcarlo como terminado; si hubo elección, anotarla en `docs/DECISIONES.md`; borrar de `docs/ARQUITECTURA.md` la brecha que resuelve. Donde un issue dice "CHANGELOG", se entiende `docs/REFACTOR.md`.
 - Tras #8, #9, #10, #11, #12, #13 y #14, correr la verificación manual de `docs/REFACTOR.md`.

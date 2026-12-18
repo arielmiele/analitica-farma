@@ -71,7 +71,7 @@ else:
         """)
         st.dataframe(df.head(), use_container_width=True)
         st.write("**Tipos de variables:**")
-        tipos = pd.DataFrame({"Columna": df.columns, "Tipo": df.dtypes.values})
+        tipos = pd.DataFrame({"Columna": df.columns, "Tipo": df.dtypes.astype(str).values})
         st.dataframe(tipos, use_container_width=True, height=300)
         st.caption("Variables numéricas permiten análisis estadístico y visualizaciones como histogramas y boxplots. Las categóricas son útiles para análisis de frecuencia y segmentación.")
 

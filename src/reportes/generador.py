@@ -401,7 +401,8 @@ def generar_reporte_completo(
         mid = interpretabilidad.get("modelo_id", "N/D")
         pdf.set_font("Helvetica", "", 10)
         pdf.set_x(pdf.l_margin)
-        pdf.cell(0, 7, f"Modelo analizado: {_s(mid)}", new_x="LMARGIN", new_y="NEXT")
+        encabezado = f"Modelo analizado: {mid}\n{interpretabilidad.get('alcance', '')}".strip()
+        pdf.multi_cell(0, 7, _s(encabezado), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
 
         importancias = interpretabilidad.get("importancias", {})

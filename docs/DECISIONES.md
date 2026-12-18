@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Qué se explica en clasificación (#18)
+- **Contexto:** SHAP solo explicaba algunos algoritmos, y en clasificación hay un valor por clase.
+- **Decisión:** se explica `predict_proba` para todos. En binaria el gráfico de detalle es de la clase menos frecuente; en multiclase el ranking promedia las clases y hay un gráfico por pestaña. Muestra de hasta 500 filas.
+- **Descartado:** la segunda etiqueta por orden alfabético; una pestaña por clase en binaria; solo el ranking en multiclase; un explainer distinto por algoritmo.
+- **Consecuencias:** las importancias están en unidades de probabilidad. Tarda más en los modelos que antes usaban un explainer propio.
+
 ### Métrica de validación cruzada y clases con pocas muestras (#14)
 - **Contexto:** la validación cruzada usaba siempre `accuracy`, que da un puntaje alto a un modelo que ignora la clase minoritaria. La partición no se estratificaba.
 - **Decisión:** en clasificación el defecto es F1 macro, con balanced accuracy y accuracy como alternativas al entrenar; regresión sigue con R². La validación cruzada usa la métrica con que se entrenó. El ranking sigue por accuracy de test. Si alguna clase no permite estratificar, se parte al azar y se avisa; también se avisa con menos de 5 filas por clase en entrenamiento.

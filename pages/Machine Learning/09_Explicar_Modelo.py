@@ -1,5 +1,11 @@
 import streamlit as st
-from src.modelos.explicador import importancias_por_variable, obtener_importancias_shap
+from src.modelos.explicador import (
+    alcance_explicacion,
+    clases_explicadas,
+    importancias_por_variable,
+    obtener_importancias_shap,
+    tamano_muestra,
+)
 from src.modelos.entrenador import cargar_modelo_entrenado, obtener_ultimo_benchmarking, preparar_datos_para_ml
 from src.datos.cargador import cargar_datos_entrada
 from src.ui.explicacion import mostrar_grafico_importancias
@@ -99,13 +105,6 @@ with st.expander("ℹ️ ¿Por qué es importante este análisis?", expanded=Fal
     """)
 
 if st.button("Explicar modelo"):
-    # Advertencia para datasets grandes
-    if X is not None and len(X) > 2000:
-        st.info(
-            f"⏳ El dataset tiene {len(X):,} filas. SHAP utilizará una muestra de 1.000 filas para "
-            "el cálculo. Esto puede tardar 1-3 minutos.",
-            icon="⚠️"
-        )
     with st.spinner("Calculando importancias SHAP..."):
         try:
             modelo = cargar_modelo_entrenado(modelo_id)
@@ -160,23 +159,36 @@ if st.button("Explicar modelo"):
                         id_sesion=session.obtener_estado("id_sesion", "sin_sesion")
                     )
                     st.stop()
+                muestra = tamano_muestra(modelo, len(X_pre))
+                if muestra:
+                    st.info(
+                        f"⏳ El dataset tiene {len(X_pre):,} filas. SHAP utilizará una muestra de {muestra:,} "
+                        "para el cálculo. Esto puede tardar 1-3 minutos.",
+                        icon="⚠️"
+                    )
                 importancias, shap_values = obtener_importancias_shap(
                     modelo,
                     X_pre,
                     id_sesion=session.obtener_estado("id_sesion", "sin_sesion"),
                     usuario=session.obtener_estado("usuario_id", "sistema")
                 )
+                clases, minoritaria, alcance = None, 0, ""
+                if shap_values.values.ndim == 3:  # clasificación: un valor por clase
+                    clases, minoritaria = clases_explicadas(modelo, y, benchmarking.get("clases"))
+                    alcance = alcance_explicacion(clases, minoritaria)
+                    st.info(alcance)
                 # Guardar interpretabilidad en la sesión
                 interpretabilidad_data = {
                     'importancias': importancias_por_variable(importancias),
                     'shap_values': shap_values.tolist() if hasattr(shap_values, 'tolist') else shap_values,
                     'columnas': list(X_pre.columns),
                     'modelo_id': modelo_id,
+                    'alcance': alcance,
                     'usuario': session.obtener_estado("usuario_id", "sistema"),
                     'id_sesion': session.obtener_estado("id_sesion", "sin_sesion")
                 }
                 session.guardar_estado("interpretabilidad", interpretabilidad_data)
-                mostrar_grafico_importancias(importancias, shap_values, X_pre)
+                mostrar_grafico_importancias(importancias, shap_values, clases, minoritaria)
                 st.success("Explicación generada correctamente.")
                 log_audit(
                     usuario=session.obtener_estado("usuario_id", "sistema"),
