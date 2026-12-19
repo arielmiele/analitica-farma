@@ -63,7 +63,7 @@ def test_en_pantalla_la_figura_toma_una_fraccion_del_ancho(monkeypatch):
     columnas, mostradas = [], []
 
     class Columna:
-        def image(self, imagen, use_container_width):
+        def image(self, imagen, width):
             mostradas.append(imagen[:4])
 
     monkeypatch.setattr(graficos.st, "columns", lambda partes: columnas.append(partes) or (Columna(), None))

@@ -37,7 +37,7 @@ Esta página valida automáticamente los tipos de datos y formatos de fecha para
 # Verificar si hay datos cargados
 if estado.df is None:
     st.warning("⚠️ No hay datos cargados. Por favor, carga un dataset primero en la página 'Cargar Datos'.")
-    if st.button("Ir a Cargar Datos", use_container_width=True):
+    if st.button("Ir a Cargar Datos", width="stretch"):
         st.switch_page("pages/Datos/01_Cargar_Datos.py")
 else:
     usuario = estado.usuario
@@ -134,9 +134,9 @@ else:
                 st.write("#### Aplicar correcciones")
                 col1, col2 = st.columns(2)
                 with col1:
-                    cancelar = st.form_submit_button("❌ Cancelar", use_container_width=True)
+                    cancelar = st.form_submit_button("❌ Cancelar", width="stretch")
                 with col2:
-                    aplicar = st.form_submit_button("✅ Aplicar correcciones seleccionadas", use_container_width=True)
+                    aplicar = st.form_submit_button("✅ Aplicar correcciones seleccionadas", width="stretch")
             # Procesar resultados del formulario
             if cancelar:
                 estado.validacion_realizada = False
@@ -219,7 +219,7 @@ else:
         st.write("#### Resumen de duplicados encontrados")
         if info is not None and info.get('cantidad', 0) == 0:
             st.success("✅ No se detectaron registros duplicados en el dataset.")
-            if st.button("➡️ Continuar con el análisis de calidad", use_container_width=True):
+            if st.button("➡️ Continuar con el análisis de calidad", width="stretch"):
                 estado.validacion_completa = True
                 st.switch_page("pages/Datos/03_Analizar_Calidad.py")
         else:
@@ -241,7 +241,7 @@ else:
                 st.write(f"Mostrando {len(df_duplicados)} ejemplos de registros duplicados:")
                 st.dataframe(df_duplicados)
             # Botón para gestionar duplicados
-            if st.button("Gestionar duplicados", use_container_width=True):
+            if st.button("Gestionar duplicados", width="stretch"):
                 # Ejemplo: eliminar duplicados antes de pasar a la siguiente página
                 try:
                     df_sin_duplicados = estado.df.drop_duplicates()
@@ -294,7 +294,7 @@ else:
             variables_disponibles,
             default=['anio', 'mes', 'dia', 'dia_semana']
         )
-        if st.button("➕ Extraer variables derivadas", use_container_width=True, disabled=not variables_seleccionadas):
+        if st.button("➕ Extraer variables derivadas", width="stretch", disabled=not variables_seleccionadas):
             with st.spinner("Extrayendo variables derivadas de la fecha..."):
                 try:
                     df_nuevo = extraer_variables_fecha(

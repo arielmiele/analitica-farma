@@ -50,7 +50,7 @@ def test_se_dibuja_todo_y_al_redibujar_no_se_repite_la_auditoria(auditoria, tipo
     pagina = _pagina(_resultados(tipo))
 
     assert not pagina.exception and not pagina.error
-    assert len(pagina.get("imgs")) == graficos
+    assert len(pagina.get("image")) == graficos
     assert [r["accion"] for r in auditoria].count("EVALUAR_MODELO") == 1
     assert not [r["accion"] for r in auditoria if r["accion"].startswith("ERROR")]
 
@@ -68,7 +68,7 @@ def test_sin_modelo_no_se_inventan_predicciones(tipo):
     pagina = _pagina(resultados)
 
     assert not pagina.exception
-    assert len(pagina.get("imgs")) == 1  # solo las métricas guardadas
+    assert len(pagina.get("image")) == 1  # solo las métricas guardadas
     assert not pagina.tabs
     assert any("no se muestran gráficos" in w.value for w in pagina.warning)
 

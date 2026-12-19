@@ -35,7 +35,7 @@ def deslogueo():
         st.title("🧪 ¡Bienvenido a Analítica Farma!")
         st.info("Para acceder a la aplicación, por favor inicia sesión.")
         st.warning("Debes loguearte para acceder a las funcionalidades de la plataforma.")
-        if st.button("Ir a Logueo", use_container_width=True):
+        if st.button("Ir a Logueo", width="stretch"):
             st.switch_page("pages/00_Logueo.py")
         return
 
@@ -61,11 +61,11 @@ def deslogueo():
     col1, col2 = st.columns(2)
        
     with col1:
-        if st.button("🚪 Deslogueo", use_container_width=True):
+        if st.button("🚪 Deslogueo", width="stretch"):
             SessionManager.logout()
             st.rerun()
     with col2:
-        if st.button("📊 Cargar datos", use_container_width=True):
+        if st.button("📊 Cargar datos", width="stretch"):
             st.switch_page("pages/Datos/01_Cargar_Datos.py")
 
 # Crear el layout con sidebar permanente

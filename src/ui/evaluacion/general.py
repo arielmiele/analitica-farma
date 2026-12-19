@@ -148,7 +148,7 @@ def historial() -> None:
             st.warning(f"No se pudo cargar el historial: {e}")
             return
         if filas:
-            st.dataframe(tablas.tabla_historial(filas), use_container_width=True, hide_index=True)
+            st.dataframe(tablas.tabla_historial(filas), width="stretch", hide_index=True)
         else:
             st.info("No hay ejecuciones registradas aún.")
 
@@ -162,5 +162,5 @@ def proximos_pasos() -> None:
     ]
     for columna, (etiqueta, pagina) in zip(st.columns(3), destinos, strict=True):
         with columna:
-            if st.button(etiqueta, use_container_width=True):
+            if st.button(etiqueta, width="stretch"):
                 st.switch_page(f"pages/Machine Learning/{pagina}.py")

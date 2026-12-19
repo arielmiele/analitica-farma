@@ -91,7 +91,7 @@ if tipo_carga == "Subir archivo CSV":
         st.error(f"⛔ El archivo es demasiado grande ({uploaded_file.size / (1024*1024):.1f} MB). El tamaño máximo permitido es {MAX_FILE_SIZE_MB} MB.")
         uploaded_file = None
 
-    cargar_btn = st.button("Cargar Datos", use_container_width=True, disabled=uploaded_file is None)
+    cargar_btn = st.button("Cargar Datos", width="stretch", disabled=uploaded_file is None)
     if cargar_btn and uploaded_file is not None:
         with st.spinner("Cargando y procesando el archivo..."):
             df, metadatos, warnings, metadatos_validacion = procesar_archivo_csv(uploaded_file)
@@ -123,7 +123,7 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
         opciones = {f"{ds['nombre']} ({ds['id_dataset'][:8]}...)": ds['id_dataset'] for ds in datasets}
         seleccion = st.selectbox("Selecciona un dataset guardado:", options=list(opciones.keys()))
         if seleccion:
-            if st.button("Cargar dataset seleccionado", use_container_width=True):
+            if st.button("Cargar dataset seleccionado", width="stretch"):
                 dataset_id = opciones[seleccion]
                 try:
                     df = cargar_dataset_fisico(dataset_id)
@@ -155,14 +155,14 @@ if estado.df is not None:
         """)
         st.write(f"**Archivo cargado:** `{estado.filename}`")
         st.write(f"- **Filas:** {df.shape[0]}  |  **Columnas:** {df.shape[1]}")
-        st.dataframe(df.head(10), use_container_width=True)
+        st.dataframe(df.head(10), width="stretch")
         st.divider()
         # Opción para guardar el dataset cargado localmente
         if tipo_carga == "Subir archivo CSV":
             with st.expander("💾 Guardar dataset localmente", expanded=False):
                 nombre_dataset = st.text_input("Nombre del dataset", value=estado.filename or "")
                 descripcion_dataset = st.text_area("Descripción", value="")
-                guardar_btn = st.button("Guardar localmente", use_container_width=True, disabled=not nombre_dataset)
+                guardar_btn = st.button("Guardar localmente", width="stretch", disabled=not nombre_dataset)
                 if guardar_btn:
                     id_usuario_creador = estado.usuario_id or 1
                     df = estado.df
@@ -227,9 +227,9 @@ if estado.df is not None:
     st.divider()
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("🔄 Cargar un dataset diferente", use_container_width=True):
+        if st.button("🔄 Cargar un dataset diferente", width="stretch"):
             estado.cargar_dataset(None, None, None, None)
             st.rerun()
     with col2:
-        if st.button("➡️ Validar Datos", use_container_width=True):
+        if st.button("➡️ Validar Datos", width="stretch"):
             st.switch_page("pages/Datos/02_Validar_Datos.py")

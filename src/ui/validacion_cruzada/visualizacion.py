@@ -365,7 +365,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
         fig.update_yaxes(title_text="Gap (Train - Val)", row=2, col=1)
         
         # Mostrar gráfico
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         
     except Exception as e:
         st.error(f"❌ Error al crear gráfico de curvas de aprendizaje: {str(e)}")
@@ -379,7 +379,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                 'Score_Validacion': validation_scores_mean,
                 'Gap_Overfitting': overfitting_gap if overfitting_gap else [0] * len(train_sizes)
             })
-            st.dataframe(df_curves, use_container_width=True)
+            st.dataframe(df_curves, width="stretch")
 
 
 def mostrar_interpretacion_gap(learning_curves):

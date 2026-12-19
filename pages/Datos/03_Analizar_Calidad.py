@@ -69,10 +69,10 @@ else:
         st.markdown("""
         **Objetivo:** Observar las primeras filas y los tipos de variables para familiarizarse con la estructura y el contenido del dataset.
         """)
-        st.dataframe(df.head(), use_container_width=True)
+        st.dataframe(df.head(), width="stretch")
         st.write("**Tipos de variables:**")
         tipos = pd.DataFrame({"Columna": df.columns, "Tipo": df.dtypes.astype(str).values})
-        st.dataframe(tipos, use_container_width=True, height=300)
+        st.dataframe(tipos, width="stretch", height=300)
         st.caption("Variables numéricas permiten análisis estadístico y visualizaciones como histogramas y boxplots. Las categóricas son útiles para análisis de frecuencia y segmentación.")
 
     with tab2:
@@ -82,12 +82,12 @@ else:
         **Objetivo:** Resumir la tendencia central, dispersión y valores extremos de las variables. Permite detectar posibles errores, outliers y rangos inesperados.
         """)
         st.write("**Variables numéricas:**")
-        st.dataframe(df.describe().T, use_container_width=True, height=300)
+        st.dataframe(df.describe().T, width="stretch", height=300)
         st.caption("Valores atípicos en mínimo/máximo o una desviación estándar muy alta pueden indicar outliers o errores de carga.")
         st.write("**Variables categóricas:**")
         cat_cols = df.select_dtypes(include=['object', 'category']).columns
         if len(cat_cols) > 0:
-            st.dataframe(df[cat_cols].describe().T, use_container_width=True, height=300)
+            st.dataframe(df[cat_cols].describe().T, width="stretch", height=300)
             st.caption("Categorías con muy baja frecuencia pueden ser errores, valores nulos o categorías poco informativas.")
         else:
             st.info("No hay variables categóricas.")
@@ -103,7 +103,7 @@ else:
         nulos_df = pd.DataFrame({"Nulos": nulos, "%": nulos_pct})
         cols_con_nulos = nulos_df[nulos_df["Nulos"] > 0]
         if not cols_con_nulos.empty:
-            st.dataframe(cols_con_nulos, use_container_width=True)
+            st.dataframe(cols_con_nulos, width="stretch")
             st.caption("Columnas con alto porcentaje de nulos pueden requerir imputación, eliminación o revisión de la fuente de datos.")
         else:
             st.success("No se detectaron valores nulos en ninguna columna.")
@@ -124,10 +124,10 @@ else:
         if len(num_cols) > 0:
             col = st.selectbox("Selecciona una variable numérica", num_cols)
             fig = px.histogram(df, x=col, nbins=30, title=f"Histograma de {col}")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             st.caption("Distribuciones sesgadas o multimodales pueden requerir transformaciones o segmentación adicional.")
             fig2 = px.density_contour(df, x=col, title=f"Densidad de {col}")
-            st.plotly_chart(fig2, use_container_width=True)
+            st.plotly_chart(fig2, width="stretch")
         else:
             st.info("No hay variables numéricas.")
         if len(cat_cols) > 0:
@@ -135,10 +135,10 @@ else:
             vc = df[col_cat].value_counts().reset_index()
             vc.columns = [col_cat, 'count']
             fig = px.bar(vc, x=col_cat, y='count', title=f"Frecuencia de {col_cat}")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             st.caption("Categorías dominantes pueden indicar desbalance o necesidad de agrupar valores poco frecuentes.")
             fig2 = px.pie(df, names=col_cat, title=f"Distribución de {col_cat}")
-            st.plotly_chart(fig2, use_container_width=True)
+            st.plotly_chart(fig2, width="stretch")
 
     with tab5:
         # === SECCIÓN 5: Comparativa con la variable objetivo ===
@@ -188,20 +188,20 @@ else:
         else:
             if len(explicativas_cols) > 15:
                 st.warning("Has seleccionado más de 15 variables explicativas. El procesamiento puede tardar. Considera reducir la selección.")
-            if st.button("Mostrar análisis comparativo y avanzado", use_container_width=True):
+            if st.button("Mostrar análisis comparativo y avanzado", width="stretch"):
                 target_is_cat = (df[target_col].dtype == 'object' or str(df[target_col].dtype).startswith('category') or df[target_col].nunique() < 10)
                 if target_is_cat:
                     st.markdown("### Boxplot de variables numéricas por clase de la variable objetivo")
                     for col in explicativas_cols:
                         if col in num_cols_tab5:
                             fig = px.box(df, x=target_col, y=col, points="outliers", title=f"Boxplot de {col} según {target_col}")
-                            st.plotly_chart(fig, use_container_width=True)
+                            st.plotly_chart(fig, width="stretch")
                     st.markdown("### Distribución de variables categóricas vs objetivo")
                     for col in explicativas_cols:
                         if col in cat_cols_tab5 and col != target_col:
                             cross = pd.crosstab(df[col], df[target_col])
                             fig = px.bar(cross, barmode="group", title=f"{col} vs {target_col}")
-                            st.plotly_chart(fig, use_container_width=True)
+                            st.plotly_chart(fig, width="stretch")
                 else:
                     st.markdown("### Scatter plots de variables numéricas coloreados por la variable objetivo")
                     scatter_cols = [col for col in explicativas_cols if col in num_cols_tab5 and col != target_col]
@@ -210,13 +210,13 @@ else:
                         for i, col in enumerate(scatter_cols):
                             fig = px.scatter(df, x=col, y=target_col, color=target_col, title=f"{col} vs {target_col}")
                             with (c1 if i % 2 == 0 else c2):
-                                st.plotly_chart(fig, use_container_width=True)
+                                st.plotly_chart(fig, width="stretch")
                     st.markdown("### Boxplot de la variable objetivo por categorías")
                     cat_exp_cols = [col for col in explicativas_cols if col in cat_cols_tab5]
                     if cat_exp_cols:
                         for col in cat_exp_cols:
                             fig = px.box(df, x=col, y=target_col, points="outliers", title=f"Boxplot de {target_col} según {col}")
-                            st.plotly_chart(fig, use_container_width=True)
+                            st.plotly_chart(fig, width="stretch")
                     else:
                         st.info("No hay variables categóricas seleccionadas para comparar con la variable objetivo.")
                 st.caption("Estos gráficos ayudan a identificar relaciones predictivas y patrones útiles para el modelado.")
@@ -267,8 +267,8 @@ else:
     # Botones de navegación al final de la página (siempre visibles)
     nav_col1, nav_col2 = st.columns(2)
     with nav_col1:
-        if st.button("⬅️ Volver a Validar Datos", use_container_width=True, key="btn_volver_validar"):
+        if st.button("⬅️ Volver a Validar Datos", width="stretch", key="btn_volver_validar"):
             st.switch_page("pages/Datos/02_Validar_Datos.py")
     with nav_col2:
-        if st.button("➡️ Configurar Datos", use_container_width=True, key="btn_ir_configurar"):
+        if st.button("➡️ Configurar Datos", width="stretch", key="btn_ir_configurar"):
             st.switch_page("pages/Datos/04_Configurar_Datos.py")

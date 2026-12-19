@@ -1,6 +1,6 @@
 # Solo lo que el código usa directamente; pip instala el resto.
 # Aplicación
-streamlit==1.46.0
+streamlit==1.68.0
 streamlit-authenticator==0.3.3
 bcrypt==4.2.1
 

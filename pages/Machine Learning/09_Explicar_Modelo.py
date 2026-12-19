@@ -229,10 +229,10 @@ if st.button("Explicar modelo"):
 st.markdown("---")
 col1, col2 = st.columns(2)
 with col1:
-    if st.button("🔙 Volver a Recomendación de Modelo", use_container_width=True):
+    if st.button("🔙 Volver a Recomendación de Modelo", width="stretch"):
         st.switch_page("pages/Machine Learning/08_Recomendar_Modelo.py")
 with col2:
-    if st.button("📊 Ir a la Generación de Reporte", use_container_width=True):
+    if st.button("📊 Ir a la Generación de Reporte", width="stretch"):
         st.switch_page("pages/Reportes/10_Reporte.py")
 
 # Si ocurre un error crítico en la carga, mostrar depuración y detener ejecución
