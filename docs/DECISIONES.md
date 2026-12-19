@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Streamlit 1.68.0 y el mismo autenticador (ST-1)
+- **Contexto:** la app usaba 1.46.0 y la última era 1.68.0. El principal riesgo era el login: `streamlit-authenticator` 0.3.3 no pone tope de versión, pero nada confirmaba que funcionara con el servidor nuevo (desde 1.57).
+- **Decisión:** salto directo a 1.68.0. El autenticador queda en 0.3.3, que pasó los tests y el recorrido en navegador. `use_container_width=True` pasa a `width="stretch"`.
+- **Descartado:** dos pasos (1.57 y después la última) o quedarse; subir el autenticador a 0.4.2, que cambia su API y el formato de las credenciales.
+- **Consecuencias:** Streamlit ahora trae Starlette y Uvicorn. Requiere Python 3.11 o superior.
+
 ### Servicios sin caché y páginas como orquestadoras (#10)
 - **Contexto:** el entrenamiento vivía en una función con `st.cache_data` que auditaba y leía la sesión, invalidada con un contador; las páginas 05, 06 y 08 calculaban y auditaban.
 - **Decisión:** `src/services/` orquesta y audita. Solo entrena el botón «Iniciar evaluación»; los resultados viven en la sesión y en la base. El cálculo va al dominio y la presentación a `src/ui/`. Al redibujar no se repite la auditoría: cada modelo evaluado se registra una vez y los gráficos ya no registran sus éxitos.

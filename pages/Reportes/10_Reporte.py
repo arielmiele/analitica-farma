@@ -55,19 +55,19 @@ if estado.reporte_generado and estado.resultado_reporte:
         data=resultado['pdf_bytes'],
         file_name=resultado['nombre_archivo'],
         mime="application/pdf",
-        use_container_width=True
+        width="stretch"
     )
     st.markdown("---")
     st.info("""
     ¡Gracias por utilizar la aplicación de Analítica Farma!
     Si tienes sugerencias o necesitas soporte, contacta al equipo de datos industriales.
     """)
-    if st.button("🔒 Cerrar sesión y salir", use_container_width=True):
+    if st.button("🔒 Cerrar sesión y salir", width="stretch"):
         SessionManager.logout()
         st.success("Sesión finalizada correctamente. Puedes cerrar la ventana o volver a la pantalla de inicio.")
         st.rerun()
 else:
-    if st.button("📄 Generar y descargar reporte completo", use_container_width=True):
+    if st.button("📄 Generar y descargar reporte completo", width="stretch"):
         with st.spinner("Generando reporte PDF..."):
             try:
                 resultado = generar_reporte_completo(
@@ -135,5 +135,5 @@ else:
 
 # Botón de navegación
 st.markdown("---")
-if st.button("🔙 Volver a Explicación de Modelo", use_container_width=True):
+if st.button("🔙 Volver a Explicación de Modelo", width="stretch"):
     st.switch_page("pages/Machine Learning/09_Explicar_Modelo.py")

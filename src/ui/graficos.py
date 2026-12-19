@@ -13,4 +13,4 @@ def mostrar_figura(figura) -> None:
     figura.savefig(imagen, format="png", dpi=200, bbox_inches="tight")
     fraccion = min(figura.get_figwidth() / PULGADAS_DE_ANCHO_COMPLETO, 0.99)
     columna, _ = st.columns([fraccion, 1 - fraccion])
-    columna.image(imagen.getvalue(), use_container_width=True)
+    columna.image(imagen.getvalue(), width="stretch")

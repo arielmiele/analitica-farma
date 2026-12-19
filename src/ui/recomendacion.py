@@ -180,8 +180,8 @@ def _proximos_pasos() -> None:
     st.subheader("⏩ Próximos pasos")
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("🔙 Volver a Evaluar Modelos", use_container_width=True):
+        if st.button("🔙 Volver a Evaluar Modelos", width="stretch"):
             st.switch_page("pages/Machine Learning/06_Evaluar_Modelos.py")
     with col2:
-        if st.button("🧠 Explicar Modelo", use_container_width=True):
+        if st.button("🧠 Explicar Modelo", width="stretch"):
             st.switch_page("pages/Machine Learning/09_Explicar_Modelo.py")

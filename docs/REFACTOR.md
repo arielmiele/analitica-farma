@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-19 · ST-1 · Streamlit 1.68.0
+- **Qué cambió:** Streamlit 1.46.0 → 1.68.0; `use_container_width` reemplazado por `width`; dos tests ajustados (`AppTest` llama `image` a lo que antes llamaba `imgs`).
+- **Por qué:** versión atrasada y sin las skills oficiales, que vienen en el paquete desde la 1.57.
+- **Resultado medible:** usos de `use_container_width` 56 → 0; 248 tests en verde.
+- **Riesgo y verificación:** login y aspecto. `ruff` y `pytest` en Python 3.13; recorrido en navegador con datos sintéticos (login, clave errónea, las páginas, logout y recarga), sin avisos de obsolescencia; más prueba manual.
+
 ### 2026-12-18 · #10 · Servicios y páginas delgadas
 - **Qué cambió:** nueva capa `src/services/` (entrenamiento, evaluación, recomendación, sesión); las páginas 05, 06 y 08 quedan como orquestadoras, con las vistas en `src/ui/` y el cálculo en `src/modelos/`. Sin `st.cache_data` en el entrenamiento ni `trigger_key`.
 - **Por qué:** las páginas mezclaban interfaz, cálculo y auditoría, y no se podían probar ni explicar.

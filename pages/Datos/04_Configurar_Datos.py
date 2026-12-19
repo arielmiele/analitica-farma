@@ -29,7 +29,7 @@ para el análisis y modelado.
 # Verificar si hay datos cargados
 if estado.df is None:
     st.warning("⚠️ No hay datos cargados. Por favor, carga un dataset primero en la página 'Cargar Datos'.")
-    if st.button("Ir a Cargar Datos", use_container_width=True):
+    if st.button("Ir a Cargar Datos", width="stretch"):
         st.switch_page("pages/Datos/01_Cargar_Datos.py")
 else:
     # Mostrar información del dataset cargado
@@ -50,14 +50,14 @@ else:
         
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("🔢 Regresión", use_container_width=True):
+            if st.button("🔢 Regresión", width="stretch"):
                 estado.tipo_problema = "regresion"
                 estado.paso_configuracion = 1
                 log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=estado.filename, detalles="Usuario seleccionó problema de regresión", id_sesion=estado.sesion)
                 st.rerun()
                 
         with col2:
-            if st.button("🏷️ Clasificación", use_container_width=True):
+            if st.button("🏷️ Clasificación", width="stretch"):
                 estado.tipo_problema = "clasificacion"
                 estado.paso_configuracion = 1
                 log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=estado.filename, detalles="Usuario seleccionó problema de clasificación", id_sesion=estado.sesion)
@@ -75,7 +75,7 @@ else:
             columnas_candidatas = estado.df.select_dtypes(include=['number']).columns.tolist()
             if not columnas_candidatas:
                 st.error("❌ No se encontraron columnas numéricas en el dataset. Una regresión requiere una variable objetivo numérica.")
-                if st.button("⬅️ Volver atrás", use_container_width=True):
+                if st.button("⬅️ Volver atrás", width="stretch"):
                     estado.paso_configuracion = 0
                     st.rerun()
         else:  # clasificación
@@ -115,7 +115,7 @@ else:
             # Botones de navegación
             col1, col2 = st.columns([1, 2])
             with col1:
-                if st.button("⬅️ Cambiar tipo de problema", use_container_width=True):
+                if st.button("⬅️ Cambiar tipo de problema", width="stretch"):
                     estado.paso_configuracion = 0
                     estado.tipo_problema = None
                     st.rerun()
@@ -137,7 +137,7 @@ else:
                     if not es_valida:
                         st.error(f"❌ {mensaje}")
                     else:
-                        if st.button("✅ Confirmar selección", use_container_width=True):
+                        if st.button("✅ Confirmar selección", width="stretch"):
                             # Guardar configuración
                             configuracion = {
                                 "tipo_problema": estado.tipo_problema,
@@ -225,13 +225,13 @@ else:
         # Botones de navegación
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("⬅️ Modificar configuración", use_container_width=True):
+            if st.button("⬅️ Modificar configuración", width="stretch"):
                 estado.paso_configuracion = 1
                 estado.configuracion_validada = False
                 st.rerun()
         
         with col2:
-            if st.button("➡️ Entrenar Modelos", use_container_width=True):
+            if st.button("➡️ Entrenar Modelos", width="stretch"):
                 # Registrar acción
                 log_audit(
                     usuario=usuario_id, 
