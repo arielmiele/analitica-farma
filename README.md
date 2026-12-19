@@ -133,6 +133,18 @@ Seguimiento de experimentos, versionado de modelos y auditoría avanzada. Planif
 
 ---
 
+## Skills de Streamlit para asistentes de código
+
+Opcional. Desde la versión 1.57, Streamlit incluye documentación para asistentes como Claude Code. Se instala una vez por usuario, para todos los proyectos:
+
+```bash
+streamlit skills --global
+```
+
+La skill queda en la carpeta del usuario (`~/.claude/skills` y `~/.agents/skills`), no en el repositorio, y en cada proyecto usa la documentación del Streamlit instalado allí.
+
+---
+
 ## Tests y lint
 
 ```bash
