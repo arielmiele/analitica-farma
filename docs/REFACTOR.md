@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-19 · ST-2 · Skills de Streamlit
+- **Qué cambió:** skills oficiales instaladas para el usuario; el README explica cómo.
+- **Por qué:** ST-3 y ST-4 revisan la app contra ellas.
+- **Resultado medible:** desde el repo, la skill encuentra la documentación del Streamlit 1.68.0 del `.venv`.
+- **Riesgo y verificación:** sin cambios de código; la skill aparece en Claude Code y su script de búsqueda responde.
+
 ### 2026-12-19 · ST-1 · Streamlit 1.68.0
 - **Qué cambió:** Streamlit 1.46.0 → 1.68.0; `use_container_width` reemplazado por `width`; dos tests ajustados (`AppTest` llama `image` a lo que antes llamaba `imgs`).
 - **Por qué:** versión atrasada y sin las skills oficiales, que vienen en el paquete desde la 1.57.

@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Skills de Streamlit instaladas para el usuario (ST-2)
+- **Contexto:** desde la 1.57 las skills vienen en el paquete y `streamlit skills` las instala en el proyecto, con enlaces, o para el usuario.
+- **Decisión:** `streamlit skills --global`. Instala una skill que busca en cada proyecto la documentación del Streamlit instalado.
+- **Descartado:** enlaces solo en este proyecto: en Windows exigen el Modo de desarrollador y repetir el comando en cada clon.
+- **Consecuencias:** el repositorio no cambia ni hay nada que ignorar en Git. Cada máquina la instala por su cuenta, y puede actualizarse sola al arrancar una app con un Streamlit más nuevo.
+
 ### Streamlit 1.68.0 y el mismo autenticador (ST-1)
 - **Contexto:** la app usaba 1.46.0 y la última era 1.68.0. El principal riesgo era el login: `streamlit-authenticator` 0.3.3 no pone tope de versión, pero nada confirmaba que funcionara con el servidor nuevo (desde 1.57).
 - **Decisión:** salto directo a 1.68.0. El autenticador queda en 0.3.3, que pasó los tests y el recorrido en navegador. `use_container_width=True` pasa a `width="stretch"`.

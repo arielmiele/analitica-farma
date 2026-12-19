@@ -11,7 +11,7 @@ Abierto el 19/12/2026, después de cerrar el refactor de [BACKLOG.md](BACKLOG.md
 | # | Issue | Tarea | Depende de | Decisión | Estado |
 |---|---|---|---|---|---|
 | ST-1 | #43 | Actualizar Streamlit | — | sí | Terminado |
-| ST-2 | #44 | Instalar las skills de Streamlit | ST-1 | sí | Pendiente |
+| ST-2 | #44 | Instalar las skills de Streamlit | ST-1 | sí | Terminado |
 | ST-3 | #45 | Revisión técnica de la app | ST-2 | — | Pendiente |
 | ST-4 | #46 | Revisión del flujo de usuario | ST-2 | sí | Pendiente |
 | ST-5 | #47 | Aplicar las mejoras técnicas | ST-3 | — | Pendiente |
