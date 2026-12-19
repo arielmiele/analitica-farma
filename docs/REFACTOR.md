@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-19 · ST-5 (tanda A) · Se respeta lo que elige el usuario
+- **Qué cambió:** Entrenar usa el tipo de problema configurado; el modelo elegido llega a Explicar, Reporte y barra lateral; el reporte y la explicación viejos se descartan; Configurar y los controles conservan su valor.
+- **Por qué:** hallazgos 1, 3, 4, 9 y 12 de ST-3.
+- **Resultado medible:** 10 tests nuevos (258 en total).
+- **Riesgo y verificación:** `ruff` y `pytest` en verde; prueba manual del desarrollador antes de publicar.
+- Rompe: el reporte puede mostrar un modelo distinto del recomendado, con el criterio «elección del usuario».
+
 ### 2026-12-19 · ST-3 · Revisión técnica con las skills
 - **Qué cambió:** lista priorizada de 16 hallazgos en `BACKLOG_STREAMLIT.md`; para ST-5 se eligieron del 1 al 9 y el 12.
 - **Por qué:** elegir las mejoras con el costo y el riesgo a la vista.
@@ -230,7 +237,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | La detección de columnas de fecha mira 5 valores al azar (#16; por lectura) | `validador.validar_tipos_datos` | Con algunos valores inválidos, la opción de convertir aparece o no según la ejecución |
 | La sugerencia de extraer variables de una fecha válida se cuenta como problema (verificación de #16) | `validador.validar_fechas` | Cartel rojo aunque no haya errores |
 | Algunas filas quedan con `usuario` `sistema` e `id_sesion` `sin_sesion` aunque hay sesión iniciada (verificación de #15) | `visualizacion`, `recomendador` | Trazabilidad incompleta |
-| Una vez generado el reporte no se puede generar otro sin recargar la app (#17; por lectura) | `10_Reporte` | El PDF descargable puede quedar desactualizado |
+| Un reporte ya generado solo se puede rehacer si cambia algo de lo que muestra (#17; desde ST-5 se descarta al cambiar el modelo, el criterio o la explicación) | `10_Reporte` | No se puede volver a generar a pedido |
 | El reporte anuncia las transformaciones aplicadas, pero ninguna página las guarda (#17; por lectura) | `10_Reporte` | Sección inexistente |
 | El login no limita los intentos fallidos (#7; por lectura) | `00_Logueo` | Se puede probar contraseñas sin freno |
 | El devcontainer arranca con CORS y protección XSRF desactivados (#7; por lectura) | `.devcontainer/devcontainer.json` | Más expuesto si se publica el puerto |

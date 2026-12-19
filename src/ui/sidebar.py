@@ -13,7 +13,7 @@ _WORKFLOW_STEPS = [
     {"label": "Configurar datos",          "key": "variable_objetivo",       "page": "pages/Datos/04_Configurar_Datos.py",           "opcional": False},
     {"label": "Entrenar modelos",          "key": "resultados_benchmarking", "page": "pages/Machine Learning/05_Entrenar_Modelos.py","opcional": False},
     {"label": "Evaluar modelos",           "key": "resultados_benchmarking", "page": "pages/Machine Learning/06_Evaluar_Modelos.py", "opcional": False},
-    {"label": "Recomendar modelo",         "key": "modelo_recomendado",      "page": "pages/Machine Learning/08_Recomendar_Modelo.py","opcional": False},
+    {"label": "Recomendar modelo",         "key": "modelo_final",            "page": "pages/Machine Learning/08_Recomendar_Modelo.py","opcional": False},
     {"label": "Validación cruzada ⭐",    "key": "resultados_benchmarking", "page": "pages/Machine Learning/07_Validacion_Cruzada.py","opcional": True},
     {"label": "Explicar modelo",           "key": "interpretabilidad",       "page": "pages/Machine Learning/09_Explicar_Modelo.py", "opcional": False},
 ]
@@ -165,7 +165,7 @@ class SidebarComponents:
         """
         Renderiza la información del modelo de ML seleccionado en el sidebar
         """
-        modelo_recomendado = estado.modelo_recomendado
+        modelo_recomendado = estado.modelo_final
         if modelo_recomendado and isinstance(modelo_recomendado, dict):
             modelo = modelo_recomendado.get("modelo_recomendado", {})
             if modelo:

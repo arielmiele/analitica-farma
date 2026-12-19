@@ -33,7 +33,7 @@ log_audit(
     id_sesion=estado.sesion
 )
 
-modelo_recomendado = estado.modelo_recomendado
+modelo_recomendado = estado.modelo_final
 
 if not modelo_recomendado or not isinstance(modelo_recomendado, dict) or not modelo_recomendado.get('modelo_recomendado'):
     st.warning("No hay modelo recomendado seleccionado en la sesión. Seleccione un modelo en la sección de recomendación antes de continuar.")
@@ -192,6 +192,7 @@ if st.button("Explicar modelo"):
                     'usuario': estado.usuario,
                     'id_sesion': estado.sesion
                 }
+                estado.invalidar("explicacion")
                 estado.interpretabilidad = interpretabilidad_data
                 mostrar_grafico_importancias(importancias, shap_values, clases, minoritaria)
                 st.success("Explicación generada correctamente.")

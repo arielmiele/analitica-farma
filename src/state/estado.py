@@ -29,10 +29,9 @@ class _Clave:
 
 
 # Lo que depende de cada etapa. Al cambiar una, se borra lo suyo y lo de las siguientes.
-_TRAS_ENTRENAMIENTO = (
-    "modelo_recomendado", "interpretabilidad",
-    "reporte_generado", "resultado_reporte", "id_reporte", "error_guardar",
-)
+_TRAS_EXPLICACION = ("reporte_generado", "resultado_reporte", "id_reporte", "error_guardar")
+_TRAS_MODELO = ("interpretabilidad",) + _TRAS_EXPLICACION  # cambió el modelo final
+_TRAS_ENTRENAMIENTO = ("modelo_recomendado", "modelo_elegido") + _TRAS_MODELO
 _TRAS_CONFIGURACION = (
     "resultados_benchmarking", "datos_pre_entrenamiento", "paso_entrenamiento",
 ) + _TRAS_ENTRENAMIENTO
@@ -47,6 +46,8 @@ _DEPENDIENTES = {
     "datos": _TRAS_DATOS,
     "configuracion": _TRAS_CONFIGURACION,
     "entrenamiento": _TRAS_ENTRENAMIENTO,
+    "modelo": _TRAS_MODELO,
+    "explicacion": _TRAS_EXPLICACION,
 }
 
 
@@ -90,6 +91,7 @@ class Estado:
     total_entrenamientos = _Clave(0)
     ultimo_entrenamiento = _Clave()
     modelo_recomendado = _Clave()
+    modelo_elegido = _Clave()  # el que el usuario marcó con «Seleccionar»
     interpretabilidad = _Clave()
 
     # Reporte
@@ -108,15 +110,20 @@ class Estado:
         """Sesión para la auditoría."""
         return self.id_sesion if self.id_sesion is not None else "sin_sesion"
 
+    @property
+    def modelo_final(self):
+        """El que se explica y va al reporte: el elegido o, si no hay, el recomendado."""
+        return self.modelo_elegido or self.modelo_recomendado
+
     def invalidar(self, desde):
         """
         Descarta lo que dejó de valer porque cambió una etapa.
 
         Args:
-            desde (str): 'datos', 'configuracion' o 'entrenamiento'
+            desde (str): 'datos', 'configuracion', 'entrenamiento', 'modelo' o 'explicacion'
         """
         # Recordarlo evita que Entrenar Modelos recupere de la base lo que se acaba de descartar
-        if desde != "entrenamiento" and self.resultados_benchmarking:
+        if desde in ("datos", "configuracion") and self.resultados_benchmarking:
             self.resultados_descartados = True
         for clave in _DEPENDIENTES[desde]:
             if clave in st.session_state:
@@ -158,6 +165,26 @@ class Estado:
         self.total_entrenamientos += 1
         self.ultimo_entrenamiento = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
 
+    def registrar_recomendacion(self, recomendacion):
+        """Una recomendación nueva reemplaza a la elección anterior."""
+        anterior = _modelo_y_criterio(self.modelo_final)
+        self.modelo_recomendado = recomendacion
+        self.modelo_elegido = None
+        self._descartar_si_cambio(anterior)
+
+    def elegir_modelo(self, eleccion):
+        """Args: eleccion (dict) con la misma forma que una recomendación."""
+        anterior = _modelo_y_criterio(self.modelo_final)
+        self.modelo_elegido = eleccion
+        self._descartar_si_cambio(anterior)
+
+    def _descartar_si_cambio(self, anterior):
+        modelo, criterio = _modelo_y_criterio(self.modelo_final)
+        if modelo != anterior[0]:
+            self.invalidar("modelo")
+        elif criterio != anterior[1]:
+            self.invalidar("explicacion")  # el reporte muestra el criterio
+
     def guardar_aviso(self, seccion, tipo, mensaje):
         """Deja un mensaje para mostrar después de st.rerun(), que borra lo ya dibujado."""
         st.session_state.setdefault(f"avisos_{seccion}", []).append((tipo, mensaje))
@@ -165,6 +192,11 @@ class Estado:
     def tomar_avisos(self, seccion):
         """Devuelve los mensajes pendientes de una sección y los quita."""
         return st.session_state.pop(f"avisos_{seccion}", [])
+
+
+def _modelo_y_criterio(seleccion):
+    seleccion = seleccion or {}
+    return (seleccion.get("modelo_recomendado") or {}).get("nombre"), seleccion.get("criterio_usado")
 
 
 def _firma(tipo_problema, variable_objetivo, predictoras):

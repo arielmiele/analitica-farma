@@ -74,23 +74,25 @@ def configuracion(df):
 
 def _elegir_objetivo(df):
     columnas = df.columns.tolist()
-    actual = estado.variable_objetivo
+    configurada = estado.variable_objetivo
     objetivo = st.selectbox(
         "Seleccione la variable objetivo (target):",
         options=columnas,
-        index=columnas.index(actual) if actual in columnas else 0,
+        index=columnas.index(configurada) if configurada in columnas else None,
+        placeholder="Seleccione una variable objetivo...",
     )
-    estado.variable_objetivo = objetivo
     if not objetivo:
         return objetivo, estado.tipo_problema or "clasificacion"
+    estado.variable_objetivo = objetivo
 
     y = df[objetivo]
     opciones = ["clasificacion", "regresion"]
-    tipo = st.radio(
-        "Tipo de problema detectado:",
-        options=opciones,
-        index=opciones.index(preprocesamiento.detectar_tipo_problema(y)),
-    )
+    # El tipo que eligió el usuario vale para su objetivo; para otra columna, se detecta
+    if objetivo == configurada and estado.tipo_problema:
+        sugerido = estado.tipo_problema
+    else:
+        sugerido = preprocesamiento.detectar_tipo_problema(y)
+    tipo = st.radio("Tipo de problema:", options=opciones, index=opciones.index(sugerido))
     estado.tipo_problema = tipo
     _distribucion(y, objetivo, tipo)
     return objetivo, tipo
@@ -121,11 +123,14 @@ def opciones_avanzadas():
         test_size = st.slider(
             "Porcentaje de datos para prueba (test):",
             min_value=0.1, max_value=0.5, value=0.2, step=0.05, format="%.2f",
+            key="opcion_test_size", persist_state="session",
         )
         metrica_cv = st.selectbox(
             "Métrica de validación cruzada (clasificación):",
             options=list(METRICAS_CV_CLASIFICACION),
             format_func=METRICAS_CV_CLASIFICACION.get,
+            key="opcion_metrica_cv",
+            persist_state="session",
             help="F1 macro y balanced accuracy pesan igual todas las clases; "
                  "accuracy puede engañar si hay clases desbalanceadas. En regresión se usa R².",
         )
@@ -299,6 +304,8 @@ def _comparacion(resultados: dict) -> None:
             "Seleccione métrica para visualizar:",
             options=list(etiquetas),
             format_func=etiquetas.get,
+            key=f"ranking_metrica_{resultados['tipo_problema']}",
+            persist_state="session",
         )
     with col2:
         orden = st.radio(

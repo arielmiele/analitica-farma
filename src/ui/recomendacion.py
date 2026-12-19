@@ -1,4 +1,6 @@
 """Vistas de la página de recomendación."""
+from datetime import datetime
+
 import streamlit as st
 
 from src.modelos import graficos_comparacion, tablas
@@ -64,12 +66,15 @@ def ayuda() -> None:
 
 def elegir_criterio(tipo_problema: str) -> str:
     st.subheader("🎯 Criterios de recomendación")
-    opciones = _CRITERIOS["clasificacion" if tipo_problema == "clasificacion" else "regresion"]
+    tipo = "clasificacion" if tipo_problema == "clasificacion" else "regresion"
+    opciones = _CRITERIOS[tipo]
     return st.radio(
         "Seleccione el criterio para recomendar el mejor modelo:",
         options=list(opciones),
         format_func=opciones.get,
         index=0,
+        key=f"criterio_{tipo}",
+        persist_state="session",
     )
 
 
@@ -80,7 +85,7 @@ def pedir(criterio: str, resultados: dict) -> None:
         except Exception as e:  # el servicio ya lo auditó
             st.error(f"❌ Error al obtener recomendación: {e}")
             return
-    estado.modelo_recomendado = recomendacion
+    estado.registrar_recomendacion(recomendacion)
     st.success("✅ Recomendación completada con éxito.")
     mostrar(recomendacion, resultados)
 
@@ -94,7 +99,9 @@ def _metricas_principales(tipo_problema: str, metricas: dict) -> None:
         st.metric("RMSE", f"{metricas['rmse']:.4f}")
 
 
-def _seleccionar(nombre: str, comentarios: str, resultados: dict, alternativo: bool = False) -> None:
+def _seleccionar(
+    nombre: str, comentarios: str, resultados: dict, criterio: str, alternativo: bool = False
+) -> None:
     try:
         resultado = servicio.seleccionar(
             nombre, comentarios, resultados, estado.usuario, estado.sesion, alternativo
@@ -103,9 +110,22 @@ def _seleccionar(nombre: str, comentarios: str, resultados: dict, alternativo: b
         st.error(f"❌ Error al seleccionar modelo: {e}")
         return
     if resultado.get("exito"):
+        _guardar_eleccion(nombre, resultados, criterio)
         st.success(f"✅ {resultado['mensaje']}")
     else:
         st.error(f"❌ Error al seleccionar modelo: {resultado.get('error')}")
+
+
+def _guardar_eleccion(nombre: str, resultados: dict, criterio: str) -> None:
+    modelos = resultados["modelos_exitosos"]
+    estado.elegir_modelo({
+        "modelo_recomendado": next(m for m in modelos if m["nombre"] == nombre),
+        "criterio_usado": criterio,
+        "tipo_problema": resultados["tipo_problema"],
+        "variable_objetivo": resultados["variable_objetivo"],
+        "total_modelos_evaluados": len(modelos),
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    })
 
 
 def mejor_del_benchmarking(resultados: dict) -> None:
@@ -124,7 +144,8 @@ def mejor_del_benchmarking(resultados: dict) -> None:
         _metricas_principales(resultados["tipo_problema"], mejor["metricas"])
     if st.button("✅ Seleccionar este modelo"):
         _seleccionar(
-            mejor["nombre"], "Seleccionado automáticamente como mejor modelo del benchmarking.", resultados
+            mejor["nombre"], "Seleccionado automáticamente como mejor modelo del benchmarking.", resultados,
+            "mejor del benchmarking",
         )
 
 
@@ -167,13 +188,14 @@ def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict
     with col1:
         if st.button("✅ Seleccionar este modelo recomendado", type="primary"):
             _seleccionar(
-                modelo["nombre"], f"Seleccionado con criterio: {recomendacion['criterio_usado']}", resultados
+                modelo["nombre"], f"Seleccionado con criterio: {recomendacion['criterio_usado']}", resultados,
+                recomendacion["criterio_usado"],
             )
     with col2:
         otro = st.selectbox("O seleccione otro modelo:", options=nombres, index=0)
         comentarios = st.text_area("Comentarios sobre su selección:", height=100)
         if st.button("Seleccionar modelo alternativo"):
-            _seleccionar(otro, comentarios, resultados, alternativo=True)
+            _seleccionar(otro, comentarios, resultados, "elección del usuario", alternativo=True)
 
 
 def _proximos_pasos() -> None:

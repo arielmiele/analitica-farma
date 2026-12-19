@@ -15,7 +15,7 @@ usuario = estado.usuario
 id_sesion = estado.sesion
 calidad_datos = estado.calidad_datos
 benchmarking = estado.resultados_benchmarking
-modelo_seleccionado = estado.modelo_recomendado
+modelo_seleccionado = estado.modelo_final
 interpretabilidad = estado.interpretabilidad
 nombre_dataset = estado.filename
 
