@@ -85,11 +85,15 @@ else:
         
         # Selección de variable objetivo (solo una)
         st.write("#### Variable objetivo")
+        # Al volver a este paso, los selectores arrancan con lo que ya se había elegido
+        if "config_objetivo" not in st.session_state and estado.variable_objetivo in columnas_candidatas:
+            st.session_state.config_objetivo = estado.variable_objetivo
         variable_objetivo = st.selectbox(
             "Selecciona la variable que deseas predecir:",
             options=columnas_candidatas,
             index=None,
-            placeholder="Selecciona una variable objetivo..."
+            placeholder="Selecciona una variable objetivo...",
+            key="config_objetivo"
         )
         
         # Si se seleccionó una variable objetivo
@@ -101,11 +105,17 @@ else:
             st.write("#### Variables predictoras")
             variables_disponibles = [col for col in estado.df.columns if col != variable_objetivo]
             
+            # Una clave por objetivo: al cambiarlo, cambian las opciones
+            clave_predictoras = f"config_predictoras_{variable_objetivo}"
+            if clave_predictoras not in st.session_state:
+                previas = [c for c in estado.variables_predictoras if c in variables_disponibles]
+                st.session_state[clave_predictoras] = previas or variables_disponibles
+
             # Multiselect para variables predictoras
             variables_seleccionadas = st.multiselect(
                 "Selecciona las variables que usarás para predecir:",
                 options=variables_disponibles,
-                default=variables_disponibles,  # Por defecto todas seleccionadas
+                key=clave_predictoras,
                 placeholder="Selecciona al menos una variable predictora..."
             )
             

@@ -79,21 +79,24 @@ def configurar_validacion():
         cv_folds = st.slider(
             "**Número de folds para CV:**", 
             min_value=3, max_value=10, value=5,
-            help="Más folds = mayor precisión pero más tiempo de cómputo"
+            help="Más folds = mayor precisión pero más tiempo de cómputo",
+            key="cv_folds", persist_state="session"
         )
     
     with col2:
         n_puntos = st.slider(
             "**Puntos en curva de aprendizaje:**", 
             min_value=5, max_value=20, value=10,
-            help="Más puntos = curva más suave pero mayor tiempo de cómputo"
+            help="Más puntos = curva más suave pero mayor tiempo de cómputo",
+            key="cv_puntos", persist_state="session"
         )
     
     with col3:
         scoring = st.selectbox(
             "**Métrica de evaluación:**",
             options=['accuracy', 'f1', 'precision', 'recall', 'roc_auc'],
-            help="Métrica utilizada para evaluar el rendimiento del modelo"
+            help="Métrica utilizada para evaluar el rendimiento del modelo",
+            key="cv_metrica", persist_state="session"
         )
     
     # Opciones avanzadas
@@ -104,7 +107,8 @@ def configurar_validacion():
             random_state = st.number_input(
                 "**Semilla aleatoria:**", 
                 value=SEMILLA, min_value=1, max_value=999,
-                help="Para reproducibilidad de resultados"
+                help="Para reproducibilidad de resultados",
+                key="cv_semilla", persist_state="session"
             )
         
         with col2:
@@ -112,7 +116,8 @@ def configurar_validacion():
                 "**Procesamiento:**",
                 options=[1, -1],
                 format_func=lambda x: "Secuencial" if x == 1 else "Paralelo (todos los cores)",
-                help="Procesamiento paralelo acelera el cálculo"
+                help="Procesamiento paralelo acelera el cálculo",
+                key="cv_procesamiento", persist_state="session"
             )
     
     return {

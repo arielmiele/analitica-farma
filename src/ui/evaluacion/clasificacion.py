@@ -43,7 +43,10 @@ def _matriz(datos: dict, modelo: dict) -> None:
     clases = [str(c) for c in datos["clases"]]
     with col1:
         normalizar = _NORMALIZACIONES[
-            st.selectbox("Tipo de normalización:", options=list(_NORMALIZACIONES), index=0)
+            st.selectbox(
+                "Tipo de normalización:", options=list(_NORMALIZACIONES), index=0,
+                key="matriz_normalizacion", persist_state="session",
+            )
         ]
         figura = graficos_clasificacion.generar_matriz_confusion(
             datos["y_test"], datos["y_pred"], clases=clases, normalizar=normalizar,
