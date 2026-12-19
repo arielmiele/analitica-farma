@@ -37,15 +37,15 @@ from src.state.estado import estado
 def main():
     """Función principal de la página."""
     st.title("🔬 Validación Cruzada y Detección de Overfitting")
-    # Log de acceso a la página
-    log_audit(
-        usuario=estado.usuario,
-        accion="ACCESO_PAGINA",
-        entidad="validacion_cruzada",
-        id_entidad="",
-        detalles="Acceso a la página de Validación Cruzada",
-        id_sesion=estado.sesion
-    )
+    if estado.primera_vez("ACCESO_PAGINA:validacion_cruzada"):
+        log_audit(
+            usuario=estado.usuario,
+            accion="ACCESO_PAGINA",
+            entidad="validacion_cruzada",
+            id_entidad="",
+            detalles="Acceso a la página de Validación Cruzada",
+            id_sesion=estado.sesion
+        )
     
     # Mostrar introducción teórica
     mostrar_introduccion()
@@ -83,15 +83,6 @@ def main():
         configuracion = configurar_validacion()
         
         st.markdown("---")
-        # Log de inicio de análisis de validación cruzada
-        log_audit(
-            usuario=estado.usuario,
-            accion="INICIO_ANALISIS_VALIDACION_CRUZADA",
-            entidad="validacion_cruzada",
-            id_entidad=str(modelo),
-            detalles=f"Inicio de análisis de validación cruzada para modelo: {getattr(modelo, 'nombre', str(modelo))}",
-            id_sesion=estado.sesion
-        )
         # Ejecutar análisis
         ejecutar_analisis_completo(
             modelo,

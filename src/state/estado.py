@@ -185,6 +185,17 @@ class Estado:
         elif criterio != anterior[1]:
             self.invalidar("explicacion")  # el reporte muestra el criterio
 
+    def primera_vez(self, evento):
+        """
+        True solo la primera vez que se pide en la sesión. Es para auditar eventos de una
+        página, que se redibuja con cada interacción. Se olvida al cerrar sesión.
+        """
+        registrados = st.session_state.setdefault("eventos_registrados", set())
+        if evento in registrados:
+            return False
+        registrados.add(evento)
+        return True
+
     def guardar_aviso(self, seccion, tipo, mensaje):
         """Deja un mensaje para mostrar después de st.rerun(), que borra lo ya dibujado."""
         st.session_state.setdefault(f"avisos_{seccion}", []).append((tipo, mensaje))

@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-19 · ST-5 (tanda B) · La auditoría cuenta acciones, no redibujos
+- **Qué cambió:** los accesos y avisos de una página se auditan una vez por sesión; el resultado de la validación, al validar; el inicio de la validación cruzada, al pulsar el botón; el login fallido, una vez por intento. Los mensajes de carga y calidad sobreviven al `st.rerun()` y la carga del CSV ya no usa caché.
+- **Por qué:** hallazgos 2, 5 y 8 de ST-3.
+- **Resultado medible:** 8 tests nuevos (266 en total).
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. La carga de un CSV no se puede simular con `AppTest`: queda en la prueba manual.
+- Rompe: hay muchas menos filas en `auditoria`; `INICIO_ANALISIS_VALIDACION_CRUZADA` guarda el nombre del modelo en `id_entidad` (antes, el modelo entero).
+
 ### 2026-12-19 · ST-5 (tanda A) · Se respeta lo que elige el usuario
 - **Qué cambió:** Entrenar usa el tipo de problema configurado; el modelo elegido llega a Explicar, Reporte y barra lateral; el reporte y la explicación viejos se descartan; Configurar y los controles conservan su valor.
 - **Por qué:** hallazgos 1, 3, 4, 9 y 12 de ST-3.
@@ -245,7 +252,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
-| Validación Cruzada y Explicar registran `ACCESO_PAGINA` en cada redibujado (#10) | `07_Validacion_Cruzada`, `09_Explicar_Modelo` | Ruido en la auditoría |
 | Con la matriz de confusión normalizada, la interpretación redondea las proporciones a 0 o 1 (#10; por lectura) | `interpretaciones` | Texto sin sentido |
 | Seleccionar un modelo se audita dos veces y la elección no se guarda en la base (#10) | `recomendador`, `services/recomendacion` | Filas duplicadas; la selección se pierde al cerrar sesión |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |

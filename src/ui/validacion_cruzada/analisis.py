@@ -54,6 +54,15 @@ def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, i
     
     # Botón para ejecutar análisis
     if st.button("🔬 **Ejecutar Análisis Completo de Validación**", type="primary"):
+        nombre = modelo.get('nombre', 'N/A')
+        log_audit(
+            usuario=usuario,
+            accion="INICIO_ANALISIS_VALIDACION_CRUZADA",
+            entidad="validacion_cruzada",
+            id_entidad=nombre,
+            detalles=f"Inicio de análisis de validación cruzada para modelo: {nombre}",
+            id_sesion=id_sesion
+        )
         realizar_analisis_validacion(modelo, configuracion, resultados_benchmarking, id_sesion, usuario)
 
 

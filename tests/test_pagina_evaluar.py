@@ -107,4 +107,4 @@ def test_redibujar_explicar_modelo_no_vuelve_a_cargar_modelos(monkeypatch, audit
     pagina.run()
 
     assert not pagina.exception
-    assert [r["accion"] for r in auditoria] == ["ACCESO_PAGINA"]  # hallazgo pendiente: el acceso se repite
+    assert auditoria == []

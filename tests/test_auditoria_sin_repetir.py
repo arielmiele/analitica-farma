@@ -1,0 +1,145 @@
+"""
+Redibujar una página no repite filas en la auditoría, y los mensajes anteriores a un
+st.rerun() se siguen viendo.
+"""
+import ast
+from pathlib import Path
+
+import bcrypt
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from src.database import datasets_db, usuarios_db
+from src.modelos import entrenador
+
+RAIZ = Path(__file__).parent.parent
+PAGINAS = RAIZ / "pages"
+DF = pd.DataFrame({"nivel": [1.5, 2.5, 3.5] * 20, "lote": ["a", "b"] * 30})
+
+
+def _pagina(ruta, **claves):
+    pagina = AppTest.from_file(str(PAGINAS / ruta), default_timeout=60)
+    for clave, valor in {"usuario_id": 7, "id_sesion": "s", **claves}.items():
+        pagina.session_state[clave] = valor
+    pagina.run()
+    assert not pagina.exception
+    return pagina
+
+
+def _redibujar(pagina, veces=2):
+    for _ in range(veces):
+        pagina.run()
+        assert not pagina.exception
+    return pagina
+
+
+def _acciones(auditoria):
+    return [r["accion"] for r in auditoria]
+
+
+def test_validar_datos_registra_el_resultado_una_vez(auditoria):
+    _redibujar(_pagina("Datos/02_Validar_Datos.py", df=DF, filename="x.csv"))
+
+    acciones = _acciones(auditoria)
+    assert acciones.count("INICIO_VALIDACION") == 1
+    assert sum(a in ("VALIDACION_EXITOSA", "VALIDACION_ERRORES") for a in acciones) == 1
+
+
+def test_analizar_calidad_registra_el_inicio_una_vez_por_dataset(auditoria):
+    pagina = _redibujar(_pagina("Datos/03_Analizar_Calidad.py", df=DF, filename="x.csv"))
+
+    assert _acciones(auditoria).count("EDA_INICIO") == 1
+    assert sum(a in ("VALIDACION_EXITOSA", "VALIDACION_ERRORES") for a in _acciones(auditoria)) == 1
+
+    pagina.session_state["filename"] = "otro.csv"
+    _redibujar(pagina)
+
+    assert _acciones(auditoria).count("EDA_INICIO") == 2
+
+
+def test_analizar_calidad_sin_datos_registra_una_vez(auditoria):
+    _redibujar(_pagina("Datos/03_Analizar_Calidad.py"))
+
+    assert _acciones(auditoria) == ["EDA_NO_DATOS"]
+
+
+def test_el_aviso_de_problemas_de_la_validacion_automatica_se_ve(auditoria):
+    df = pd.DataFrame({"codigo": [1, 2, 3] * 40})
+
+    pagina = _pagina("Datos/03_Analizar_Calidad.py", df=df, filename="x.csv")
+
+    assert any("problema(s) de tipo" in w.value for w in pagina.warning)
+
+
+def test_validacion_cruzada_solo_registra_el_analisis_al_pedirlo(monkeypatch, auditoria):
+    modelo = {"nombre": "m", "modelo_objeto": object()}
+    resultados = {"modelos_exitosos": [modelo], "tipo_problema": "regresion", "variable_objetivo": "y"}
+    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda **_: None)
+    pagina = _pagina("Machine Learning/07_Validacion_Cruzada.py", resultados_benchmarking=resultados)
+    auditoria.clear()
+
+    _redibujar(pagina)
+
+    assert "ACCESO_PAGINA" not in _acciones(auditoria)
+    assert "INICIO_ANALISIS_VALIDACION_CRUZADA" not in _acciones(auditoria)
+
+
+def test_el_mensaje_de_dataset_cargado_sigue_visible(monkeypatch, auditoria):
+    monkeypatch.setattr(datasets_db, "listar_datasets",
+                        lambda **_: [{"nombre": "uno", "id_dataset": "abcdefgh123", "descripcion": ""}])
+    monkeypatch.setattr(datasets_db, "cargar_dataset_fisico", lambda _: DF)
+    pagina = _pagina("Datos/01_Cargar_Datos.py")
+    pagina.selectbox[0].select("Seleccionar dataset guardado localmente").run()
+
+    next(b for b in pagina.button if b.label == "Cargar dataset seleccionado").click().run()
+
+    assert not pagina.exception
+    assert any("cargado localmente" in s.value for s in pagina.success)
+
+
+@pytest.fixture
+def login(monkeypatch):
+    clave = bcrypt.hashpw(b"correcta", bcrypt.gensalt(4)).decode()
+    monkeypatch.setattr(usuarios_db, "cargar_credentials_para_auth", lambda: {
+        "usernames": {"a@b.com": {"name": "A", "email": "a@b.com", "password": clave}}
+    })
+    pagina = AppTest.from_file(str(PAGINAS / "00_Logueo.py"), default_timeout=60)
+    pagina.secrets["auth"] = {"cookie_key": "clave-de-prueba-de-la-cookie-con-largo-suficiente"}
+    pagina.run()
+    assert not pagina.exception
+    return pagina
+
+
+def _intentar(pagina, usuario, clave):
+    pagina.text_input[0].input(usuario)
+    pagina.text_input[1].input(clave)
+    pagina.button[0].click().run()
+    assert not pagina.exception
+
+
+def test_login_registra_una_fila_por_intento_fallido(login, auditoria):
+    _redibujar(login)
+    assert _acciones(auditoria) == ["LOGIN_PENDIENTE"]
+
+    _intentar(login, "a@b.com", "mala")
+    assert any("incorrectos" in e.value for e in login.error)
+    _redibujar(login)
+    assert _acciones(auditoria).count("LOGIN_FALLIDO") == 1
+
+    _intentar(login, "a@b.com", "mala")
+    assert _acciones(auditoria).count("LOGIN_FALLIDO") == 2
+    assert _acciones(auditoria).count("LOGIN_PENDIENTE") == 1
+
+
+def test_ninguna_funcion_con_cache_audita():
+    """Con caché, repetir la llamada no auditaría y devolvería lo de otra sesión."""
+    con_problema = []
+    for archivo in [RAIZ / "app.py", *PAGINAS.rglob("*.py"), *(RAIZ / "src").rglob("*.py")]:
+        for nodo in ast.walk(ast.parse(archivo.read_text(encoding="utf-8"))):
+            if not isinstance(nodo, ast.FunctionDef):
+                continue
+            con_cache = any("cache_data" in ast.unparse(d) for d in nodo.decorator_list)
+            if con_cache and "log_audit" in ast.unparse(nodo):
+                con_problema.append(f"{archivo.name}:{nodo.name}")
+    assert con_problema == []

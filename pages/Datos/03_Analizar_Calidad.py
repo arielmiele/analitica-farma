@@ -5,7 +5,9 @@ import numpy as np
 from src.audit.logger import log_audit
 from src.datos import analizador
 from src.errores import ErrorDeOperacion
+from src.services.validacion import validar_dataset
 from src.state.estado import estado
+from src.ui.avisos import mostrar_avisos
 
 usuario_id = estado.usuario
 
@@ -17,43 +19,44 @@ Esta página realiza un análisis exploratorio del dataset cargado y validado. E
 # Verificar datos cargados y validados
 if estado.df is None:
     st.warning("⚠️ No hay datos cargados. Por favor, carga un dataset primero en la página 'Cargar Datos'.")
-    log_audit(
-        usuario=usuario_id,
-        accion="EDA_NO_DATOS",
-        entidad="analisis_calidad",
-        id_entidad="",
-        detalles="Intento de acceso a EDA sin datos cargados.",
-        id_sesion=estado.sesion
-    )
+    if estado.primera_vez("EDA_NO_DATOS"):
+        log_audit(
+            usuario=usuario_id,
+            accion="EDA_NO_DATOS",
+            entidad="analisis_calidad",
+            id_entidad="",
+            detalles="Intento de acceso a EDA sin datos cargados.",
+            id_sesion=estado.sesion
+        )
     if st.button("Ir a Cargar Datos"):
         st.switch_page("pages/Datos/01_Cargar_Datos.py")
 elif not estado.validacion_completa:
     # Auto-ejecutar validación si los datos están cargados pero no validados
     with st.spinner("Ejecutando validación automática de datos..."):
-        from src.datos.validador import validar_tipos_datos, validar_fechas
-        id_sesion = estado.sesion
-        errores_tipo = validar_tipos_datos(estado.df, usuario=usuario_id, id_sesion=id_sesion)
-        errores_fecha = validar_fechas(estado.df, usuario=usuario_id, id_sesion=id_sesion)
+        errores_tipo, errores_fecha = validar_dataset(estado.df, estado.filename, usuario_id, estado.sesion)
         estado.errores_tipo = errores_tipo
         estado.errores_fecha = errores_fecha
         estado.validacion_realizada = True
         estado.validacion_completa = True
     if errores_tipo or errores_fecha:
-        st.warning(f"⚠️ Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Puedes corregirlos en '🔍 Validar Datos'.")
+        estado.guardar_aviso('calidad', 'warning', f"⚠️ Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Puedes corregirlos en '🔍 Validar Datos'.")
     st.rerun()
 else:
     df = estado.df
     st.write(f"### Dataset: {estado.filename}")
     st.write(f"Dimensiones: {df.shape[0]} filas × {df.shape[1]} columnas")
     st.write("---")
-    log_audit(
-        usuario=usuario_id,
-        accion="EDA_INICIO",
-        entidad="analisis_calidad",
-        id_entidad=estado.filename,
-        detalles="Inicio de análisis exploratorio de datos.",
-        id_sesion=estado.sesion
-    )
+    mostrar_avisos('calidad')
+    # Una vez por dataset cargado
+    if estado.primera_vez(f"EDA_INICIO:{estado.filename}:{estado.upload_timestamp}"):
+        log_audit(
+            usuario=usuario_id,
+            accion="EDA_INICIO",
+            entidad="analisis_calidad",
+            id_entidad=estado.filename,
+            detalles="Inicio de análisis exploratorio de datos.",
+            id_sesion=estado.sesion
+        )
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "📋 Vista general",
