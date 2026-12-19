@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-19 · ST-3 · Revisión técnica con las skills
+- **Qué cambió:** lista priorizada de 16 hallazgos en `BACKLOG_STREAMLIT.md`; para ST-5 se eligieron del 1 al 9 y el 12.
+- **Por qué:** elegir las mejoras con el costo y el riesgo a la vista.
+- **Resultado medible:** 10 hallazgos elegidos; uno nuevo fuera de alcance (la validación cruzada usa solo datos de prueba).
+- **Riesgo y verificación:** sin cambios de código; hallazgos confirmados por lectura, sin levantar la app.
+
 ### 2026-12-19 · ST-2 · Skills de Streamlit
 - **Qué cambió:** skills oficiales instaladas para el usuario; el README explica cómo.
 - **Por qué:** ST-3 y ST-4 revisan la app contra ellas.
@@ -237,6 +243,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Seleccionar un modelo se audita dos veces y la elección no se guarda en la base (#10) | `recomendador`, `services/recomendacion` | Filas duplicadas; la selección se pierde al cerrar sesión |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
 | En una sesión nueva, Entrenar Modelos muestra el último benchmarking guardado de cualquier usuario y dataset (#9) | `05_Entrenar_Modelos` | Resultados que no corresponden a los datos cargados |
+| La validación cruzada y las curvas de aprendizaje usan solo los datos de prueba (ST-3; por lectura) | `modelos/validacion_cruzada.generar_analisis_completo_validacion_cruzada` | Diagnóstico de over/underfitting sobre una fracción de los datos (20 % por defecto) |
 | "Forzar nuevo entrenamiento" no entrena: vuelve a mostrar los mismos resultados (#9; por lectura) | `05_Entrenar_Modelos` | Hay que usar "Iniciar evaluación" |
 | Las curvas de aprendizaje entrenan con las primeras filas sin mezclar (`random_state` se ignora sin `shuffle=True`): los tamaños chicos pueden tener una sola clase y fallar con `FitFailedWarning` (verificación de #12) | `modelos/validacion_cruzada` | Puntos de la curva sin valor |
 
