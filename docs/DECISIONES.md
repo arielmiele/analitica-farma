@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Límite de carga de 200 MB (ST-3)
+- **Contexto:** la página de carga anuncia 500 MB, pero Streamlit corta en 200 MB.
+- **Decisión:** el límite es 200 MB y el mensaje se corrige en ST-5.
+- **Descartado:** subir el límite a 500 MB: la app tiene el dataset entero en memoria.
+- **Consecuencias:** `.streamlit/config.toml` pasa a versionarse (ST-5).
+
 ### Skills de Streamlit instaladas para el usuario (ST-2)
 - **Contexto:** desde la 1.57 las skills vienen en el paquete y `streamlit skills` las instala en el proyecto, con enlaces, o para el usuario.
 - **Decisión:** `streamlit skills --global`. Instala una skill que busca en cada proyecto la documentación del Streamlit instalado.
