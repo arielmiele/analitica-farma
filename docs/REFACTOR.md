@@ -71,11 +71,17 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-19 · ST-5 (tanda C) · Confirmar antes de borrar y límite real de carga
+- **Qué cambió:** borrar un dataset guardado o las filas duplicadas pide confirmación y dice qué se borra; «Gestionar duplicados» pasa a «Eliminar duplicados»; el límite de carga es 200 MB en `.streamlit/config.toml`, ahora versionado.
+- **Por qué:** hallazgos 6 y 7 de ST-3.
+- **Resultado medible:** 4 tests nuevos (270 en total); borrados sin confirmar, 2 → 0.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. El desarrollador verificó a mano la tanda, incluido lo que `AppTest` no cubre (cerrar el diálogo con la X o Escape y el límite de 200 MB).
+
 ### 2026-12-19 · ST-5 (tanda B) · La auditoría cuenta acciones, no redibujos
 - **Qué cambió:** los accesos y avisos de una página se auditan una vez por sesión; el resultado de la validación, al validar; el inicio de la validación cruzada, al pulsar el botón; el login fallido, una vez por intento. Los mensajes de carga y calidad sobreviven al `st.rerun()` y la carga del CSV ya no usa caché.
 - **Por qué:** hallazgos 2, 5 y 8 de ST-3.
 - **Resultado medible:** 8 tests nuevos (266 en total).
-- **Riesgo y verificación:** `ruff` y `pytest` en verde. La carga de un CSV no se puede simular con `AppTest`: queda en la prueba manual.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. La carga de un CSV quedó sin test en esta tanda; se agregó en la C.
 - Rompe: hay muchas menos filas en `auditoria`; `INICIO_ANALISIS_VALIDACION_CRUZADA` guarda el nombre del modelo en `id_entidad` (antes, el modelo entero).
 
 ### 2026-12-19 · ST-5 (tanda A) · Se respeta lo que elige el usuario
@@ -240,7 +246,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Los valores faltantes se imputan con la media de todo el dataset antes de partirlo (#14; por lectura) | `entrenador.preparar_datos_para_ml` | Fuga menor de test y de pliegues |
 | La métrica, los folds, los puntos, la semilla y el paralelismo de la configuración no se usan (#14) | `07_Validacion_Cruzada`, `ui/validacion_cruzada` | Controles sin efecto |
 | La validación de fechas, la extracción de variables y el entrenamiento leen el texto de una fecha como mes/día (detectado en #16; sin test). Convertir antes la columna lo evita | `validador`, `transformador`, `entrenador` | Fechas día/mes mal interpretadas |
-| "Gestionar duplicados" borra filas sin pedir confirmación y el nombre del botón no lo dice (verificación de #16) | `pages/Datos/02_Validar_Datos.py` | Borrado inesperado; se recupera volviendo a cargar el archivo |
 | La detección de columnas de fecha mira 5 valores al azar (#16; por lectura) | `validador.validar_tipos_datos` | Con algunos valores inválidos, la opción de convertir aparece o no según la ejecución |
 | La sugerencia de extraer variables de una fecha válida se cuenta como problema (verificación de #16) | `validador.validar_fechas` | Cartel rojo aunque no haya errores |
 | Algunas filas quedan con `usuario` `sistema` e `id_sesion` `sin_sesion` aunque hay sesión iniciada (verificación de #15) | `visualizacion`, `recomendador` | Trazabilidad incompleta |

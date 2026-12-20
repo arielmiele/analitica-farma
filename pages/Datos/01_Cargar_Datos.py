@@ -2,6 +2,7 @@ import streamlit as st
 import os
 import sys
 from datetime import datetime
+from functools import partial
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
@@ -11,6 +12,7 @@ from src.datos.cargador import cargar_datos_desde_csv, validar_dataframe_csv
 from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_dataset_fisico, eliminar_dataset
 from src.state.estado import estado
 from src.ui.avisos import mostrar_avisos
+from src.ui.confirmacion import boton_con_confirmacion
 
 # Centralizar obtención de usuario_id e id_sesion
 usuario_id = estado.usuario_id or 1
@@ -19,12 +21,37 @@ id_sesion = estado.id_sesion
 # Título y descripción de la página
 def informar_fallo(accion, objeto, error):
     st.error(f"❌ {error}")
+    auditar_fallo(accion, objeto, error)
+
+
+def auditar_fallo(accion, objeto, error):
     log_audit(
         usuario=str(usuario_id),
         accion=accion,
         entidad="carga_datos",
         id_entidad=str(objeto),
         detalles=str(error),
+        id_sesion=id_sesion
+    )
+
+
+def borrar_dataset(ds):
+    try:
+        ok = eliminar_dataset(ds['id_dataset'])
+    except ErrorDeOperacion as e:
+        estado.guardar_aviso('datasets', 'error', f"❌ {e}")
+        auditar_fallo("ERROR_ELIMINAR_DATASET", ds['id_dataset'], e)
+        return
+    if not ok:
+        estado.guardar_aviso('datasets', 'error', f"No se pudo eliminar el dataset '{ds['nombre']}'.")
+        return
+    estado.guardar_aviso('datasets', 'success', f"Dataset '{ds['nombre']}' eliminado.")
+    log_audit(
+        usuario=str(usuario_id),
+        accion="ELIMINAR_DATASET",
+        entidad=ds['nombre'],
+        id_entidad=str(ds['id_dataset']),
+        detalles="Dataset eliminado del almacenamiento local.",
         id_sesion=id_sesion
     )
 
@@ -87,11 +114,6 @@ mostrar_avisos('carga')
 if tipo_carga == "Subir archivo CSV":
     st.header("2. Subir archivo CSV")
     uploaded_file = st.file_uploader("Selecciona un archivo CSV", type=["csv"], key="file_uploader")
-    MAX_FILE_SIZE_MB = 500
-    if uploaded_file is not None and uploaded_file.size > MAX_FILE_SIZE_MB * 1024 * 1024:
-        st.error(f"⛔ El archivo es demasiado grande ({uploaded_file.size / (1024*1024):.1f} MB). El tamaño máximo permitido es {MAX_FILE_SIZE_MB} MB.")
-        uploaded_file = None
-
     cargar_btn = st.button("Cargar Datos", width="stretch", disabled=uploaded_file is None)
     if cargar_btn and uploaded_file is not None:
         with st.spinner("Cargando y procesando el archivo..."):
@@ -199,29 +221,17 @@ if estado.df is not None:
             if datasets:
                 for ds in datasets:
                     st.write(f"- **{ds['nombre']}** — {ds.get('descripcion', '')} | Filas: {ds.get('filas', '?')} | Columnas: {ds.get('columnas', '?')}")
-                    eliminar_btn = st.button(
+                    boton_con_confirmacion(
                         f"🗑️ Eliminar '{ds['nombre']}'",
-                        key=f"eliminar_{ds['id_dataset']}"
+                        key=f"eliminar_{ds['id_dataset']}",
+                        titulo="Eliminar dataset",
+                        mensaje=(
+                            f"Se va a eliminar el dataset **{ds['nombre']}** ({ds.get('filas', '?')} filas, "
+                            f"{ds.get('columnas', '?')} columnas) con su archivo. No se puede deshacer."
+                        ),
+                        confirmar="Eliminar",
+                        al_confirmar=partial(borrar_dataset, ds),
                     )
-                    if eliminar_btn:
-                        try:
-                            ok = eliminar_dataset(ds['id_dataset'])
-                        except ErrorDeOperacion as e:
-                            informar_fallo("ERROR_ELIMINAR_DATASET", ds['id_dataset'], e)
-                            continue
-                        if ok:
-                            estado.guardar_aviso('datasets', 'success', f"Dataset '{ds['nombre']}' eliminado.")
-                            log_audit(
-                                usuario=str(usuario_id),
-                                accion="ELIMINAR_DATASET",
-                                entidad=ds['nombre'],
-                                id_entidad=str(ds['id_dataset']),
-                                detalles="Dataset eliminado del almacenamiento local.",
-                                id_sesion=id_sesion
-                            )
-                            st.rerun()
-                        else:
-                            st.error(f"No se pudo eliminar el dataset '{ds['nombre']}'.")
             else:
                 st.info("No hay datasets guardados localmente para este usuario.")
     # Botones de acción al final de la página

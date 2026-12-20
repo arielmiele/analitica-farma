@@ -126,12 +126,34 @@ def test_un_error_de_correccion_no_se_pierde_si_otra_columna_se_corrige(auditori
     assert "columna alta" in _mensajes(pagina.error)
 
 
-def test_al_gestionar_duplicados_se_informa_cuantas_filas_se_borraron(auditoria):
+def _pedir_borrado_de_duplicados():
     pagina = _abrir(pd.DataFrame({"lote": ["a", "a", "a", "b"]}))
-
-    next(b for b in pagina.button if b.label == "Gestionar duplicados").click()
+    next(b for b in pagina.button if b.label == "Eliminar duplicados").click()
     pagina.run()
+    return pagina
 
+
+def test_eliminar_duplicados_pide_confirmacion(auditoria):
+    pagina = _pedir_borrado_de_duplicados()
+
+    assert len(pagina.session_state["df"]) == 4
+    assert any("**2 filas**" in m.value for m in pagina.markdown)
+
+    pagina.button(key="cancelar_eliminar_duplicados").click().run()
+
+    assert len(pagina.session_state["df"]) == 4
+    assert "ELIMINACION_DUPLICADOS" not in _acciones(auditoria)
+    assert "cancelar_eliminar_duplicados" not in [b.key for b in pagina.button]
+
+
+def test_al_confirmar_se_eliminan_los_duplicados_y_se_informa_cuantos(auditoria):
+    pagina = _pedir_borrado_de_duplicados()
+
+    pagina.button(key="confirmar_eliminar_duplicados").click().run()
+
+    assert not pagina.exception
+    assert len(pagina.session_state["df"]) == 2
+    assert _acciones(auditoria).count("ELIMINACION_DUPLICADOS") == 1
     assert "Se eliminaron 2 filas duplicadas. Quedan 2." in _mensajes(pagina.success)
 
 
