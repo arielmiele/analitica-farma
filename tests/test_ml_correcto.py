@@ -196,8 +196,8 @@ def test_la_pagina_de_entrenamiento_usa_solo_las_predictoras_elegidas(datos, mon
 
     _pagina(
         "05_Entrenar_Modelos.py",
-        df=X.assign(estado=y),
-        paso_entrenamiento="ejecutar_entrenamiento",
+        df=X.assign(estado=y), variable_objetivo="estado", tipo_problema="clasificacion",
+        configuracion_confirmada=("c",), paso_entrenamiento="ejecutar_entrenamiento",
         datos_pre_entrenamiento={
             "tipo_problema": "clasificacion", "test_size": 0.2, "var_objetivo": "estado",
             "config": config, "columnas_fecha": [],
@@ -227,7 +227,7 @@ def test_explicar_solo_avisa_si_cambio_la_seleccion(datos, monkeypatch, seleccio
         df=df, variable_objetivo="estado", variables_predictoras=seleccion,
         modelo_recomendado={"modelo_recomendado": {"nombre": "m"}},
     )
-    pagina.button[0].click().run()
+    next(b for b in pagina.button if b.label == "Explicar modelo").click().run()
 
     assert not pagina.error
     assert any("Explicación generada" in mensaje.value for mensaje in pagina.success)

@@ -47,7 +47,7 @@ def test_validar_datos_registra_el_resultado_una_vez(auditoria):
 
 
 def test_analizar_calidad_registra_el_inicio_una_vez_por_dataset(auditoria):
-    pagina = _redibujar(_pagina("Datos/03_Analizar_Calidad.py", df=DF, filename="x.csv"))
+    pagina = _redibujar(_pagina("Datos/03_Analizar_Calidad.py", df=DF, filename="x.csv", validacion_realizada=True))
 
     assert _acciones(auditoria).count("EDA_INICIO") == 1
     assert sum(a in ("VALIDACION_EXITOSA", "VALIDACION_ERRORES") for a in _acciones(auditoria)) == 1
@@ -58,16 +58,17 @@ def test_analizar_calidad_registra_el_inicio_una_vez_por_dataset(auditoria):
     assert _acciones(auditoria).count("EDA_INICIO") == 2
 
 
-def test_analizar_calidad_sin_datos_registra_una_vez(auditoria):
-    _redibujar(_pagina("Datos/03_Analizar_Calidad.py"))
+def test_analizar_calidad_sin_datos_avisa_y_no_muestra_el_analisis(auditoria):
+    pagina = _redibujar(_pagina("Datos/03_Analizar_Calidad.py"))
 
-    assert _acciones(auditoria) == ["EDA_NO_DATOS"]
+    assert any("Primero hay que validar los datos" in i.value for i in pagina.info)
+    assert not _acciones(auditoria)
 
 
 def test_el_aviso_de_problemas_de_la_validacion_automatica_se_ve(auditoria):
     df = pd.DataFrame({"codigo": [1, 2, 3] * 40})
 
-    pagina = _pagina("Datos/03_Analizar_Calidad.py", df=df, filename="x.csv")
+    pagina = _pagina("Datos/03_Analizar_Calidad.py", df=df, filename="x.csv", validacion_realizada=True)
 
     assert any("problema(s) de tipo" in w.value for w in pagina.warning)
 

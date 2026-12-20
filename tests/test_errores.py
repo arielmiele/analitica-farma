@@ -263,7 +263,7 @@ def test_la_pagina_de_calidad_avisa_y_no_guarda_un_resumen_a_medias(monkeypatch)
 
     pagina = _pagina(
         "Datos/03_Analizar_Calidad.py",
-        df=DATOS, filename="sintetico.csv", validacion_completa=True, calidad_datos={"viejo": True},
+        df=DATOS, filename="sintetico.csv", validacion_realizada=True, validacion_completa=True, calidad_datos={"viejo": True},
     )
 
     assert not pagina.exception

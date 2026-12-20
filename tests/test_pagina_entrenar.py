@@ -43,7 +43,7 @@ def benchmarking(monkeypatch):
 def _pagina(**estado):
     pagina = AppTest.from_file(PAGINA, default_timeout=60)
     base = {"usuario_id": 7, "id_sesion": "s", "df": DF, "variable_objetivo": "rendimiento",
-            "variables_predictoras": ["fecha", "peso"]}
+            "variables_predictoras": ["fecha", "peso"], "tipo_problema": "regresion", "configuracion_confirmada": ("c",)}
     for clave, valor in {**base, **estado}.items():
         pagina.session_state[clave] = valor
     return pagina.run()
@@ -106,3 +106,23 @@ def test_solo_se_recupera_el_benchmarking_propio(benchmarking):
     _pagina()
 
     entrenador.obtener_ultimo_benchmarking.assert_called_once_with(id_usuario=7)
+
+
+def test_un_entrenamiento_guardado_de_otra_configuracion_no_cuenta_como_hecho(benchmarking):
+    guardado = {**RESULTADOS, "variable_objetivo": "otra", "predictoras_seleccionadas": ["fecha", "peso"]}
+    entrenador.obtener_ultimo_benchmarking.return_value = guardado
+
+    pagina = _pagina()
+
+    assert "resultados_benchmarking" not in pagina.session_state
+    assert any("otra configuración" in c.value for c in pagina.caption)
+
+
+def test_un_entrenamiento_guardado_de_la_misma_configuracion_se_muestra_como_anterior(benchmarking):
+    guardado = {**RESULTADOS, "variable_objetivo": "rendimiento", "predictoras_seleccionadas": ["peso", "fecha"]}
+    entrenador.obtener_ultimo_benchmarking.return_value = guardado
+
+    pagina = _pagina()
+
+    assert pagina.session_state["resultados_benchmarking"]["variable_objetivo"] == "rendimiento"
+    assert any("Entrenamiento anterior" in i.value for i in pagina.info)

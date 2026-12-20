@@ -66,45 +66,36 @@ def _tipo(pagina):
 
 # ── Entrenar ─────────────────────────────────────────────────────────────────
 
-def test_entrenar_respeta_el_tipo_configurado_y_deja_cambiarlo():
-    pagina = _pagina(ENTRENAR, df=DF, variable_objetivo="nivel", tipo_problema="regresion")
-    assert _tipo(pagina).value == "regresion"
+def test_entrenar_muestra_la_configuracion_confirmada_sin_volver_a_pedirla():
+    pagina = _pagina(
+        ENTRENAR, df=DF, variable_objetivo="nivel", tipo_problema="regresion",
+        variables_predictoras=["peso"], configuracion_confirmada=("c",),
+    )
 
-    for elegido in ("clasificacion", "regresion"):
-        _tipo(pagina).set_value(elegido).run()
-        pagina.run()
-        assert _tipo(pagina).value == elegido
-        assert pagina.session_state["tipo_problema"] == elegido
-
-
-def test_al_elegir_otra_objetivo_se_detecta_su_tipo():
-    pagina = _pagina(ENTRENAR, df=DF, variable_objetivo="nivel", tipo_problema="regresion")
-
-    _selector(pagina, "objetivo").select("lote").run()
-    pagina.run()
-
-    assert _tipo(pagina).value == "clasificacion"
-    assert pagina.session_state["variable_objetivo"] == "lote"
+    assert not any("objetivo" in s.label for s in pagina.selectbox)
+    assert not any(r.label == "Tipo de problema:" for r in pagina.radio)
+    assert any("`nivel`" in m.value for m in pagina.markdown)
+    assert any("Regresión" in m.value for m in pagina.markdown)
+    assert pagina.session_state["variable_objetivo"] == "nivel"
+    assert pagina.session_state["tipo_problema"] == "regresion"
 
 
-def test_sin_objetivo_configurada_no_se_elige_la_primera_columna():
+def test_entrenar_sin_configuracion_confirmada_manda_a_configurar():
     pagina = _pagina(ENTRENAR, df=DF)
 
-    assert _selector(pagina, "objetivo").value is None
-    assert "variable_objetivo" not in pagina.session_state
-    pagina = next(b for b in pagina.button if "Iniciar entrenamiento" in b.label).click().run()
-    assert any("variable objetivo" in e.value for e in pagina.error)
+    assert any("confirmar la configuración" in i.value for i in pagina.info)
+    assert not any("Iniciar entrenamiento" in b.label for b in pagina.button)
 
 
 # ── Configurar ───────────────────────────────────────────────────────────────
 
 def test_modificar_la_configuracion_conserva_la_seleccion():
     pagina = _pagina(
-        CONFIGURAR, df=DF, filename="x.csv", tipo_problema="regresion", paso_configuracion=2,
+        CONFIGURAR, df=DF, filename="x.csv", validacion_realizada=True, tipo_problema="regresion", paso_configuracion=2,
         variable_objetivo="peso", variables_predictoras=["nivel"],
     )
 
-    pagina = _pulsar(pagina, "⬅️ Modificar configuración")
+    pagina = _pulsar(pagina, "✏️ Modificar configuración")
 
     assert _selector(pagina, "predecir").value == "peso"
     assert pagina.multiselect[0].value == ["nivel"]
@@ -115,7 +106,9 @@ def test_modificar_la_configuracion_conserva_la_seleccion():
 
 
 def test_al_elegir_la_objetivo_por_primera_vez_vienen_todas_las_predictoras():
-    pagina = _pagina(CONFIGURAR, df=DF, filename="x.csv", tipo_problema="regresion", paso_configuracion=1)
+    pagina = _pagina(
+        CONFIGURAR, df=DF, filename="x.csv", validacion_realizada=True, tipo_problema="regresion", paso_configuracion=1
+    )
 
     _selector(pagina, "predecir").select("peso").run()
 

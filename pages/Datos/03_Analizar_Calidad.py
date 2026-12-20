@@ -9,29 +9,17 @@ from src.services.validacion import validar_dataset
 from src.state.estado import estado
 from src.ui import etiquetas
 from src.ui.avisos import mostrar_avisos
+from src.ui.flujo import abrir_paso, cerrar_paso
 
 usuario_id = estado.usuario
 
-st.title("📊 Analizar calidad")
+abrir_paso("analizar")
 st.markdown("""
 Análisis exploratorio del dataset: estructura, calidad y relaciones de los datos antes de modelar.
 """)
 
-# Verificar datos cargados y validados
-if estado.df is None:
-    st.warning("⚠️ No hay datos cargados. Primero hay que cargar un dataset (paso «Cargar datos»).")
-    if estado.primera_vez("EDA_NO_DATOS"):
-        log_audit(
-            usuario=usuario_id,
-            accion="EDA_NO_DATOS",
-            entidad="analisis_calidad",
-            id_entidad="",
-            detalles="Intento de acceso a EDA sin datos cargados.",
-            id_sesion=estado.sesion
-        )
-    if st.button("Ir a Cargar Datos"):
-        st.switch_page("pages/Datos/01_Cargar_Datos.py")
-elif not estado.validacion_completa:
+# abrir_paso ya detuvo la página si faltan los datos o la validación
+if not estado.validacion_completa:
     # Auto-ejecutar validación si los datos están cargados pero no validados
     with st.spinner("Ejecutando validación automática de datos..."):
         errores_tipo, errores_fecha = validar_dataset(estado.df, estado.filename, usuario_id, estado.sesion)
@@ -268,11 +256,4 @@ else:
             calidad_datos = None  # mejor sin resumen que con uno a medias o de otro dataset
         estado.calidad_datos = calidad_datos
 
-    # Botones de navegación al final de la página (siempre visibles)
-    nav_col1, nav_col2 = st.columns(2)
-    with nav_col1:
-        if st.button("⬅️ Volver a Validar datos", width="stretch", key="btn_volver_validar"):
-            st.switch_page("pages/Datos/02_Validar_Datos.py")
-    with nav_col2:
-        if st.button("➡️ Configurar datos", width="stretch", key="btn_ir_configurar"):
-            st.switch_page("pages/Datos/04_Configurar_Datos.py")
+cerrar_paso("analizar")

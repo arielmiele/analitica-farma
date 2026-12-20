@@ -32,11 +32,15 @@ from src.ui.validacion_cruzada.analisis import (
 from src.audit.logger import log_audit
 from src.ui.avisos_modelos import mostrar_modelos_con_error
 from src.state.estado import estado
+from src.ui.evaluacion import carga
+from src.ui.flujo import abrir_paso, cerrar_paso
 
 
 def main():
     """Función principal de la página."""
-    st.title("🔬 Validación Cruzada y Detección de Overfitting")
+    abrir_paso("validacion_cruzada")
+    # Los modelos entrenados se guardan sin su objeto; se recuperan igual que en Evaluar
+    carga.asegurar_modelos(estado.resultados_benchmarking)
     if estado.primera_vez("ACCESO_PAGINA:validacion_cruzada"):
         log_audit(
             usuario=estado.usuario,
@@ -93,19 +97,8 @@ def main():
             usuario=estado.usuario
         )
         
-        # Navegación entre páginas
-        st.markdown("---")
-        st.subheader("⏩ Navegación")
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            if st.button("🔙 Volver a Evaluar Modelos", width="stretch"):
-                st.switch_page("pages/Machine Learning/06_Evaluar_Modelos.py")
-        
-        with col2:
-            if st.button("👑 Ir a Recomendación de Modelo", width="stretch"):
-                st.switch_page("pages/Machine Learning/08_Recomendar_Modelo.py")
-    
+    cerrar_paso("validacion_cruzada")
+
+
 if __name__ == "__main__":
     main()

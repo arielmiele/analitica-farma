@@ -125,8 +125,8 @@ def test_entrenar_audita_al_usuario_y_no_se_repite_al_recargar(monkeypatch, audi
     df = pd.DataFrame({"a": range(40), "y": [i * 1.5 for i in range(40)]})
     pagina = _pagina(
         "Machine Learning/05_Entrenar_Modelos.py",
-        df=df, variable_objetivo="y", variables_predictoras=["a"],
-        resultados_descartados=True,
+        df=df, variable_objetivo="y", variables_predictoras=["a"], tipo_problema="regresion",
+        configuracion_confirmada=("c",), resultados_descartados=True,
     )
 
     next(b for b in pagina.button if "Iniciar entrenamiento" in b.label).click().run()
@@ -143,7 +143,9 @@ def test_no_se_recupera_de_la_base_lo_que_se_acaba_de_descartar(monkeypatch, aud
     recuperar = MagicMock(return_value=None)
     monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", recuperar)
 
-    _pagina("Machine Learning/05_Entrenar_Modelos.py", df=pd.DataFrame({"a": [1, 2]}), resultados_descartados=True)
+    _pagina("Machine Learning/05_Entrenar_Modelos.py", df=pd.DataFrame({"a": [1, 2]}),
+            configuracion_confirmada=("c",), variable_objetivo="a", tipo_problema="regresion",
+            resultados_descartados=True)
 
     recuperar.assert_not_called()
 

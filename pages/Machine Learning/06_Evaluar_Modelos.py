@@ -6,17 +6,15 @@ import streamlit as st
 from src.services import evaluacion
 from src.state.estado import estado
 from src.ui.avisos_modelos import mostrar_modelos_con_error
+from src.ui.flujo import abrir_paso, cerrar_paso
 from src.ui.evaluacion import carga, clasificacion, general, regresion
 
 
 def main():
-    st.title("📊 Evaluar modelos")
+    # Sin entrenamiento en la sesión, se puede abrir uno anterior (carga.sin_resultados)
+    abrir_paso("evaluar", si_falta=carga.sin_resultados)
 
-    resultados = estado.resultados_benchmarking
-    if not resultados:
-        carga.sin_resultados()
-        return
-    resultados = carga.asegurar_modelos(resultados)
+    resultados = carga.asegurar_modelos(estado.resultados_benchmarking)
     mostrar_modelos_con_error(resultados)
     general.ayuda()
     if not resultados.get("modelos_exitosos"):
@@ -31,7 +29,7 @@ def main():
     vista = clasificacion if resultados["tipo_problema"] == "clasificacion" else regresion
     vista.mostrar(resultados, modelo)
     general.historial()
-    general.proximos_pasos()
+    cerrar_paso("evaluar")
 
 
 if __name__ == "__main__":

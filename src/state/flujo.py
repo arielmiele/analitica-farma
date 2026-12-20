@@ -69,7 +69,10 @@ _CLAVE_DE_HECHO = {
 
 
 def faltante(id_paso, e=estado):
-    """El paso previo que falta hacer, o None si este paso está disponible."""
+    """
+    El paso previo que falta hacer, o None si este paso está disponible. Solo mira el requisito
+    directo: un entrenamiento anterior abierto desde Evaluar no exige tener el dataset cargado.
+    """
     requisito = _POR_ID[id_paso].requisito
     if requisito is None or hecho(requisito, e):
         return None
@@ -82,6 +85,12 @@ def siguiente(id_paso):
         if not candidato.opcional:
             return candidato
     return None
+
+
+def contiguo(id_paso, desplazamiento):
+    """El paso que está `desplazamiento` lugares antes (-1) o después (+1), en el orden del menú; None si no hay."""
+    posicion = numero(id_paso) - 1 + desplazamiento
+    return PASOS[posicion] if 0 <= posicion < len(PASOS) else None
 
 
 def primero_pendiente(e=estado):

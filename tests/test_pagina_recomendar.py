@@ -30,7 +30,7 @@ def test_recomienda_con_cada_criterio(tipo, criterio):
 
     pagina.run()
     pagina.radio[0].set_value(criterio).run()
-    pagina.button[0].click().run()
+    next(b for b in pagina.button if "Obtener recomendación" in b.label).click().run()
 
     assert not pagina.exception and not pagina.error
     assert pagina.dataframe[0].value["Modelo"].tolist() == ["B", "A"]

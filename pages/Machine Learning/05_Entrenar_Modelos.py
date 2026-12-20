@@ -1,22 +1,16 @@
 """
 Página para entrenar y comparar varios modelos de machine learning.
 """
-import streamlit as st
 
 from src.state.estado import estado
 from src.ui import entrenamiento as vistas
+from src.ui.flujo import abrir_paso, cerrar_paso
 
 
 def main():
-    st.title("🤖 Entrenar modelos")
+    abrir_paso("entrenar")
     vistas.estadisticas()
-
     df = estado.df
-    if df is None:
-        st.warning("⚠️ No hay datos cargados. Primero hay que cargar un dataset (paso «Cargar datos»).")
-        st.info("👈 El paso «Cargar datos» está en el menú lateral.")
-        return
-
     vistas.ayuda()
     objetivo, tipo_problema = vistas.configuracion(df)
     test_size, metrica_cv = vistas.opciones_avanzadas()
@@ -30,6 +24,7 @@ def main():
         vistas.ejecutar(df, plan)
     else:
         vistas.resultados_anteriores()
+    cerrar_paso("entrenar")
 
 
 if __name__ == "__main__":

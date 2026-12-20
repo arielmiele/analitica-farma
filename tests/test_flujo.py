@@ -69,6 +69,12 @@ def test_el_siguiente_salta_los_opcionales():
     assert flujo.siguiente("reporte") is None
 
 
+def test_contiguo_sigue_el_orden_y_la_numeracion_del_menu():
+    assert flujo.contiguo("entrenar", +1).id == "evaluar"  # no saltea los opcionales
+    assert flujo.contiguo("recomendar", -1).id == "validacion_cruzada"
+    assert flujo.contiguo("cargar", -1) is None and flujo.contiguo("reporte", +1) is None
+
+
 def test_con_todo_hecho_se_sigue_en_el_reporte():
     e = _estado(
         df=pd.DataFrame({"a": [1]}), validacion_realizada=True, configuracion_confirmada=("t",),
@@ -140,7 +146,7 @@ def test_una_pagina_que_se_detiene_igual_deja_el_menu(app):
     app.switch_page("pages/Machine Learning/09_Explicar_Modelo.py").run()
 
     assert not app.exception
-    assert any("recomendar o elegir un modelo" in w.value for w in app.warning)  # la página llamó a st.stop()
+    assert any("recomendar o elegir un modelo" in i.value for i in app.info)  # la página llamó a st.stop()
     assert "9. Explicar modelo (opcional)" in _menu(app)
 
 
@@ -152,3 +158,49 @@ def test_el_menu_se_redibuja_si_la_pagina_hizo_un_paso(app):
 
     assert not app.exception
     assert _menu(app)["2. Validar datos"][0] == "✅"  # la página validó durante esta corrida
+
+
+def _botones(app):
+    return {b.label: b for b in app.button}
+
+
+def test_el_menu_ofrece_continuar_por_donde_corresponde(app):
+    _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv")
+
+    continuar = next(b for b in app.sidebar.button if b.key == "continuar")
+    assert continuar.label == "Continuar: 2. validar datos"
+
+
+def test_sin_datos_el_menu_invita_a_empezar(app):
+    _con_sesion(app)
+
+    assert next(b for b in app.sidebar.button if b.key == "continuar").label == "Empezar: cargar datos"
+
+
+def test_el_pie_de_la_pagina_sigue_la_numeracion_del_menu_y_deja_omitir_lo_opcional(app):
+    _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv", validacion_realizada=True,
+                configuracion_confirmada=("c",), variable_objetivo="a", tipo_problema="regresion",
+                resultados_benchmarking={
+                    "modelos_exitosos": [], "modelos_fallidos": [], "tipo_problema": "regresion", "total_modelos": 0,
+                    "mejor_modelo": None,
+                })
+
+    app.switch_page("pages/Machine Learning/05_Entrenar_Modelos.py").run()
+
+    assert not app.exception
+    botones = _botones(app)
+    assert botones["← 4. Configurar datos"].disabled is False
+    assert botones["6. Evaluar modelos (opcional) →"].disabled is False
+    assert "Omitir lo opcional: ir a 8. Recomendar modelo →" in botones
+
+
+def test_el_siguiente_espera_a_que_el_paso_este_hecho(app):
+    _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv", validacion_realizada=True,
+                configuracion_confirmada=("c",), variable_objetivo="a", tipo_problema="regresion")
+
+    app.switch_page("pages/Machine Learning/05_Entrenar_Modelos.py").run()
+
+    botones = _botones(app)
+    assert botones["6. Evaluar modelos (opcional) →"].disabled is True
+    assert not any(b.startswith("Omitir") for b in botones)
+    assert any("falta entrenar los modelos" in c.value for c in app.caption)

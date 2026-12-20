@@ -5,8 +5,9 @@ from src.audit.logger import log_audit
 from src.errores import ErrorDeOperacion
 from src.state.estado import estado
 from src.ui import explicar_modelo
+from src.ui.flujo import abrir_paso, cerrar_paso
 
-st.title("🧠 Explicar modelo")
+abrir_paso("explicar")
 
 st.markdown("""
 Interpretación del modelo elegido: importancia de cada variable predictora, calculada con SHAP.
@@ -106,15 +107,7 @@ if st.button("Explicar modelo"):
 # Se dibuja desde el estado: volver a esta página no recalcula
 explicar_modelo.mostrar(modelo_id)
 
-# Botones de navegación
-st.markdown("---")
-col1, col2 = st.columns(2)
-with col1:
-    if st.button("🔙 Volver a Recomendación de Modelo", width="stretch"):
-        st.switch_page("pages/Machine Learning/08_Recomendar_Modelo.py")
-with col2:
-    if st.button("📊 Ir a la Generación de Reporte", width="stretch"):
-        st.switch_page("pages/Reportes/10_Reporte.py")
+cerrar_paso("explicar")
 
 # Si ocurre un error crítico en la carga, mostrar depuración y detener ejecución
 if X is None or (hasattr(X, 'empty') and X.empty):
