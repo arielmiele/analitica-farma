@@ -55,6 +55,11 @@ authenticator = stauth.Authenticate(
     cookie_expiry_days=0,
 )
 
+# La librería deja False hasta el próximo intento: se limpia para que un redibujo no cuente otro.
+# Así, False después de login() significa que se acaba de enviar el formulario con datos incorrectos
+if st.session_state.get("authentication_status") is False:
+    st.session_state["authentication_status"] = None
+
 col1, col2, col3 = st.columns([1, 2, 1])
 with col2:
     st.subheader("Acceso con usuario/contraseña", divider="rainbow")
@@ -97,7 +102,7 @@ elif auth_status is False:
     )
     st.error("Email o contraseña incorrectos.")
 
-elif auth_status is None:
+elif auth_status is None and estado.primera_vez("LOGIN_PENDIENTE"):
     log_audit(
         usuario=USUARIO_ANONIMO,
         accion="LOGIN_PENDIENTE",

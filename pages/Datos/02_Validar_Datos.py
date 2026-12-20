@@ -7,10 +7,6 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 
 # Importar módulos de la aplicación
 from src.audit.logger import log_audit
-from src.datos.validador import (
-    validar_tipos_datos,
-    validar_fechas
-)
 from src.datos.transformador import (
     TIPO_POR_OPCION,
     corregir_tipo_datos,
@@ -20,12 +16,9 @@ from src.datos.limpiador import (
     detectar_duplicados
 )
 from src.datos.formateador import persistir_dataframe
+from src.services.validacion import validar_dataset
 from src.state.estado import estado
-
-
-def mostrar_avisos(seccion):
-    for tipo, mensaje in estado.tomar_avisos(seccion):
-        getattr(st, tipo)(mensaje)
+from src.ui.avisos import mostrar_avisos
 
 # Título y descripción de la página
 st.title("🔍 2. Validar Estructura de Datos")
@@ -62,9 +55,7 @@ else:
         and estado.df is not None
     ):
         with st.spinner("Validando datos automáticamente..."):
-            log_audit(usuario=usuario, accion="INICIO_VALIDACION", entidad="validacion_datos", id_entidad=estado.filename, detalles=f"Iniciando validación de datos para {estado.filename}", id_sesion=id_sesion)
-            errores_tipo = validar_tipos_datos(estado.df, usuario=usuario, id_sesion=id_sesion)
-            errores_fecha = validar_fechas(estado.df, usuario=usuario, id_sesion=id_sesion)
+            errores_tipo, errores_fecha = validar_dataset(estado.df, estado.filename, usuario, id_sesion)
             estado.errores_tipo = errores_tipo
             estado.errores_fecha = errores_fecha
             estado.validacion_realizada = True
@@ -78,11 +69,9 @@ else:
         total_errores = len(estado.errores_tipo) + len(estado.errores_fecha)
         if total_errores == 0:
             st.success("✅ No se detectaron problemas en la estructura de los datos. La validación es correcta.")
-            log_audit(usuario=estado.usuario, accion="VALIDACION_EXITOSA", entidad="validacion_datos", id_entidad=estado.filename, detalles=f"Validación completa sin errores para {estado.filename}", id_sesion=estado.sesion)
             estado.validacion_completa = True
         else:
             st.error(f"❌ Se detectaron {total_errores} problemas que requieren atención.")
-            log_audit(usuario=estado.usuario, accion="VALIDACION_ERRORES", entidad="validacion_datos", id_entidad=estado.filename, detalles=f"Validación completada con {total_errores} errores para {estado.filename}", id_sesion=estado.sesion)
         # Mostrar detalles de errores por tipo
         with st.expander("Problemas de tipos de datos", expanded=len(estado.errores_tipo) > 0):
             if len(estado.errores_tipo) == 0:

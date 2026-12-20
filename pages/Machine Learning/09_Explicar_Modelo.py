@@ -24,14 +24,15 @@ El modelo a explicar es el recomendado y seleccionado previamente en el flujo de
 
 # Obtener modelo recomendado de la sesión
 # Log de acceso a la página
-log_audit(
-    usuario=estado.usuario,
-    accion="ACCESO_PAGINA",
-    entidad="explicar_modelo",
-    id_entidad="",
-    detalles="Acceso a la página de explicación de modelo",
-    id_sesion=estado.sesion
-)
+if estado.primera_vez("ACCESO_PAGINA:explicar_modelo"):
+    log_audit(
+        usuario=estado.usuario,
+        accion="ACCESO_PAGINA",
+        entidad="explicar_modelo",
+        id_entidad="",
+        detalles="Acceso a la página de explicación de modelo",
+        id_sesion=estado.sesion
+    )
 
 modelo_recomendado = estado.modelo_final
 

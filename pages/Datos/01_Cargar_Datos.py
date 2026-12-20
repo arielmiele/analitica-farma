@@ -10,6 +10,7 @@ from src.errores import ErrorDeOperacion
 from src.datos.cargador import cargar_datos_desde_csv, validar_dataframe_csv
 from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_dataset_fisico, eliminar_dataset
 from src.state.estado import estado
+from src.ui.avisos import mostrar_avisos
 
 # Centralizar obtención de usuario_id e id_sesion
 usuario_id = estado.usuario_id or 1
@@ -32,8 +33,7 @@ st.title("📊 1. Cargar Datos")
 
 st.write("Esta página permite cargar los datos necesarios para el análisis industrial. Podés subir un nuevo archivo CSV o seleccionar un dataset guardado localmente.")
 
-# Función para cargar y procesar el CSV con caché para mejor rendimiento
-@st.cache_data(ttl=3600, show_spinner="Procesando archivo CSV...")
+# Sin caché: cada carga se audita y queda a nombre de la sesión que la hace
 def procesar_archivo_csv(uploaded_file, **kwargs):
     """
     Procesa el archivo CSV cargado y devuelve un DataFrame y metadatos de validación
@@ -82,6 +82,7 @@ tipo_carga = st.selectbox(
     help="Puedes subir un archivo CSV o seleccionar un dataset guardado localmente."
 )
 st.divider()
+mostrar_avisos('carga')
 
 if tipo_carga == "Subir archivo CSV":
     st.header("2. Subir archivo CSV")
@@ -97,7 +98,7 @@ if tipo_carga == "Subir archivo CSV":
             df, metadatos, warnings, metadatos_validacion = procesar_archivo_csv(uploaded_file)
             if df is not None:
                 estado.cargar_dataset(df, uploaded_file.name, 'csv', datetime.now())
-                st.success(f"Archivo '{uploaded_file.name}' cargado exitosamente y disponible en la sesión.")
+                estado.guardar_aviso('carga', 'success', f"Archivo '{uploaded_file.name}' cargado exitosamente y disponible en la sesión.")
                 log_audit(
                     usuario=str(usuario_id),
                     accion="CARGA_EXITOSA",
@@ -107,11 +108,10 @@ if tipo_carga == "Subir archivo CSV":
                     id_sesion=id_sesion
                 )
                 if warnings:
-                    with st.expander("Advertencias de validación", expanded=True):
-                        for warning in warnings:
-                            st.warning(warning)
+                    for warning in warnings:
+                        estado.guardar_aviso('carga', 'warning', warning)
                 else:
-                    st.info("Validación básica completada. Los datos parecen correctos.")
+                    estado.guardar_aviso('carga', 'info', "Validación básica completada. Los datos parecen correctos.")
                 st.rerun()
     st.divider()
 
@@ -131,7 +131,7 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
                     informar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
                 else:
                     estado.cargar_dataset(df, seleccion, 'existente', datetime.now())
-                    st.success(f"Dataset '{seleccion}' cargado localmente.")
+                    estado.guardar_aviso('carga', 'success', f"Dataset '{seleccion}' cargado localmente.")
                     log_audit(
                         usuario=str(usuario_id),
                         accion="CARGA_LOCAL",
@@ -192,6 +192,7 @@ if estado.df is not None:
                         st.error("No hay datos cargados para guardar.")
 
         # Mostrar datasets disponibles localmente (listado y opción de eliminar)
+        mostrar_avisos('datasets')
         with st.expander("📚 Datasets guardados localmente", expanded=False):
             id_usuario_creador = estado.usuario_id
             datasets = listar_datasets(id_usuario=id_usuario_creador)
@@ -209,7 +210,7 @@ if estado.df is not None:
                             informar_fallo("ERROR_ELIMINAR_DATASET", ds['id_dataset'], e)
                             continue
                         if ok:
-                            st.success(f"Dataset '{ds['nombre']}' eliminado.")
+                            estado.guardar_aviso('datasets', 'success', f"Dataset '{ds['nombre']}' eliminado.")
                             log_audit(
                                 usuario=str(usuario_id),
                                 accion="ELIMINAR_DATASET",
