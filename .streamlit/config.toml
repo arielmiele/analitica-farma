@@ -1,0 +1,3 @@
+[server]
+# En MB. El dataset entero queda en memoria (docs/DECISIONES.md)
+maxUploadSize = 200

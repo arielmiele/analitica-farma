@@ -14,7 +14,7 @@ Abierto el 19/12/2026, después de cerrar el refactor de [BACKLOG.md](BACKLOG.md
 | ST-2 | #44 | Instalar las skills de Streamlit | ST-1 | sí | Terminado |
 | ST-3 | #45 | Revisión técnica de la app | ST-2 | — | Terminado |
 | ST-4 | #46 | Revisión del flujo de usuario | ST-2 | sí | Pendiente |
-| ST-5 | #47 | Aplicar las mejoras técnicas | ST-3 | — | Pendiente |
+| ST-5 | #47 | Aplicar las mejoras técnicas | ST-3 | — | Terminado |
 | ST-6 | #48 | Aplicar el nuevo flujo | ST-4, ST-5 | — | Pendiente |
 
 ## ST-1 · Actualizar Streamlit
@@ -119,4 +119,4 @@ El nivel elegido en ST-4, por etapas con prueba manual en cada una.
 
 ## Fuera de este backlog
 
-Candidatos para después, ya anotados en «Hallazgos fuera de alcance» de [REFACTOR.md](REFACTOR.md): fechas día/mes leídas como mes/día, «Gestionar duplicados» borra sin confirmar y la interpretación de la matriz de confusión normalizada. Si ST-4 toca esas pantallas, proponer incluirlos.
+Candidatos para después, ya anotados en «Hallazgos fuera de alcance» de [REFACTOR.md](REFACTOR.md): fechas día/mes leídas como mes/día y la interpretación de la matriz de confusión normalizada. Si ST-4 toca esas pantallas, proponer incluirlos.

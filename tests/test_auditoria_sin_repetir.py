@@ -143,3 +143,37 @@ def test_ninguna_funcion_con_cache_audita():
             if con_cache and "log_audit" in ast.unparse(nodo):
                 con_problema.append(f"{archivo.name}:{nodo.name}")
     assert con_problema == []
+
+
+@pytest.mark.parametrize("boton, borrados", [("cancelar", []), ("confirmar", ["abcdefgh123"])])
+def test_un_dataset_guardado_solo_se_borra_al_confirmar(monkeypatch, auditoria, boton, borrados):
+    eliminados = []
+    monkeypatch.setattr(datasets_db, "listar_datasets",
+                        lambda **_: [{"nombre": "uno", "id_dataset": "abcdefgh123", "descripcion": ""}])
+    monkeypatch.setattr(datasets_db, "eliminar_dataset", lambda i: eliminados.append(i) or True)
+    pagina = _pagina("Datos/01_Cargar_Datos.py", df=DF, filename="x.csv")
+
+    pagina.button(key="eliminar_abcdefgh123").click().run()
+    assert eliminados == []
+
+    pagina.button(key=f"{boton}_eliminar_abcdefgh123").click().run()
+
+    assert not pagina.exception
+    assert eliminados == borrados
+    assert _acciones(auditoria).count("ELIMINAR_DATASET") == len(borrados)
+
+
+def test_cada_carga_de_un_csv_se_audita_y_muestra_sus_avisos(monkeypatch, auditoria):
+    monkeypatch.setattr(datasets_db, "listar_datasets", lambda **_: [])
+    pagina = _pagina("Datos/01_Cargar_Datos.py")
+    pagina.selectbox[0].select("Subir archivo CSV").run()
+    # Una columna vacía genera una advertencia de validación
+    pagina.file_uploader[0].upload("x.csv", b"a,b\n1,\n2,\n3,\n", "text/csv").run()
+
+    for _ in range(2):
+        next(b for b in pagina.button if b.label == "Cargar Datos").click().run()
+        assert not pagina.exception
+
+    assert _acciones(auditoria).count("CARGA_DATOS") == 2
+    assert any("cargado exitosamente" in s.value for s in pagina.success)
+    assert len(pagina.warning) > 0

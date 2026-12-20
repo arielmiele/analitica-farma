@@ -430,6 +430,7 @@ analitica_farma.db
 .streamlit/secrets.toml
 .streamlit/*
 !.streamlit/secrets.toml.example
+!.streamlit/config.toml
 # Ignorar archivos de base de datos y backups
 *.db
 *.sqlite

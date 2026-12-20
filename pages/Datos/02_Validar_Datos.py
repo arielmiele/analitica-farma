@@ -19,6 +19,31 @@ from src.datos.formateador import persistir_dataframe
 from src.services.validacion import validar_dataset
 from src.state.estado import estado
 from src.ui.avisos import mostrar_avisos
+from src.ui.confirmacion import boton_con_confirmacion
+
+def eliminar_duplicados():
+    try:
+        df_sin_duplicados = estado.df.drop_duplicates()
+        # Antes de persistir, que reemplaza estado.df
+        filas_eliminadas = len(estado.df) - len(df_sin_duplicados)
+        resultado = persistir_dataframe(df_sin_duplicados, st.session_state, usuario=estado.usuario, id_sesion=estado.sesion)
+        if not resultado['success']:
+            estado.guardar_aviso('duplicados', 'error', f"❌ Error al actualizar el DataFrame tras eliminar duplicados: {resultado['message']}")
+            return
+        estado.invalidar("datos")
+        estado.guardar_aviso('duplicados', 'success', f"✅ Se eliminaron {filas_eliminadas} filas duplicadas. Quedan {len(df_sin_duplicados)}.")
+        log_audit(
+            usuario=estado.usuario,
+            accion="ELIMINACION_DUPLICADOS",
+            entidad="validacion_datos",
+            id_entidad=estado.filename,
+            detalles="Registros duplicados eliminados",
+            id_sesion=estado.sesion
+        )
+    except Exception as e:
+        # Se muestra en la página: el diálogo se cierra y redibuja
+        estado.guardar_aviso('duplicados', 'error', f"Error al eliminar duplicados: {str(e)}")
+
 
 # Título y descripción de la página
 st.title("🔍 2. Validar Estructura de Datos")
@@ -229,30 +254,20 @@ else:
                 df_duplicados = estado.df.loc[muestra_indices]
                 st.write(f"Mostrando {len(df_duplicados)} ejemplos de registros duplicados:")
                 st.dataframe(df_duplicados)
-            # Botón para gestionar duplicados
-            if st.button("Gestionar duplicados", width="stretch"):
-                # Ejemplo: eliminar duplicados antes de pasar a la siguiente página
-                try:
-                    df_sin_duplicados = estado.df.drop_duplicates()
-                    # Antes de persistir, que reemplaza estado.df
-                    filas_eliminadas = len(estado.df) - len(df_sin_duplicados)
-                    resultado_persistencia = persistir_dataframe(df_sin_duplicados, st.session_state, usuario=usuario, id_sesion=id_sesion)
-                    if resultado_persistencia['success']:
-                        estado.invalidar("datos")
-                        estado.guardar_aviso('duplicados', 'success', f"✅ Se eliminaron {filas_eliminadas} filas duplicadas. Quedan {len(df_sin_duplicados)}.")
-                        log_audit(
-                            usuario=usuario,
-                            accion="ELIMINACION_DUPLICADOS",
-                            entidad="validacion_datos",
-                            id_entidad=estado.filename,
-                            detalles="Registros duplicados eliminados",
-                            id_sesion=id_sesion
-                        )
-                        st.rerun()
-                    else:
-                        st.error(f"❌ Error al actualizar el DataFrame tras eliminar duplicados: {resultado_persistencia['message']}")
-                except Exception as e:
-                    st.error(f"Error al eliminar duplicados: {str(e)}")
+            repetidas = int(estado.df.duplicated().sum())
+            boton_con_confirmacion(
+                "Eliminar duplicados",
+                key="eliminar_duplicados",
+                titulo="Eliminar duplicados",
+                mensaje=(
+                    f"Se van a eliminar **{repetidas} filas** repetidas de **{estado.filename}**: queda una de "
+                    f"cada grupo, {len(estado.df) - repetidas} en total. Para recuperarlas hay que volver a "
+                    "cargar el dataset."
+                ),
+                confirmar="Eliminar",
+                al_confirmar=eliminar_duplicados,
+                width="stretch",
+            )
     
     # === SECCIÓN: Extracción de variables derivadas de fechas ===
     # Buscar columnas de fecha válidas para extracción
