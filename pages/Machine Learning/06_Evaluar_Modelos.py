@@ -24,6 +24,7 @@ def main():
         return
 
     modelo = general.elegir_modelo(resultados)
+    estado.marcar_visto("evaluar")
     evaluacion.registrar_evaluacion(resultados, modelo["nombre"], estado.usuario, estado.sesion)
     general.informacion(resultados, modelo)
     general.metricas(resultados, modelo)

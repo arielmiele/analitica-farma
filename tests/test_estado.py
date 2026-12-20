@@ -154,3 +154,24 @@ def test_las_claves_de_negocio_no_vuelven_a_las_paginas():
     assert sum(texto.count("st.session_state") for texto in codigo.values()) <= 20
     for f in [*codigo, *(RAIZ / "src").rglob("*.py")]:
         assert not re.search(r"""["']predictores["']""", f.read_text(encoding="utf-8")), f
+
+
+def test_los_resultados_guardados_se_descartan_con_lo_que_los_produjo(sesion):
+    sesion.update(explicacion_vista={"modelo_id": "m"}, validacion_cruzada={"m": {}}, pasos_vistos=frozenset({"evaluar"}))
+
+    estado.invalidar("explicacion")
+    assert "explicacion_vista" in sesion  # otro criterio de elección no cambia la explicación
+
+    estado.invalidar("modelo")
+    assert "explicacion_vista" not in sesion and "validacion_cruzada" in sesion
+
+    estado.invalidar("entrenamiento")
+    assert not {"validacion_cruzada", "pasos_vistos"} & set(sesion)
+
+
+def test_marcar_visto_acumula_los_pasos(sesion):
+    estado.marcar_visto("evaluar")
+    estado.marcar_visto("validacion_cruzada")
+    estado.marcar_visto("evaluar")
+
+    assert estado.pasos_vistos == {"evaluar", "validacion_cruzada"}

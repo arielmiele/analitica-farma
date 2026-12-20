@@ -177,3 +177,63 @@ def test_cada_carga_de_un_csv_se_audita_y_muestra_sus_avisos(monkeypatch, audito
     assert _acciones(auditoria).count("CARGA_DATOS") == 2
     assert any("cargado exitosamente" in s.value for s in pagina.success)
     assert len(pagina.warning) > 0
+
+
+def test_validacion_cruzada_se_calcula_una_vez_y_se_dibuja_desde_el_estado(monkeypatch, auditoria):
+    from src.ui.validacion_cruzada import analisis, visualizacion
+
+    llamadas = {"calculo": 0, "dibujo": 0}
+
+    def calcular(*_):
+        llamadas["calculo"] += 1
+        return {"diagnostico": {}, "recomendaciones": []}
+
+    def dibujar(*_):
+        llamadas["dibujo"] += 1
+
+    monkeypatch.setattr(analisis, "generar_analisis_completo_validacion_cruzada", calcular)
+    monkeypatch.setattr(analisis, "generar_recomendaciones_completas", lambda *_: {"tipo_diagnostico": "balanceado"})
+    monkeypatch.setattr(visualizacion, "mostrar_resultados_analisis", dibujar)
+    modelo = {"nombre": "m", "modelo_objeto": object()}
+    resultados = {
+        "modelos_exitosos": [modelo], "tipo_problema": "regresion", "variable_objetivo": "y",
+        "total_filas": 10, "X_test": [1], "y_test": [1],
+    }
+    pagina = _pagina("Machine Learning/07_Validacion_Cruzada.py", resultados_benchmarking=resultados)
+    assert llamadas == {"calculo": 0, "dibujo": 0}
+
+    next(b for b in pagina.button if "Ejecutar" in b.label).click().run()
+    _redibujar(pagina)
+
+    assert not pagina.exception
+    assert llamadas == {"calculo": 1, "dibujo": 3}
+    assert _acciones(auditoria).count("DATOS_VALIDACION_OK") == 1
+    assert _acciones(auditoria).count("GENERAR_RECOMENDACIONES") == 0  # la función real está reemplazada
+    assert "validacion_cruzada" in pagina.session_state and "m" in pagina.session_state["validacion_cruzada"]
+
+
+def test_explicar_modelo_dibuja_la_explicacion_guardada_sin_recalcular(monkeypatch, auditoria):
+    from src.ui import explicar_modelo
+
+    dibujos = []
+    monkeypatch.setattr(entrenador, "cargar_modelo_entrenado", lambda *a, **k: {"m": object()})
+    monkeypatch.setattr(explicar_modelo, "mostrar_grafico_importancias", lambda *a: dibujos.append(a))
+    vista = {"modelo_id": "m", "importancias": "tabla", "shap_values": "valores", "clases": None,
+             "minoritaria": 0, "alcance": "", "avisos": ["aviso guardado"]}
+    df = DF.assign(y=[0.0, 1.0, 2.0] * 20)
+
+    pagina = _pagina(
+        "Machine Learning/09_Explicar_Modelo.py", df=df, variable_objetivo="y",
+        modelo_recomendado={"modelo_recomendado": {"nombre": "m"}}, explicacion_vista=vista,
+    )
+    _redibujar(pagina)
+
+    assert len(dibujos) == 3
+    assert any("aviso guardado" in w.value for w in pagina.warning)
+    assert "EXPLICACION_SHAP" not in _acciones(auditoria)
+
+    # Con otro modelo elegido, la explicación guardada no corresponde y no se muestra
+    pagina.session_state["modelo_recomendado"] = {"modelo_recomendado": {"nombre": "otro"}}
+    monkeypatch.setattr(entrenador, "cargar_modelo_entrenado", lambda *a, **k: {"otro": object()})
+    pagina.run()
+    assert len(dibujos) == 3

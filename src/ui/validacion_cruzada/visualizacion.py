@@ -6,42 +6,20 @@ Contiene funciones para mostrar resultados, diagnósticos y visualizaciones inte
 import streamlit as st
 import numpy as np
 import pandas as pd
-from src.audit.logger import log_audit
 
 
-def mostrar_resultados_analisis(resultados_curvas, modelo, resultados_benchmarking, usuario="sistema", id_sesion="sin_sesion"):
-    """Muestra los resultados del análisis de validación."""
-    
-    # Verificar si hay error en los resultados
-    if 'error' in resultados_curvas:
-        st.error(f"❌ {resultados_curvas['error']}")
-        if 'solucion' in resultados_curvas:
-            st.info(f"💡 **Sugerencia:** {resultados_curvas['solucion']}")
-        log_audit(
-            usuario=usuario,
-            accion="VALIDACION_CRUZADA_ERROR",
-            entidad="visualizacion",
-            id_entidad=modelo.get('nombre', ''),
-            detalles=f"Error en validación cruzada: {resultados_curvas['error']}",
-            id_sesion=id_sesion
-        )
-        return
-    
+def mostrar_resultados_analisis(resultados_curvas, modelo, resultados_benchmarking, recomendaciones):
+    """
+    Dibuja los resultados guardados del análisis. No audita: se redibuja con cada interacción
+    y el análisis ya se auditó cuando se calculó.
+    """
     # Análisis de diagnóstico
     diagnostico = resultados_curvas.get('diagnostico', {})
     metricas = resultados_curvas.get('metricas_principales', {})
     cv_results_completos = resultados_curvas.get('cv_results_completos', {})
     
     st.success("✅ Análisis de validación cruzada completado")
-    log_audit(
-        usuario=usuario,
-        accion="VALIDACION_CRUZADA_OK",
-        entidad="visualizacion",
-        id_entidad=modelo.get('nombre', ''),
-        detalles="Análisis de validación cruzada mostrado correctamente",
-        id_sesion=id_sesion
-    )
-    
+
     # 1. Mostrar diagnóstico principal
     mostrar_diagnostico_principal(diagnostico, modelo['nombre'])
     
@@ -56,13 +34,7 @@ def mostrar_resultados_analisis(resultados_curvas, modelo, resultados_benchmarki
     
     # 5. Mostrar recomendaciones
     from .recomendaciones import mostrar_recomendaciones_mejora
-    mostrar_recomendaciones_mejora(
-        diagnostico,
-        modelo,
-        resultados_benchmarking.get('tipo_problema', 'clasificacion'),
-        usuario=usuario,
-        id_sesion=id_sesion
-    )
+    mostrar_recomendaciones_mejora(recomendaciones)
 
 
 def mostrar_informacion_datos(datos_disponibles):

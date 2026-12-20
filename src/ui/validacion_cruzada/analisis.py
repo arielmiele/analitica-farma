@@ -5,21 +5,23 @@ La lógica de cálculos está en src.modelos.validacion_cruzada
 """
 
 import streamlit as st
+from src.modelos.recomendador import generar_recomendaciones_completas
 from src.modelos.validacion_cruzada import (
     verificar_datos_para_validacion,
     generar_analisis_completo_validacion_cruzada
 )
 from src.audit.logger import log_audit
+from src.state.estado import estado
 
 # Instancias de servicios
 
 
-def verificar_datos_disponibles(resultados_benchmarking, id_sesion: str, usuario: str):
+def verificar_datos_disponibles(resultados_benchmarking, id_sesion: str, usuario: str, auditar: bool = True):
     """
     Verifica si los datos necesarios están disponibles para la validación cruzada.
     Delegando a la lógica de negocio.
     """
-    return verificar_datos_para_validacion(resultados_benchmarking, id_sesion, usuario)
+    return verificar_datos_para_validacion(resultados_benchmarking, id_sesion, usuario, auditar=auditar)
 
 
 def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, id_sesion: str, usuario: str):
@@ -27,8 +29,11 @@ def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, i
     st.subheader("🚀 Análisis de Validación Cruzada")
     
     # Verificar datos básicos necesarios
-    datos_disponibles = verificar_datos_disponibles(resultados_benchmarking, id_sesion, usuario)
+    # Se redibuja con cada interacción: la comprobación no audita, salvo la primera falla
+    datos_disponibles = verificar_datos_disponibles(resultados_benchmarking, id_sesion, usuario, auditar=False)
     if not datos_disponibles['datos_ok']:
+        if estado.primera_vez("VALIDACION_CRUZADA:datos_no_disponibles"):
+            verificar_datos_disponibles(resultados_benchmarking, id_sesion, usuario)
         st.error(f"❌ {datos_disponibles['mensaje']}")
         st.info("💡 " + datos_disponibles['solucion'])
         return
@@ -63,7 +68,16 @@ def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, i
             detalles=f"Inicio de análisis de validación cruzada para modelo: {nombre}",
             id_sesion=id_sesion
         )
+        verificar_datos_disponibles(resultados_benchmarking, id_sesion, usuario)
         realizar_analisis_validacion(modelo, configuracion, resultados_benchmarking, id_sesion, usuario)
+
+    # Se dibuja siempre desde el estado: volver a la página o tocar otro control no recalcula
+    guardado = estado.validacion_cruzada.get(modelo.get('nombre'))
+    if guardado:
+        from .visualizacion import mostrar_resultados_analisis
+        mostrar_resultados_analisis(
+            guardado['resultados'], guardado['modelo'], resultados_benchmarking, guardado['recomendaciones']
+        )
 
 
 def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_sesion: str, usuario: str):
@@ -83,13 +97,28 @@ def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_ses
             # Agregar las recomendaciones al contexto del modelo para que estén disponibles
             modelo_con_recomendaciones = modelo.copy()
             modelo_con_recomendaciones['recomendaciones'] = resultados_curvas.get('recomendaciones', [])
-            
-            # Importar dinámicamente la función de visualización para evitar dependencias circulares
-            from .visualizacion import mostrar_resultados_analisis
-            
-            # Mostrar resultados
-            mostrar_resultados_analisis(resultados_curvas, modelo_con_recomendaciones, resultados_benchmarking)
-            
+
+            recomendaciones = generar_recomendaciones_completas(
+                resultados_curvas.get('diagnostico', {}),
+                modelo_con_recomendaciones,
+                resultados_benchmarking.get('tipo_problema', 'clasificacion'),
+                id_sesion,
+                usuario,
+            )
+            if 'error' in recomendaciones:
+                st.error(f"❌ {recomendaciones['error']}")
+                return
+
+            # Se descarta con el entrenamiento: estos resultados son de esos modelos
+            estado.validacion_cruzada = {
+                **estado.validacion_cruzada,
+                modelo.get('nombre'): {
+                    'resultados': resultados_curvas,
+                    'modelo': modelo_con_recomendaciones,
+                    'recomendaciones': recomendaciones,
+                },
+            }
+
     except Exception as e:
         st.error(f"❌ Error durante el análisis: {str(e)}")
         log_audit(
