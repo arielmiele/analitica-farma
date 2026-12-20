@@ -56,9 +56,9 @@ def borrar_dataset(ds):
     )
 
 
-st.title("📊 1. Cargar Datos")
+st.title("📊 Cargar datos")
 
-st.write("Esta página permite cargar los datos necesarios para el análisis industrial. Podés subir un nuevo archivo CSV o seleccionar un dataset guardado localmente.")
+st.write("Cargar los datos del análisis: subir un archivo CSV nuevo o abrir un dataset guardado localmente.")
 
 # Sin caché: cada carga se audita y queda a nombre de la sesión que la hace
 def procesar_archivo_csv(uploaded_file, **kwargs):
@@ -103,17 +103,17 @@ def procesar_archivo_csv(uploaded_file, **kwargs):
 
 st.header("1. Selección del origen de datos")
 tipo_carga = st.selectbox(
-    "Selecciona el origen de los datos:",
-    options=["Selecciona una opción...", "Subir archivo CSV", "Seleccionar dataset guardado localmente"],
+    "Origen de los datos:",
+    options=["Seleccionar una opción...", "Subir archivo CSV", "Seleccionar dataset guardado localmente"],
     index=0,
-    help="Puedes subir un archivo CSV o seleccionar un dataset guardado localmente."
+    help="Se puede subir un archivo CSV o abrir un dataset guardado localmente."
 )
 st.divider()
 mostrar_avisos('carga')
 
 if tipo_carga == "Subir archivo CSV":
     st.header("2. Subir archivo CSV")
-    uploaded_file = st.file_uploader("Selecciona un archivo CSV", type=["csv"], key="file_uploader")
+    uploaded_file = st.file_uploader("Archivo CSV", type=["csv"], key="file_uploader")
     cargar_btn = st.button("Cargar Datos", width="stretch", disabled=uploaded_file is None)
     if cargar_btn and uploaded_file is not None:
         with st.spinner("Cargando y procesando el archivo..."):
@@ -143,7 +143,7 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
     datasets = listar_datasets(id_usuario=usuario_id if isinstance(usuario_id, int) else None)
     if datasets:
         opciones = {f"{ds['nombre']} ({ds['id_dataset'][:8]}...)": ds['id_dataset'] for ds in datasets}
-        seleccion = st.selectbox("Selecciona un dataset guardado:", options=list(opciones.keys()))
+        seleccion = st.selectbox("Dataset guardado:", options=list(opciones.keys()))
         if seleccion:
             if st.button("Cargar dataset seleccionado", width="stretch"):
                 dataset_id = opciones[seleccion]
@@ -173,7 +173,7 @@ if estado.df is not None:
     if df is not None and hasattr(df, 'shape') and hasattr(df, 'head'):
         st.header("3. Vista previa del dataset cargado")
         st.markdown("""
-        Se muestran las primeras filas del dataset para inspección rápida. Para validar, analizar calidad y configurar, continúa al siguiente paso.
+        Primeras filas del dataset, para una inspección rápida. El paso siguiente es validar los datos.
         """)
         st.write(f"**Archivo cargado:** `{estado.filename}`")
         st.write(f"- **Filas:** {df.shape[0]}  |  **Columnas:** {df.shape[1]}")
@@ -242,5 +242,5 @@ if estado.df is not None:
             estado.cargar_dataset(None, None, None, None)
             st.rerun()
     with col2:
-        if st.button("➡️ Validar Datos", width="stretch"):
+        if st.button("➡️ Validar datos", width="stretch"):
             st.switch_page("pages/Datos/02_Validar_Datos.py")

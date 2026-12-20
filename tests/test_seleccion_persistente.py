@@ -92,7 +92,7 @@ def test_sin_objetivo_configurada_no_se_elige_la_primera_columna():
 
     assert _selector(pagina, "objetivo").value is None
     assert "variable_objetivo" not in pagina.session_state
-    pagina = next(b for b in pagina.button if "Iniciar evaluación" in b.label).click().run()
+    pagina = next(b for b in pagina.button if "Iniciar entrenamiento" in b.label).click().run()
     assert any("variable objetivo" in e.value for e in pagina.error)
 
 
@@ -140,7 +140,7 @@ def test_el_modelo_alternativo_queda_como_modelo_final_y_descarta_lo_anterior():
     pagina.session_state["reporte_generado"] = True
 
     pagina.selectbox[0].set_value("SVR")
-    pagina = _pulsar(pagina, "Seleccionar modelo alternativo")
+    pagina = _pulsar(pagina, "Usar el modelo alternativo")
 
     assert _nombre_final(pagina) == ("SVR", "elección del usuario")
     assert pagina.session_state["modelo_recomendado"]["modelo_recomendado"]["nombre"] == "Ridge"
@@ -153,7 +153,7 @@ def test_seleccionar_el_mismo_recomendado_no_descarta_nada():
     pagina.session_state["interpretabilidad"] = {"modelo_id": "Ridge"}
     pagina.session_state["reporte_generado"] = True
 
-    pagina = _pulsar(pagina, "✅ Seleccionar este modelo recomendado")
+    pagina = _pulsar(pagina, "✅ Usar este modelo")
 
     assert _nombre_final(pagina) == ("Ridge", "r2")
     assert "interpretabilidad" in pagina.session_state
@@ -162,7 +162,7 @@ def test_seleccionar_el_mismo_recomendado_no_descarta_nada():
 
 def test_una_recomendacion_con_otro_criterio_descarta_el_reporte_y_la_eleccion():
     pagina = _recomendar()
-    pagina = _pulsar(pagina, "✅ Seleccionar este modelo recomendado")
+    pagina = _pulsar(pagina, "✅ Usar este modelo")
     pagina.session_state["interpretabilidad"] = {"modelo_id": "Ridge"}
     pagina.session_state["reporte_generado"] = True
 

@@ -160,7 +160,7 @@ def test_shap_explica_el_estimador_con_los_datos_escalados(datos, ids, monkeypat
 def test_shap_pide_reentrenar_un_modelo_sin_escalado_guardado(datos, ids):
     X, y = datos
 
-    with pytest.raises(ValueError, match="Volvé a entrenar"):
+    with pytest.raises(ValueError, match="Volver a entrenar"):
         obtener_importancias_shap(clone(LogisticRegression()).fit(X, y), X, **ids)
 
 

@@ -7,25 +7,22 @@ from src.modelos import tablas
 from src.modelos.evaluador import diagnosticar_visualizaciones
 from src.services import evaluacion
 from src.state.estado import estado
+from src.ui import etiquetas
 from src.ui.graficos import mostrar_figura
 
 _AYUDA = """
-### Evaluación Detallada de Modelos
+### Evaluar modelos
 
-Esta página permite analizar en profundidad los modelos entrenados en el benchmarking.
+Análisis en detalle de los modelos entrenados.
 
-**Funcionalidades:**
-- Selección del modelo a evaluar
-- Visualización detallada de métricas
-- Análisis de validación cruzada
-- Comparación con el modelo de referencia
-- **Visualizaciones avanzadas:**
-  - Matrices de confusión
-  - Curvas ROC y Precision-Recall
-  - Gráficos de residuos y distribuciones
-  - Comparativas entre modelos
+**Qué muestra:**
+- Las métricas de rendimiento del modelo elegido
+- La validación cruzada de ese modelo
+- Matrices de confusión, curvas ROC y Precision-Recall (clasificación)
+- Gráficos de residuos y distribuciones (regresión)
+- Comparaciones entre modelos
 
-Seleccione un modelo de la lista para ver su evaluación detallada.
+Elegir un modelo de la lista para ver su evaluación.
 """
 
 
@@ -37,7 +34,7 @@ def ayuda() -> None:
 def elegir_modelo(resultados: dict) -> dict:
     modelos = {m["nombre"]: m for m in resultados["modelos_exitosos"]}
     # Vienen ordenados: el primero es el mejor
-    nombre = st.selectbox("Seleccione un modelo para evaluar:", options=list(modelos), index=0)
+    nombre = st.selectbox("Modelo a evaluar:", options=list(modelos), index=0)
     return modelos[nombre]
 
 
@@ -45,7 +42,7 @@ def informacion(resultados: dict, modelo: dict) -> None:
     st.subheader(f"📝 Información general: {modelo['nombre']}")
     col1, col2 = st.columns(2)
     with col1:
-        st.write(f"**Tipo de problema:** {resultados['tipo_problema'].capitalize()}")
+        st.write(f"**Tipo de problema:** {etiquetas.problema(resultados['tipo_problema'])}")
         st.write(f"**Variable objetivo:** {resultados['variable_objetivo']}")
         if resultados.get("mejor_modelo") and modelo["nombre"] == resultados["mejor_modelo"]["nombre"]:
             st.success("✅ Este es el mejor modelo según la evaluación.")
@@ -60,8 +57,8 @@ def metricas(resultados: dict, modelo: dict) -> None:
     for columna, (clave, etiqueta) in zip(st.columns(4), etiquetas.items(), strict=True):
         columna.metric(etiqueta, f"{modelo['metricas'].get(clave, 0):.4f}")
     st.subheader("🔄 Validación cruzada")
-    st.write(f"**Score CV (promedio):** {modelo['metricas'].get('cv_score_media', 0):.4f}")
-    st.write(f"**Desviación estándar CV:** {modelo['metricas'].get('cv_score_std', 0):.4f}")
+    st.write(f"**Validación cruzada (media):** {modelo['metricas'].get('cv_score_media', 0):.4f}")
+    st.write(f"**Validación cruzada (desviación estándar):** {modelo['metricas'].get('cv_score_std', 0):.4f}")
 
 
 def requisitos(resultados: dict, modelo: dict) -> None:
@@ -89,13 +86,10 @@ def requisitos(resultados: dict, modelo: dict) -> None:
 def datos_para_graficar(resultados: dict, modelo: dict) -> dict | None:
     """Predicciones del modelo sobre los datos de prueba; si no se pueden tener, avisa por qué."""
     if "X_test" not in resultados or "y_test" not in resultados:
-        st.info("""
-        ⚠️ No hay datos suficientes para generar visualizaciones avanzadas.
-        Esto puede deberse a que el modelo fue cargado desde un benchmarking anterior
-        que no guardó todos los datos necesarios.
-
-        Intente ejecutar un nuevo benchmarking para acceder a todas las funcionalidades.
-        """)
+        st.info(
+            "⚠️ No hay datos suficientes para generar visualizaciones avanzadas. Probablemente el modelo viene de "
+            "un entrenamiento anterior que no guardó todo lo necesario: entrenar de nuevo permite usar todas las funciones."
+        )
         return None
     try:
         datos = evaluacion.datos_de_prueba(resultados, modelo)
@@ -123,14 +117,13 @@ def mostrar_y_descargar(figura, etiqueta: str, archivo: str) -> None:
 
 def modelos_elegidos(resultados: dict, actual: str) -> dict | None:
     """Los modelos a comparar, o None (avisando) si no hay ninguno."""
-    st.write("Seleccione modelos para comparar:")
     nombres = st.multiselect(
         "Modelos a comparar:",
         options=[m["nombre"] for m in resultados["modelos_exitosos"]],
         default=[actual],
     )
     if not nombres:
-        st.info("Seleccione al menos un modelo para comparar.")
+        st.info("Seleccionar al menos un modelo para comparar.")
         return None
     modelos = evaluacion.modelos_a_comparar(resultados, nombres)
     if not modelos:

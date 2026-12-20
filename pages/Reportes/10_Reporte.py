@@ -4,7 +4,7 @@ from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
 from src.state.estado import estado
 
-st.title("Reporte Completo de Análisis")
+st.title("📄 Generar reporte")
 st.markdown("""
 Esta sección permite generar y descargar un reporte PDF con todos los resultados, gráficos y recomendaciones del análisis realizado.
 El reporte incluye: calidad de datos, transformaciones aplicadas, modelos evaluados, modelo seleccionado e interpretabilidad.
@@ -48,8 +48,8 @@ if estado.reporte_generado and estado.resultado_reporte:
     if id_reporte:
         st.info(f"Reporte almacenado localmente con ID: {id_reporte}")
     if error_guardar:
-        st.warning(f"No se pudo almacenar el reporte. El PDF se generó correctamente y podés descargarlo. Detalle: {error_guardar}")
-    st.success("Reporte generado correctamente. Descárgalo a continuación.")
+        st.warning(f"No se pudo almacenar el reporte. El PDF se generó correctamente y se puede descargar. Detalle: {error_guardar}")
+    st.success("Reporte generado correctamente. Se puede descargar a continuación.")
     st.download_button(
         label="Descargar reporte PDF",
         data=resultado['pdf_bytes'],
@@ -60,7 +60,7 @@ if estado.reporte_generado and estado.resultado_reporte:
     st.markdown("---")
     st.info("""
     ¡Gracias por utilizar la aplicación de Analítica Farma!
-    Si tienes sugerencias o necesitas soporte, contacta al equipo de datos industriales.
+    Para sugerencias o soporte, contactar al equipo de datos industriales.
     """)
     if st.button("🔒 Cerrar sesión y salir", width="stretch"):
         SessionManager.logout()

@@ -1,5 +1,5 @@
 """
-Página para entrenar y comparar múltiples modelos de machine learning.
+Página para entrenar y comparar varios modelos de machine learning.
 """
 import streamlit as st
 
@@ -8,13 +8,13 @@ from src.ui import entrenamiento as vistas
 
 
 def main():
-    st.title("🤖 Evaluación de Modelos de Machine Learning")
+    st.title("🤖 Entrenar modelos")
     vistas.estadisticas()
 
     df = estado.df
     if df is None:
-        st.warning("⚠️ No hay datos cargados. Por favor, cargue un conjunto de datos primero.")
-        st.info("👈 Vaya a la sección 'Cargar Datos' en el menú lateral.")
+        st.warning("⚠️ No hay datos cargados. Primero hay que cargar un dataset (paso «Cargar datos»).")
+        st.info("👈 El paso «Cargar datos» está en el menú lateral.")
         return
 
     vistas.ayuda()

@@ -345,7 +345,8 @@ def validar_fechas(df, id_sesion, usuario):
                 errores.append({
                     'columna': columna,
                     'mensaje': "Todos los valores de fecha son únicos. Probablemente es un identificador y no aporta valor para ML.",
-                    'sugerencia': "Evite usar esta columna como predictor. Considere extraer componentes como año, mes, día."
+                    'sugerencia': "Evitar usar esta columna como predictor. Considerar extraer componentes como año, mes, día.",
+                    'es_identificador': True
                 })
             
             # 4. Sin variabilidad temporal
@@ -353,7 +354,7 @@ def validar_fechas(df, id_sesion, usuario):
                 errores.append({
                     'columna': columna,
                     'mensaje': f"La columna de fecha tiene muy poca variabilidad temporal (rango: {rango} días).",
-                    'sugerencia': "Verifique si la columna aporta información útil para ML."
+                    'sugerencia': "Verificar si la columna aporta información útil para ML."
                 })
             
             # 5. Fechas futuras (opcional, solo si la mayoría son futuras)

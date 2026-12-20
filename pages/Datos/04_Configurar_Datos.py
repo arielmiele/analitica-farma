@@ -11,6 +11,7 @@ from src.audit.logger import log_audit
 from src.datos.validador import validar_estructura, validar_variable_objetivo
 from src.modelos.configurador import guardar_configuracion_modelo
 from src.state.estado import estado
+from src.ui import etiquetas
 
 # Id numérico del usuario para la trazabilidad
 try:
@@ -19,16 +20,15 @@ except (ValueError, TypeError):
     usuario_id = 0  # Valor por defecto si no es convertible a int
 
 # Título y descripción de la página
-st.title("🎯 Configurar Datos para Modelado")
+st.title("🎯 Configurar datos para el modelado")
 
 st.markdown("""
-Esta página te permite configurar la estructura de tus datos y definir la variable objetivo 
-para el análisis y modelado.
+Definir el tipo de problema, la variable objetivo y las variables predictoras del modelo.
 """)
 
 # Verificar si hay datos cargados
 if estado.df is None:
-    st.warning("⚠️ No hay datos cargados. Por favor, carga un dataset primero en la página 'Cargar Datos'.")
+    st.warning("⚠️ No hay datos cargados. Primero hay que cargar un dataset (paso «Cargar datos»).")
     if st.button("Ir a Cargar Datos", width="stretch"):
         st.switch_page("pages/Datos/01_Cargar_Datos.py")
 else:
@@ -39,10 +39,9 @@ else:
     # Pasos de configuración
     if estado.paso_configuracion == 0:
         # Paso inicial: Explicación y selección de tipo de problema
-        st.write("### Paso 1: Seleccionar tipo de problema")
+        st.write("### Tipo de problema")
         st.markdown("""
-        Antes de definir la variable objetivo, necesitamos determinar qué tipo de problema 
-        estamos tratando de resolver:
+        Primero hay que definir qué tipo de problema se quiere resolver:
         
         - **Regresión**: Para predecir valores numéricos continuos (ej. temperatura, rendimiento, concentración)
         - **Clasificación**: Para predecir categorías o clases (ej. cumple/no cumple, tipo de defecto)
@@ -65,12 +64,12 @@ else:
                 
     elif estado.paso_configuracion == 1:        
         # Paso de mapeo: Selección de variable objetivo y variables predictoras
-        tipo_problema_cap = estado.tipo_problema.capitalize() if estado.tipo_problema else "Problema"
-        st.write(f"### Paso 2: Definir variables para {tipo_problema_cap}")
+        tipo_problema_cap = etiquetas.problema(estado.tipo_problema)
+        st.write(f"### Variables para {tipo_problema_cap}")
         
         # Información específica según el tipo de problema
         if estado.tipo_problema == "regresion":
-            st.info("ℹ️ Selecciona una variable numérica continua como objetivo para tu modelo de regresión.")
+            st.info("ℹ️ Seleccionar una variable numérica continua como objetivo del modelo de regresión.")
             # Filtrar solo columnas numéricas para regresión
             columnas_candidatas = estado.df.select_dtypes(include=['number']).columns.tolist()
             if not columnas_candidatas:
@@ -79,7 +78,7 @@ else:
                     estado.paso_configuracion = 0
                     st.rerun()
         else:  # clasificación
-            st.info("ℹ️ Selecciona una variable categórica como objetivo para tu modelo de clasificación.")
+            st.info("ℹ️ Seleccionar una variable categórica como objetivo del modelo de clasificación.")
             # Para clasificación permitimos cualquier tipo de columna
             columnas_candidatas = estado.df.columns.tolist()
         
@@ -89,10 +88,10 @@ else:
         if "config_objetivo" not in st.session_state and estado.variable_objetivo in columnas_candidatas:
             st.session_state.config_objetivo = estado.variable_objetivo
         variable_objetivo = st.selectbox(
-            "Selecciona la variable que deseas predecir:",
+            "Variable a predecir:",
             options=columnas_candidatas,
             index=None,
-            placeholder="Selecciona una variable objetivo...",
+            placeholder="Seleccionar una variable objetivo...",
             key="config_objetivo"
         )
         
@@ -107,18 +106,25 @@ else:
             
             # Una clave por objetivo: al cambiarlo, cambian las opciones
             clave_predictoras = f"config_predictoras_{variable_objetivo}"
+            # Una fecha con todos los valores únicos es un identificador: no aporta al modelo
+            identificadores = [e["columna"] for e in estado.errores_fecha
+                               if e.get("es_identificador") and e["columna"] in variables_disponibles]
             if clave_predictoras not in st.session_state:
                 previas = [c for c in estado.variables_predictoras if c in variables_disponibles]
-                st.session_state[clave_predictoras] = previas or variables_disponibles
+                st.session_state[clave_predictoras] = previas or [c for c in variables_disponibles if c not in identificadores]
 
             # Multiselect para variables predictoras
             variables_seleccionadas = st.multiselect(
-                "Selecciona las variables que usarás para predecir:",
+                "Variables que se usarán para predecir:",
                 options=variables_disponibles,
                 key=clave_predictoras,
-                placeholder="Selecciona al menos una variable predictora..."
+                placeholder="Seleccionar al menos una variable predictora..."
             )
             
+            omitidas = [c for c in identificadores if c not in variables_seleccionadas]
+            if omitidas:
+                st.caption(f"No se preseleccionó {', '.join(f'`{c}`' for c in omitidas)}: todos sus valores son únicos, parece un identificador.")
+
             # Guardar en session_state
             estado.variables_predictoras = variables_seleccionadas
             
@@ -133,7 +139,7 @@ else:
             with col2:
                 # Validación antes de continuar
                 if len(variables_seleccionadas) == 0:
-                    st.error("❌ Debes seleccionar al menos una variable predictora.")
+                    st.error("❌ Hay que seleccionar al menos una variable predictora.")
                 else:
                     # Validar configuración
                     es_valida, mensaje = validar_variable_objetivo(
@@ -197,7 +203,7 @@ else:
                             else:
                                 st.error(f"❌ {mensaje_estructura}")
         else:
-            st.warning("⚠️ Debes seleccionar una variable objetivo para continuar.")
+            st.warning("⚠️ Hay que seleccionar una variable objetivo para continuar.")
             
     elif estado.paso_configuracion == 2:
         # Resumen de configuración y próximos pasos
@@ -207,7 +213,7 @@ else:
         
         col1, col2 = st.columns(2)
         with col1:
-            tipo_problema_cap = estado.tipo_problema.capitalize() if estado.tipo_problema else "Problema"
+            tipo_problema_cap = etiquetas.problema(estado.tipo_problema)
             st.write(f"**Tipo de problema:** {tipo_problema_cap}")
             st.write(f"**Variable objetivo:** {estado.variable_objetivo}")
         
@@ -241,7 +247,7 @@ else:
                 st.rerun()
         
         with col2:
-            if st.button("➡️ Entrenar Modelos", width="stretch"):
+            if st.button("➡️ Entrenar modelos", width="stretch"):
                 # Registrar acción
                 log_audit(
                     usuario=usuario_id, 

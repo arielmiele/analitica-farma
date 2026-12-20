@@ -7,18 +7,19 @@ from src.datos import analizador
 from src.errores import ErrorDeOperacion
 from src.services.validacion import validar_dataset
 from src.state.estado import estado
+from src.ui import etiquetas
 from src.ui.avisos import mostrar_avisos
 
 usuario_id = estado.usuario
 
-st.title("📊 3. Análisis Exploratorio de Datos (EDA)")
+st.title("📊 Analizar calidad")
 st.markdown("""
-Esta página realiza un análisis exploratorio del dataset cargado y validado. El objetivo es comprender la estructura, calidad y relaciones de los datos antes de modelar.
+Análisis exploratorio del dataset: estructura, calidad y relaciones de los datos antes de modelar.
 """)
 
 # Verificar datos cargados y validados
 if estado.df is None:
-    st.warning("⚠️ No hay datos cargados. Por favor, carga un dataset primero en la página 'Cargar Datos'.")
+    st.warning("⚠️ No hay datos cargados. Primero hay que cargar un dataset (paso «Cargar datos»).")
     if estado.primera_vez("EDA_NO_DATOS"):
         log_audit(
             usuario=usuario_id,
@@ -39,7 +40,7 @@ elif not estado.validacion_completa:
         estado.validacion_realizada = True
         estado.validacion_completa = True
     if errores_tipo or errores_fecha:
-        estado.guardar_aviso('calidad', 'warning', f"⚠️ Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Puedes corregirlos en '🔍 Validar Datos'.")
+        estado.guardar_aviso('calidad', 'warning', f"⚠️ Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Se pueden corregir en «Validar datos».")
     st.rerun()
 else:
     df = estado.df
@@ -74,7 +75,7 @@ else:
         """)
         st.dataframe(df.head(), width="stretch")
         st.write("**Tipos de variables:**")
-        tipos = pd.DataFrame({"Columna": df.columns, "Tipo": df.dtypes.astype(str).values})
+        tipos = pd.DataFrame({"Columna": df.columns, "Tipo": [etiquetas.tipo_de_dato(t) for t in df.dtypes]})
         st.dataframe(tipos, width="stretch", height=300)
         st.caption("Variables numéricas permiten análisis estadístico y visualizaciones como histogramas y boxplots. Las categóricas son útiles para análisis de frecuencia y segmentación.")
 
@@ -125,7 +126,7 @@ else:
         """)
         num_cols = df.select_dtypes(include=np.number).columns
         if len(num_cols) > 0:
-            col = st.selectbox("Selecciona una variable numérica", num_cols)
+            col = st.selectbox("Variable numérica", num_cols)
             fig = px.histogram(df, x=col, nbins=30, title=f"Histograma de {col}")
             st.plotly_chart(fig, width="stretch")
             st.caption("Distribuciones sesgadas o multimodales pueden requerir transformaciones o segmentación adicional.")
@@ -134,7 +135,7 @@ else:
         else:
             st.info("No hay variables numéricas.")
         if len(cat_cols) > 0:
-            col_cat = st.selectbox("Selecciona una variable categórica", cat_cols)
+            col_cat = st.selectbox("Variable categórica", cat_cols)
             vc = df[col_cat].value_counts().reset_index()
             vc.columns = [col_cat, 'count']
             fig = px.bar(vc, x=col_cat, y='count', title=f"Frecuencia de {col_cat}")
@@ -154,16 +155,16 @@ else:
             configurada = estado.variable_objetivo
             estado.target_col = configurada if configurada in all_cols else all_cols[0]
         target_col = st.selectbox(
-            "Selecciona la variable objetivo (target)",
+            "Variable objetivo (target)",
             all_cols,
             index=all_cols.index(estado.target_col),
             key="target_selector"
         )
         estado.target_col = target_col
-        st.info(f"Variable objetivo seleccionada: **{target_col}** (solo para estos gráficos; la del modelado se elige en Configurar Datos)")
+        st.info(f"Variable objetivo seleccionada: **{target_col}** (solo para estos gráficos; la del modelado se elige en «Configurar datos»)")
 
         with st.container():
-            st.markdown("**Selecciona variables explicativas para el análisis comparativo:**")
+            st.markdown("**Variables explicativas para el análisis comparativo:**")
             col_num, col_cat2 = st.columns(2)
             with col_num:
                 num_cols_tab5 = df.select_dtypes(include=np.number).columns
@@ -187,10 +188,10 @@ else:
         explicativas_cols = list(explicativas_num) + list(explicativas_cat)
 
         if len(explicativas_cols) == 0:
-            st.warning("Selecciona al menos una variable explicativa para visualizar los gráficos comparativos.")
+            st.warning("Seleccionar al menos una variable explicativa para ver los gráficos comparativos.")
         else:
             if len(explicativas_cols) > 15:
-                st.warning("Has seleccionado más de 15 variables explicativas. El procesamiento puede tardar. Considera reducir la selección.")
+                st.warning("Hay más de 15 variables explicativas seleccionadas: el procesamiento puede tardar. Conviene reducir la selección.")
             if st.button("Mostrar análisis comparativo y avanzado", width="stretch"):
                 target_is_cat = (df[target_col].dtype == 'object' or str(df[target_col].dtype).startswith('category') or df[target_col].nunique() < 10)
                 if target_is_cat:
@@ -230,14 +231,14 @@ else:
         nulos = df.isnull().sum()
         recomendaciones = []
         if nulos.sum() > 0:
-            recomendaciones.append("Hay columnas con valores nulos. Considera imputar o eliminar filas/columnas según el caso.")
+            recomendaciones.append("Hay columnas con valores nulos. Conviene imputar o eliminar filas o columnas según el caso.")
         if df.duplicated().sum() > 0:
             recomendaciones.append("Existen filas duplicadas. Se recomienda revisar y limpiar duplicados.")
         num_cols_rec = df.select_dtypes(include=np.number).columns
         for col in num_cols_rec:
             skew = df[col].skew()
             if abs(skew) > 1:
-                recomendaciones.append(f"La variable '{col}' presenta alta asimetría (skewness={skew:.2f}). Considera transformaciones.")
+                recomendaciones.append(f"La variable '{col}' presenta alta asimetría (skewness={skew:.2f}). Conviene considerar transformaciones.")
         if len(recomendaciones) == 0:
             st.success("No se detectaron problemas importantes en el análisis exploratorio.")
         else:
@@ -270,8 +271,8 @@ else:
     # Botones de navegación al final de la página (siempre visibles)
     nav_col1, nav_col2 = st.columns(2)
     with nav_col1:
-        if st.button("⬅️ Volver a Validar Datos", width="stretch", key="btn_volver_validar"):
+        if st.button("⬅️ Volver a Validar datos", width="stretch", key="btn_volver_validar"):
             st.switch_page("pages/Datos/02_Validar_Datos.py")
     with nav_col2:
-        if st.button("➡️ Configurar Datos", width="stretch", key="btn_ir_configurar"):
+        if st.button("➡️ Configurar datos", width="stretch", key="btn_ir_configurar"):
             st.switch_page("pages/Datos/04_Configurar_Datos.py")

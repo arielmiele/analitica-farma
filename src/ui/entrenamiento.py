@@ -5,25 +5,25 @@ from src.modelos import graficos_comparacion, preprocesamiento, tablas
 from src.modelos.entrenador import METRICAS_CV_CLASIFICACION
 from src.services import entrenamiento
 from src.state.estado import estado
+from src.ui import etiquetas
 from src.ui.avisos_modelos import mostrar_modelos_con_error
 from src.ui.graficos import mostrar_figura
 
 _AYUDA = """
-### Evaluación de Modelos
+### Entrenar modelos
 
-Esta página le permite ejecutar un benchmarking automático de múltiples algoritmos de Machine Learning
-para encontrar el modelo que mejor se ajusta a sus datos.
+Entrena y compara automáticamente varios algoritmos de machine learning para encontrar el que mejor se ajusta a los datos.
 
-**Beneficios:**
-- Entrena y compara diversos modelos con un solo clic
-- Muestra métricas de rendimiento comparativas
-- Identifica el mejor modelo según el tipo de problema
-- Continúa con el proceso incluso si algunos modelos fallan
+**Qué hace:**
+- Entrena y compara los modelos con un solo clic
+- Muestra las métricas de cada uno
+- Identifica el mejor según el tipo de problema
+- Sigue adelante aunque algunos modelos fallen
 
 **Requisitos previos:**
-- Haber cargado un conjunto de datos
-- Haber definido una variable objetivo
-- Haber limpiado y preparado los datos adecuadamente
+- Haber cargado un dataset
+- Haber definido la variable objetivo
+- Haber corregido y preparado los datos
 """
 
 _OPCIONES_FECHA = [
@@ -76,10 +76,10 @@ def _elegir_objetivo(df):
     columnas = df.columns.tolist()
     configurada = estado.variable_objetivo
     objetivo = st.selectbox(
-        "Seleccione la variable objetivo (target):",
+        "Variable objetivo (target):",
         options=columnas,
         index=columnas.index(configurada) if configurada in columnas else None,
-        placeholder="Seleccione una variable objetivo...",
+        placeholder="Seleccionar una variable objetivo...",
     )
     if not objetivo:
         return objetivo, estado.tipo_problema or "clasificacion"
@@ -92,7 +92,7 @@ def _elegir_objetivo(df):
         sugerido = estado.tipo_problema
     else:
         sugerido = preprocesamiento.detectar_tipo_problema(y)
-    tipo = st.radio("Tipo de problema:", options=opciones, index=opciones.index(sugerido))
+    tipo = st.radio("Tipo de problema:", options=opciones, index=opciones.index(sugerido), format_func=etiquetas.problema)
     estado.tipo_problema = tipo
     _distribucion(y, objetivo, tipo)
     return objetivo, tipo
@@ -114,11 +114,9 @@ def opciones_avanzadas():
     Returns:
         tuple: (proporción de test, métrica de validación cruzada)
     """
-    st.subheader("🚀 Ejecutar benchmarking de modelos")
-    st.info("""
-        📌 **Nota importante:** El entrenamiento de modelos solo se ejecutará cuando presione el botón "Iniciar evaluación".
-        Si recarga la página, se mostrarán los resultados del último entrenamiento sin volver a ejecutar el proceso.
-    """)
+    st.subheader("🚀 Entrenar y comparar modelos")
+    st.info("📌 **Nota:** el entrenamiento solo corre al pulsar «Iniciar entrenamiento». "
+            "Al volver a esta página se muestran los resultados del último entrenamiento, sin volver a entrenar.")
     with st.expander("Opciones avanzadas"):
         test_size = st.slider(
             "Porcentaje de datos para prueba (test):",
@@ -149,16 +147,16 @@ def aviso_predictoras_cambiadas() -> None:
         st.warning(
             f"⚠️ **La selección de predictores cambió desde el último entrenamiento.** "
             f"El modelo entrenado usó {len(entrenadas)} variables; la configuración actual tiene {len(actuales)}. "
-            "**Reentrená el modelo** para que sea consistente con la nueva selección antes de evaluar o explicar.",
+            "**Reentrenar los modelos** para que sean consistentes con la nueva selección antes de evaluar o explicar.",
             icon="🔄",
         )
 
 
 def boton_iniciar(df, objetivo, tipo, test_size, metrica_cv) -> None:
-    if not st.button("🔍 Iniciar evaluación de modelos", type="primary"):
+    if not st.button("▶️ Iniciar entrenamiento", type="primary"):
         return
     if not objetivo:
-        st.error("⚠️ Debe seleccionar una variable objetivo.")
+        st.error("⚠️ Hay que seleccionar una variable objetivo.")
         return
     if not estado.variables_predictoras:
         st.info("ℹ️ No se encontró una selección de predictores previa. Se usarán todas las columnas disponibles.")
@@ -176,9 +174,9 @@ def boton_iniciar(df, objetivo, tipo, test_size, metrica_cv) -> None:
 
 def configurar_fechas(df, plan: dict) -> None:
     st.subheader("🗓️ Configuración de columnas de fecha")
-    st.write("Seleccione cómo desea manejar las columnas de fecha detectadas antes de continuar con el entrenamiento.")
+    st.write("Elegir cómo tratar las columnas de fecha detectadas antes de entrenar.")
     st.caption(f"Columnas detectadas: {', '.join(plan['columnas_fecha'])}")
-    opcion = st.radio("¿Cómo desea manejar las columnas de fecha?", _OPCIONES_FECHA, index=0)
+    opcion = st.radio("¿Cómo tratar las columnas de fecha?", _OPCIONES_FECHA, index=0)
 
     X = df[plan["config"]["variables_predictoras"]]
     vista, hecho = preprocesamiento.tratar_fechas(X, plan["columnas_fecha"], opcion)
@@ -210,7 +208,7 @@ def ejecutar(df, plan: dict) -> None:
         return
     estado.registrar_resultados(resultados, plan["config"])
     _avisar_fechas(fechas)
-    st.success("✅ Evaluación de modelos completada con éxito. Vea los resultados a continuación.")
+    st.success("✅ Entrenamiento completado. Resultados a continuación.")
     resumen(resultados)
 
 
@@ -301,7 +299,7 @@ def _comparacion(resultados: dict) -> None:
     col1, col2 = st.columns(2)
     with col1:
         metrica = st.selectbox(
-            "Seleccione métrica para visualizar:",
+            "Métrica a visualizar:",
             options=list(etiquetas),
             format_func=etiquetas.get,
             key=f"ranking_metrica_{resultados['tipo_problema']}",
@@ -321,14 +319,14 @@ def _comparacion(resultados: dict) -> None:
 def _proximos_pasos() -> None:
     st.subheader("⏩ Próximos pasos")
     st.write("""
-    Ahora que ha completado el benchmarking de modelos, puede:
-    1. **Evaluar detalladamente** los modelos para analizar su rendimiento a fondo
-    2. **Consultar la recomendación** de modelo para obtener sugerencias basadas en sus datos
+    El entrenamiento terminó. Los pasos siguientes son:
+    1. **Evaluar** los modelos en detalle (opcional)
+    2. **Recomendar** el mejor modelo según un criterio
     """)
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("📊 Ir a Evaluación detallada", width="stretch"):
+        if st.button("📊 Evaluar modelos", width="stretch"):
             st.switch_page("pages/Machine Learning/06_Evaluar_Modelos.py")
     with col2:
-        if st.button("👑 Ir a Recomendación de modelo", width="stretch"):
+        if st.button("👑 Recomendar modelo", width="stretch"):
             st.switch_page("pages/Machine Learning/08_Recomendar_Modelo.py")

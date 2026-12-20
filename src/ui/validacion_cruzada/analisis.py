@@ -36,7 +36,7 @@ def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, i
     # Verificar modelo objeto
     if 'modelo_objeto' not in modelo:
         st.error("❌ Objeto del modelo no disponible para re-entrenamiento")
-        st.info("💡 Intente ejecutar un nuevo benchmarking o cargar uno con modelos serializados")
+        st.info("💡 Entrenar de nuevo, o cargar un entrenamiento con modelos guardados.")
         return
     
     # Mostrar información de datos disponibles

@@ -25,63 +25,40 @@ except SecretoFaltante as e:
 # Inicializar el estado de sesión
 SessionManager.init_session_state()
 
-# Función de deslogueo: cambia el estado de sesión y recarga la app
-def deslogueo():
-    # Verificar si el usuario está logueado antes de intentar acceder a sus datos
-    if SessionManager.is_logged_in() and estado.usuario_nombre:
-        nombre_usuario = estado.usuario_nombre
-        st.title(f"🧪 ¡Bienvenido a Analítica Farma, {nombre_usuario}!")
-    else:
-        st.title("🧪 ¡Bienvenido a Analítica Farma!")
-        st.info("Para acceder a la aplicación, por favor inicia sesión.")
-        st.warning("Debes loguearte para acceder a las funcionalidades de la plataforma.")
-        if st.button("Ir a Logueo", width="stretch"):
-            st.switch_page("pages/00_Logueo.py")
-        return
-
-    st.write("Esta aplicación te permite analizar datos de procesos farmacéuticos, entrenar modelos de machine learning y generar reportes de manera ágil e intuitiva.")
-    st.subheader("📋 Flujo de trabajo recomendado:")
+# Página de inicio: solo existe con la sesión iniciada
+def bienvenida():
+    st.title(f"🧪 ¡Bienvenido a Analítica Farma, {estado.usuario_nombre}!")
+    st.write("Análisis de datos de procesos farmacéuticos, entrenamiento de modelos de machine learning y reporte en PDF.")
+    st.subheader("Flujo de trabajo")
     st.markdown("""
-    1. **Cargar Datos**: Importa datos desde CSV y persiste en el backend activo (SQLite/Supabase)
-    2. **Validar y Analizar Datos**: Revisa estructura, tipos, nulos, duplicados y estadísticas
-    3. **Configurar Datos**: Define la variable objetivo, predictores y tipo de problema
-    4. **Entrenar Modelos**: Ejecuta benchmarking automático de algoritmos de ML
-    5. **Evaluar Modelos**: Compara métricas y visualizaciones detalladas
-    6. **Recomendar Modelo**: Obtén la sugerencia del mejor modelo según tus criterios
-    7. **Explicar Modelo**: Analiza interpretabilidad y variables más importantes (SHAP)
-    8. **Generar Reporte**: Exporta el informe completo en PDF
+    1. **Cargar datos**: importar un CSV o abrir un dataset guardado.
+    2. **Validar datos y analizar su calidad**: revisar tipos, fechas, duplicados, nulos y estadísticas.
+    3. **Configurar datos**: definir la variable objetivo, las predictoras y el tipo de problema.
+    4. **Entrenar modelos**: comparar automáticamente varios algoritmos de machine learning.
+    5. **Evaluar modelos**: ver las métricas y los gráficos de cada uno.
+    6. **Recomendar modelo**: elegir el mejor según un criterio.
+    7. **Explicar modelo**: ver qué variables influyen más (SHAP).
+    8. **Generar reporte**: exportar el informe completo en PDF.
 
-    > ⭐ **Paso opcional:** *Validación Cruzada* — analiza overfitting/underfitting con curvas de aprendizaje.
+    > Opcional: **Validación cruzada**, para detectar overfitting y underfitting con curvas de aprendizaje.
     """)
-    
-    # Sección de acciones
-    st.markdown("### 🚀 Comenzar")
-    st.info("Para iniciar, haz clic en \"📊 Cargar datos\" y sigue los pasos del flujo recomendado. El primer paso es cargar tus datos desde un archivo CSV o seleccionar un dataset existente.")
-    
-    col1, col2 = st.columns(2)
-       
-    with col1:
-        if st.button("🚪 Deslogueo", width="stretch"):
-            SessionManager.logout()
-            st.rerun()
-    with col2:
-        if st.button("📊 Cargar datos", width="stretch"):
-            st.switch_page("pages/Datos/01_Cargar_Datos.py")
+    if st.button("📊 Cargar datos", type="primary"):
+        st.switch_page("pages/Datos/01_Cargar_Datos.py")
 
 # Crear el layout con sidebar permanente
 if SessionManager.is_logged_in():    
     # Definición de páginas usando st.Page (cada una puede ser un script o función)
-    pagina_deslogueo = st.Page(deslogueo, title="Bienvenida", icon=":material/home:", default=True)
-    cargar_datos = st.Page("pages/Datos/01_Cargar_Datos.py", title="Cargar Datos", icon=":material/database_upload:")
-    validar_datos = st.Page("pages/Datos/02_Validar_Datos.py", title="Validar Datos", icon=":material/wand_stars:")
-    analizar_calidad = st.Page("pages/Datos/03_Analizar_Calidad.py", title="Analizar Calidad", icon=":material/analytics:")
-    configurar_datos = st.Page("pages/Datos/04_Configurar_Datos.py", title="Configurar Datos", icon=":material/check_circle:")
-    entrenar_modelos = st.Page("pages/Machine Learning/05_Entrenar_Modelos.py", title="Entrenar Modelos", icon=":material/model_training:")
-    evaluar_modelos = st.Page("pages/Machine Learning/06_Evaluar_Modelos.py", title="Evaluar Modelos", icon=":material/network_intel_node:")
-    validacion_cruzada = st.Page("pages/Machine Learning/07_Validacion_Cruzada.py", title="Validación Cruzada", icon=":material/science:")
-    recomendar_modelo = st.Page("pages/Machine Learning/08_Recomendar_Modelo.py", title="Recomendar Modelo", icon=":material/network_intelligence:")
-    explicar_modelo = st.Page("pages/Machine Learning/09_Explicar_Modelo.py", title="Explicar Modelo", icon=":material/psychology:")
-    reporte = st.Page("pages/Reportes/10_Reporte.py", title="Generar Reporte", icon=":material/report:")
+    pagina_inicio = st.Page(bienvenida, title="Bienvenida", icon=":material/home:", default=True)
+    cargar_datos = st.Page("pages/Datos/01_Cargar_Datos.py", title="Cargar datos", icon=":material/database_upload:")
+    validar_datos = st.Page("pages/Datos/02_Validar_Datos.py", title="Validar datos", icon=":material/wand_stars:")
+    analizar_calidad = st.Page("pages/Datos/03_Analizar_Calidad.py", title="Analizar calidad", icon=":material/analytics:")
+    configurar_datos = st.Page("pages/Datos/04_Configurar_Datos.py", title="Configurar datos", icon=":material/check_circle:")
+    entrenar_modelos = st.Page("pages/Machine Learning/05_Entrenar_Modelos.py", title="Entrenar modelos", icon=":material/model_training:")
+    evaluar_modelos = st.Page("pages/Machine Learning/06_Evaluar_Modelos.py", title="Evaluar modelos", icon=":material/network_intel_node:")
+    validacion_cruzada = st.Page("pages/Machine Learning/07_Validacion_Cruzada.py", title="Validación cruzada", icon=":material/science:")
+    recomendar_modelo = st.Page("pages/Machine Learning/08_Recomendar_Modelo.py", title="Recomendar modelo", icon=":material/network_intelligence:")
+    explicar_modelo = st.Page("pages/Machine Learning/09_Explicar_Modelo.py", title="Explicar modelo", icon=":material/psychology:")
+    reporte = st.Page("pages/Reportes/10_Reporte.py", title="Generar reporte", icon=":material/report:")
     
     # Mostrar información del sidebar usando el componente dedicado
     SidebarComponents.render_sidebar()
@@ -89,7 +66,7 @@ if SessionManager.is_logged_in():
     # Navegación multipágina agrupada por secciones
     pg = st.navigation(
         {
-            "Inicio": [pagina_deslogueo],
+            "Inicio": [pagina_inicio],
             "Datos": [cargar_datos, validar_datos, analizar_calidad, configurar_datos],
             "Machine Learning": [entrenar_modelos, evaluar_modelos, validacion_cruzada, recomendar_modelo, explicar_modelo],
             "Reporte": [reporte]
@@ -101,6 +78,6 @@ if SessionManager.is_logged_in():
 
 else:
     # Página de login
-    pagina_logueo = st.Page("pages/00_Logueo.py", title="Logueo", icon=":material/login:", default=True)
+    pagina_logueo = st.Page("pages/00_Logueo.py", title="Iniciar sesión", icon=":material/login:", default=True)
     pg = st.navigation([pagina_logueo])
     pg.run()

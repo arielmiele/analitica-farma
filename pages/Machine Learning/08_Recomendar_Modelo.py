@@ -13,7 +13,7 @@ def main():
     resultados = estado.resultados_benchmarking
     if not resultados:
         st.warning("⚠️ No hay resultados de benchmarking disponibles.")
-        st.info("👈 Vaya a la sección 'Entrenar Modelos' para ejecutar un benchmarking primero.")
+        st.info("Primero hay que entrenar los modelos (paso «Entrenar modelos»).")
         return
 
     vistas.ayuda()

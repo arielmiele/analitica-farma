@@ -63,7 +63,7 @@ def _acciones(auditoria):
     ("Mantener como están (podría causar errores)", ["fecha", "peso"]),
 ])
 def test_las_fechas_se_tratan_como_se_eligio(benchmarking, auditoria, opcion, columnas):
-    pagina = _pulsar(_pagina(), "Iniciar evaluación")
+    pagina = _pulsar(_pagina(), "Iniciar entrenamiento")
     benchmarking.assert_not_called()
 
     next(r for r in pagina.radio if "columnas de fecha" in r.label).set_value(opcion)
@@ -87,7 +87,7 @@ def test_volver_a_dibujar_no_reentrena_ni_audita(benchmarking, auditoria):
 
 def test_un_entrenamiento_que_falla_se_audita_una_sola_vez(benchmarking, auditoria):
     benchmarking.side_effect = ValueError("sin datos")
-    pagina = _pulsar(_pagina(variables_predictoras=["peso"]), "Iniciar evaluación")
+    pagina = _pulsar(_pagina(variables_predictoras=["peso"]), "Iniciar entrenamiento")
     assert any("sin datos" in e.value for e in pagina.error)
 
     pagina.run()
@@ -97,7 +97,7 @@ def test_un_entrenamiento_que_falla_se_audita_una_sola_vez(benchmarking, auditor
 
 
 def test_el_benchmarking_queda_a_nombre_de_quien_entrena(benchmarking):
-    _pulsar(_pagina(variables_predictoras=["peso"]), "Iniciar evaluación")
+    _pulsar(_pagina(variables_predictoras=["peso"]), "Iniciar entrenamiento")
 
     assert benchmarking.call_args.kwargs["id_usuario"] == 7
 

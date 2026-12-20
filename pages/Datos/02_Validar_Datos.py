@@ -46,15 +46,15 @@ def eliminar_duplicados():
 
 
 # Título y descripción de la página
-st.title("🔍 2. Validar Estructura de Datos")
+st.title("🔍 Validar datos")
 
 st.markdown("""
-Esta página valida automáticamente los tipos de datos y formatos de fecha para garantizar la compatibilidad y detectar errores de forma temprana.
+Validación automática de los tipos de datos y los formatos de fecha, para detectar errores de forma temprana.
 """)
 
 # Verificar si hay datos cargados
 if estado.df is None:
-    st.warning("⚠️ No hay datos cargados. Por favor, carga un dataset primero en la página 'Cargar Datos'.")
+    st.warning("⚠️ No hay datos cargados. Primero hay que cargar un dataset (paso «Cargar datos»).")
     if st.button("Ir a Cargar Datos", width="stretch"):
         st.switch_page("pages/Datos/01_Cargar_Datos.py")
 else:
@@ -69,10 +69,10 @@ else:
     # === SECCIÓN 2: Explicación y validación ===
     st.subheader("Validación automática de datos")
     st.markdown("""
-    El sistema realizará automáticamente las siguientes validaciones:
-    1. **Tipos de datos**: Verifica que las columnas tengan tipos coherentes y adecuados.
-    2. **Formatos de fecha**: Detecta inconsistencias en formatos de fechas.
-    Esta validación ayuda a detectar problemas que podrían afectar el rendimiento de los modelos.
+    La validación corre sola al entrar a la página:
+    1. **Tipos de datos**: que las columnas tengan tipos coherentes.
+    2. **Formatos de fecha**: que no haya fechas inconsistentes.
+    Sirve para detectar problemas que podrían afectar el rendimiento de los modelos.
     """)
     # Ejecutar validación automática al cargar la página o al cambiar el DataFrame
     if (
@@ -140,8 +140,10 @@ else:
                             key=key
                         )
                         error['opcion_seleccionada'] = st.selectbox(
-                            f"Seleccione la corrección para {error['columna']}",
+                            f"Corrección para {error['columna']}",
                             options=error['opciones'],
+                            # La última opción convierte: con «Mantener» el botón de aplicar no haría nada
+                            index=len(error['opciones']) - 1,
                             key=f"{key}_opcion"
                         )
                 # Botones del formulario
@@ -203,13 +205,13 @@ else:
                         for mensaje in errores_correccion:
                             st.error(mensaje)
                     else:
-                        st.warning("No se seleccionó ninguna corrección para aplicar")
+                        st.warning("No hay correcciones marcadas para aplicar.")
 
     # === SECCIÓN 5: Análisis automático de duplicados ===
     st.divider()
     st.subheader("Análisis automático de duplicados")
     st.markdown("""
-    El sistema analizará automáticamente si existen registros duplicados considerando todas las columnas del dataset.
+    Se buscan registros duplicados considerando todas las columnas del dataset.
     """)
     mostrar_avisos('duplicados')
     if estado.duplicados_info is None:
@@ -233,9 +235,6 @@ else:
         st.write("#### Resumen de duplicados encontrados")
         if info is not None and info.get('cantidad', 0) == 0:
             st.success("✅ No se detectaron registros duplicados en el dataset.")
-            if st.button("➡️ Continuar con el análisis de calidad", width="stretch"):
-                estado.validacion_completa = True
-                st.switch_page("pages/Datos/03_Analizar_Calidad.py")
         else:
             col1, col2 = st.columns(2)
             with col1:
@@ -282,10 +281,10 @@ else:
         st.divider()
         st.subheader("Extraer variables derivadas de fechas")
         st.markdown("""
-        Puede crear automáticamente variables como año, mes, día, día de la semana, semana, etc. a partir de las columnas de fecha válidas para ML.
+        Se pueden crear variables como año, mes, día, día de la semana o semana a partir de las columnas de fecha válidas para ML.
         """)
         columna_seleccionada = st.selectbox(
-            "Seleccione la columna de fecha para extraer variables:",
+            "Columna de fecha para extraer variables:",
             columnas_fecha_validas,
             key="columna_fecha_extraer"
         )
@@ -324,3 +323,16 @@ else:
                 except Exception as e:
                     st.error(f"Error al extraer variables derivadas: {str(e)}")
         mostrar_avisos('extraccion')
+
+    # === Continuar: siempre disponible; los problemas pendientes no impiden seguir ===
+    st.divider()
+    duplicadas = (estado.duplicados_info or {}).get("cantidad", 0)
+    avisos = len(estado.errores_tipo) + len(estado.errores_fecha)
+    if avisos or duplicadas:
+        st.warning(
+            f"Quedan {avisos} avisos de validación y {duplicadas} filas duplicadas. "
+            "Se puede continuar igualmente, pero conviene revisarlos antes de configurar el modelo."
+        )
+    if st.button("➡️ Continuar con el análisis de calidad", width="stretch"):
+        estado.validacion_completa = True
+        st.switch_page("pages/Datos/03_Analizar_Calidad.py")
