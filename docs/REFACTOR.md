@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-20 · ST-4 · Revisión del flujo de usuario
+- **Qué cambió:** mapa del flujo, 15 problemas priorizados y maquetas en `BACKLOG_STREAMLIT.md`; se elige el flujo guiado.
+- **Por qué:** decidir cuánto cambiar en ST-6 habiendo visto la app funcionando.
+- **Resultado medible:** 15 problemas de flujo (6 de prioridad alta).
+- **Riesgo y verificación:** sin cambios de código; recorrido en Edge sobre una copia aislada, con SQLite y datos sintéticos.
+
 ### 2026-12-19 · ST-5 (tanda C) · Confirmar antes de borrar y límite real de carga
 - **Qué cambió:** borrar un dataset guardado o las filas duplicadas pide confirmación y dice qué se borra; «Gestionar duplicados» pasa a «Eliminar duplicados»; el límite de carga es 200 MB en `.streamlit/config.toml`, ahora versionado.
 - **Por qué:** hallazgos 6 y 7 de ST-3.
@@ -264,6 +270,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | La validación cruzada y las curvas de aprendizaje usan solo los datos de prueba (ST-3; por lectura) | `modelos/validacion_cruzada.generar_analisis_completo_validacion_cruzada` | Diagnóstico de over/underfitting sobre una fracción de los datos (20 % por defecto) |
 | "Forzar nuevo entrenamiento" no entrena: vuelve a mostrar los mismos resultados (#9; por lectura) | `05_Entrenar_Modelos` | Hay que usar "Iniciar evaluación" |
 | Las curvas de aprendizaje entrenan con las primeras filas sin mezclar (`random_state` se ignora sin `shuffle=True`): los tamaños chicos pueden tener una sola clase y fallar con `FitFailedWarning` (verificación de #12) | `modelos/validacion_cruzada` | Puntos de la curva sin valor |
+| Las recomendaciones de validación cruzada piden a la vez reducir y aumentar la complejidad del modelo (ST-4) | `07_Validacion_Cruzada` | Consejo contradictorio |
 
 ## Verificación manual después de cada refactor
 
