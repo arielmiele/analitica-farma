@@ -30,8 +30,8 @@ class _Clave:
 
 # Lo que depende de cada etapa. Al cambiar una, se borra lo suyo y lo de las siguientes.
 _TRAS_EXPLICACION = ("reporte_generado", "resultado_reporte", "id_reporte", "error_guardar")
-_TRAS_MODELO = ("interpretabilidad",) + _TRAS_EXPLICACION  # cambió el modelo final
-_TRAS_ENTRENAMIENTO = ("modelo_recomendado", "modelo_elegido") + _TRAS_MODELO
+_TRAS_MODELO = ("interpretabilidad", "explicacion_vista") + _TRAS_EXPLICACION  # cambió el modelo final
+_TRAS_ENTRENAMIENTO = ("modelo_recomendado", "modelo_elegido", "validacion_cruzada", "pasos_vistos") + _TRAS_MODELO
 _TRAS_CONFIGURACION = (
     "resultados_benchmarking", "datos_pre_entrenamiento", "paso_entrenamiento",
 ) + _TRAS_ENTRENAMIENTO
@@ -93,6 +93,9 @@ class Estado:
     modelo_recomendado = _Clave()
     modelo_elegido = _Clave()  # el que el usuario marcó con «Seleccionar»
     interpretabilidad = _Clave()
+    explicacion_vista = _Clave()  # lo que se dibuja en Explicar modelo (SHAP, clases, alcance)
+    pasos_vistos = _Clave(frozenset)  # pasos opcionales ya recorridos con estos modelos
+    validacion_cruzada = _Clave(dict)  # resultados por nombre de modelo; se dibujan sin recalcular
 
     # Reporte
     reporte_generado = _Clave(False)
@@ -184,6 +187,10 @@ class Estado:
             self.invalidar("modelo")
         elif criterio != anterior[1]:
             self.invalidar("explicacion")  # el reporte muestra el criterio
+
+    def marcar_visto(self, paso):
+        """Recuerda que se recorrió un paso opcional (Evaluar, Validación cruzada) con estos modelos."""
+        self.pasos_vistos = self.pasos_vistos | {paso}
 
     def primera_vez(self, evento):
         """

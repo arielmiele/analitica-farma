@@ -11,7 +11,9 @@ from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
 from src.modelos.modelo_serializer import nombre_estimador
 
-def verificar_datos_para_validacion(resultados_benchmarking: dict, id_sesion: str, usuario: str) -> dict:
+def verificar_datos_para_validacion(
+    resultados_benchmarking: dict, id_sesion: str, usuario: str, auditar: bool = True
+) -> dict:
     """
     Verifica si los datos necesarios están disponibles para la validación cruzada.
     
@@ -19,61 +21,66 @@ def verificar_datos_para_validacion(resultados_benchmarking: dict, id_sesion: st
         resultados_benchmarking: Diccionario con resultados del benchmarking
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
+        auditar (bool): False al redibujar la página, para no repetir filas en la auditoría
     Returns:
         dict: Información sobre disponibilidad de datos
     """
     campos_requeridos = ['tipo_problema', 'variable_objetivo', 'total_filas']
     campos_faltantes = [campo for campo in campos_requeridos if campo not in resultados_benchmarking]
     if campos_faltantes:
-        log_audit(
-            usuario=usuario,
-            accion="DATOS_INCOMPLETOS_VALIDACION",
-            entidad="validacion_cruzada",
-            id_entidad="N/A",
-            detalles=f"Faltan campos: {', '.join(campos_faltantes)}",
-            id_sesion=id_sesion
-        )
+        if auditar:
+            log_audit(
+                usuario=usuario,
+                accion="DATOS_INCOMPLETOS_VALIDACION",
+                entidad="validacion_cruzada",
+                id_entidad="N/A",
+                detalles=f"Faltan campos: {', '.join(campos_faltantes)}",
+                id_sesion=id_sesion
+            )
         return {
             'datos_ok': False,
             'mensaje': f"Información incompleta del benchmarking: faltan {', '.join(campos_faltantes)}",
             'solucion': "Ejecute un nuevo benchmarking para obtener toda la información necesaria"
         }
     if 'X_test' not in resultados_benchmarking or 'y_test' not in resultados_benchmarking:
-        log_audit(
-            usuario=usuario,
-            accion="DATOS_TEST_NO_DISPONIBLES",
-            entidad="validacion_cruzada",
-            id_entidad="N/A",
-            detalles="Faltan datos de prueba para validación cruzada",
-            id_sesion=id_sesion
-        )
+        if auditar:
+            log_audit(
+                usuario=usuario,
+                accion="DATOS_TEST_NO_DISPONIBLES",
+                entidad="validacion_cruzada",
+                id_entidad="N/A",
+                detalles="Faltan datos de prueba para validación cruzada",
+                id_sesion=id_sesion
+            )
         return {
             'datos_ok': False,
             'mensaje': "Datos de prueba no disponibles",
             'solucion': "Los datos de prueba son necesarios para las visualizaciones. Ejecute un nuevo benchmarking"
         }
     if not resultados_benchmarking.get('modelos_exitosos'):
-        log_audit(
-            usuario=usuario,
-            accion="NO_MODELOS_EXITOSOS",
-            entidad="validacion_cruzada",
-            id_entidad="N/A",
-            detalles="No hay modelos exitosos disponibles para validación cruzada",
-            id_sesion=id_sesion
-        )
+        if auditar:
+            log_audit(
+                usuario=usuario,
+                accion="NO_MODELOS_EXITOSOS",
+                entidad="validacion_cruzada",
+                id_entidad="N/A",
+                detalles="No hay modelos exitosos disponibles para validación cruzada",
+                id_sesion=id_sesion
+            )
         return {
             'datos_ok': False,
             'mensaje': "No hay modelos exitosos disponibles",
             'solucion': "Ejecute un benchmarking que produzca al menos un modelo válido"
         }
-    log_audit(
-        usuario=usuario,
-        accion="DATOS_VALIDACION_OK",
-        entidad="validacion_cruzada",
-        id_entidad="N/A",
-        detalles="Todos los datos necesarios están disponibles para validación cruzada",
-        id_sesion=id_sesion
-    )
+    if auditar:
+        log_audit(
+            usuario=usuario,
+            accion="DATOS_VALIDACION_OK",
+            entidad="validacion_cruzada",
+            id_entidad="N/A",
+            detalles="Todos los datos necesarios están disponibles para validación cruzada",
+            id_sesion=id_sesion
+        )
     return {
         'datos_ok': True,
         'mensaje': "Todos los datos necesarios están disponibles",

@@ -60,6 +60,7 @@ def main():
     mostrar_modelos_con_error(resultados_benchmarking)
 
     if modelo and resultados_benchmarking:
+        estado.marcar_visto("validacion_cruzada")
         st.markdown("---")
         
         # Explicación sobre la configuración de validación cruzada

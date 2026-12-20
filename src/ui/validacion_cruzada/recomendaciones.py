@@ -4,16 +4,12 @@ Contiene únicamente funciones de UI para mostrar recomendaciones generadas por 
 """
 
 import streamlit as st
-from src.modelos.recomendador import generar_recomendaciones_completas
 
 
-def mostrar_recomendaciones_mejora(diagnostico, modelo, tipo_problema, id_sesion, usuario):
-    """Muestra recomendaciones específicas para mejorar el modelo."""
+def mostrar_recomendaciones_mejora(recomendaciones_completas):
+    """Muestra las recomendaciones para mejorar el modelo, ya generadas (y auditadas) al analizar."""
     st.subheader("💡 Recomendaciones para Mejora")
-    
-    # Generar todas las recomendaciones usando la capa de modelos
-    recomendaciones_completas = generar_recomendaciones_completas(diagnostico, modelo, tipo_problema, id_sesion, usuario)
-    
+
     # Verificar si hay error
     if 'error' in recomendaciones_completas:
         st.error(f"❌ {recomendaciones_completas['error']}")
@@ -72,7 +68,7 @@ def mostrar_recomendaciones_industria_ui(recomendaciones_completas):
         # Información adicional para compliance
         st.markdown("""
         ---
-        #### � Checklist de Compliance:
+        #### 📋 Checklist de Compliance:
         - ✅ Documentación completa en batch records
         - ✅ Validación según estándares FDA/EMA  
         - ✅ Trazabilidad completa de cambios
