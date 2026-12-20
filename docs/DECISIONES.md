@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Flujo guiado, sin fusionar páginas (ST-4)
+- **Contexto:** en el recorrido no se veía el paso siguiente, el progreso iba atrasado y marcaba pasos sin hacer, y cada página reaccionaba distinto cuando faltaba algo.
+- **Decisión:** nivel 2: textos y nombres coherentes, un menú propio que es el progreso, pasos bloqueados hasta tener lo previo y el paso siguiente a la vista, según las maquetas de `BACKLOG_STREAMLIT.md`. Entran en ST-6 el hallazgo 11 de ST-3 y la interpretación de la matriz de confusión.
+- **Descartado:** solo retoques (no arregla el menú ni el progreso) y fusionar páginas (rehace páginas, tests y checklist). Quedan sin fecha el hallazgo 14 y las fechas día/mes.
+- **Consecuencias:** cambia la navegación y hay que actualizar sus tests y la verificación manual.
+
 ### Límite de carga de 200 MB (ST-3)
 - **Contexto:** la página de carga anuncia 500 MB, pero Streamlit corta en 200 MB.
 - **Decisión:** el límite es 200 MB y el mensaje se corrige en ST-5.
