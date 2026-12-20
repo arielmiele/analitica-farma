@@ -56,6 +56,18 @@ def lo_que_muestra():
     )
 
 
+def _continuar(paginas, siguiente):
+    """El mismo botón en todas las páginas, siempre a la vista: seguir por donde corresponde."""
+    if siguiente.id == flujo.PASOS[-1].id and flujo.hecho(siguiente.id):
+        return  # ya está todo hecho
+    if estado.df is None and siguiente.id == flujo.PASOS[0].id:
+        etiqueta = f"Empezar: {siguiente.titulo.lower()}"
+    else:
+        etiqueta = f"Continuar: {flujo.numero(siguiente.id)}. {siguiente.titulo.lower()}"
+    if st.button(etiqueta, key="continuar", type="primary", icon=":material/arrow_forward:", width="stretch"):
+        st.switch_page(paginas[siguiente.id])
+
+
 def mostrar(paginas):
     """
     Args:
@@ -65,6 +77,7 @@ def mostrar(paginas):
     with st.sidebar:
         st.page_link(paginas["inicio"], label="Analítica Farma", icon=":material/home:")
         _dataset()
+        _continuar(paginas, siguiente)
         for seccion in _SECCIONES:
             st.markdown(f"**{seccion.upper()}**")
             for datos in flujo.PASOS:

@@ -4,6 +4,7 @@ import streamlit as st
 from src.modelos import graficos_comparacion, preprocesamiento, tablas
 from src.modelos.entrenador import METRICAS_CV_CLASIFICACION
 from src.services import entrenamiento
+from src.state import flujo
 from src.state.estado import estado
 from src.ui import etiquetas
 from src.ui.avisos_modelos import mostrar_modelos_con_error
@@ -55,11 +56,12 @@ def ayuda() -> None:
 
 def configuracion(df):
     """
-    Muestra el dataset y deja elegir objetivo y tipo de problema.
+    Muestra el dataset y la configuración ya confirmada en «Configurar datos», sin volver a pedirla.
 
     Returns:
         tuple: (variable objetivo, tipo de problema)
     """
+    objetivo, tipo = estado.variable_objetivo, estado.tipo_problema
     col1, col2 = st.columns(2)
     with col1:
         st.subheader("📊 Información del dataset")
@@ -69,32 +71,12 @@ def configuracion(df):
             st.dataframe(df.head())
     with col2:
         st.subheader("🎯 Configuración del modelo")
-        return _elegir_objetivo(df)
-
-
-def _elegir_objetivo(df):
-    columnas = df.columns.tolist()
-    configurada = estado.variable_objetivo
-    objetivo = st.selectbox(
-        "Variable objetivo (target):",
-        options=columnas,
-        index=columnas.index(configurada) if configurada in columnas else None,
-        placeholder="Seleccionar una variable objetivo...",
-    )
-    if not objetivo:
-        return objetivo, estado.tipo_problema or "clasificacion"
-    estado.variable_objetivo = objetivo
-
-    y = df[objetivo]
-    opciones = ["clasificacion", "regresion"]
-    # El tipo que eligió el usuario vale para su objetivo; para otra columna, se detecta
-    if objetivo == configurada and estado.tipo_problema:
-        sugerido = estado.tipo_problema
-    else:
-        sugerido = preprocesamiento.detectar_tipo_problema(y)
-    tipo = st.radio("Tipo de problema:", options=opciones, index=opciones.index(sugerido), format_func=etiquetas.problema)
-    estado.tipo_problema = tipo
-    _distribucion(y, objetivo, tipo)
+        st.write(f"**Variable objetivo:** `{objetivo}`")
+        st.write(f"**Tipo de problema:** {etiquetas.problema(tipo)}")
+        st.write(f"**Variables predictoras:** {len(estado.variables_predictoras)}")
+        _distribucion(df[objetivo], objetivo, tipo)
+        if st.button("✏️ Cambiar la configuración"):
+            st.switch_page(flujo.paso("configurar").pagina)
     return objetivo, tipo
 
 
@@ -224,7 +206,10 @@ def _avisar_fechas(fechas: dict) -> None:
 def resultados_anteriores() -> None:
     """Los de la sesión o, si no hay, los últimos que este usuario guardó en la base."""
     if estado.resultados_benchmarking:
-        st.success("🔍 Mostrando resultados del último benchmarking ejecutado.")
+        # Los de la base se recuperan y app.py redibuja la página (cambió el progreso): este es el
+        # mensaje que queda, así que dice de cuándo son en lugar de si son de esta sesión o de antes
+        fecha = estado.resultados_benchmarking.get("timestamp")
+        st.success(f"🔍 Resultados del entrenamiento del {fecha}." if fecha else "🔍 Resultados del último entrenamiento.")
         st.markdown("---")
         resumen(estado.resultados_benchmarking)
         return
@@ -235,10 +220,20 @@ def resultados_anteriores() -> None:
     except Exception as e:  # la página sigue sirviendo para entrenar uno nuevo
         st.warning(f"No se pudo recuperar el último benchmarking: {e}")
         return
-    if ultimo:
-        st.info("🔍 Mostrando resultados del último benchmarking guardado en la base de datos.")
+    if not ultimo:
+        return
+    # Uno de otro dataset o de otra configuración no sirve para seguir: no cuenta como entrenado
+    if entrenamiento.es_de_esta_configuracion(
+        ultimo, estado.variable_objetivo, estado.tipo_problema, estado.variables_predictoras
+    ):
+        st.info(
+            f"🔍 Entrenamiento anterior ({ultimo.get('timestamp', 'sin fecha')}) con esta misma configuración. "
+            "Se puede usar o entrenar de nuevo."
+        )
         estado.resultados_benchmarking = ultimo
         resumen(ultimo)
+    else:
+        st.caption("Hay un entrenamiento guardado con otra configuración: no se muestra.")
 
 
 # ── Resultados ───────────────────────────────────────────────────────────────
@@ -268,7 +263,6 @@ def resumen(resultados: dict) -> None:
         with st.expander("⚠️ Modelos con errores"):
             for modelo in resultados["modelos_fallidos"]:
                 st.warning(f"**{modelo['nombre']}**: {modelo['error']}")
-    _proximos_pasos()
 
 
 def _mejor_modelo(resultados: dict) -> None:
@@ -314,19 +308,3 @@ def _comparacion(resultados: dict) -> None:
     mostrar_figura(graficos_comparacion.grafico_ranking(
         resultados["modelos_exitosos"], metrica, etiquetas[metrica], orden == "Descendente"
     ))
-
-
-def _proximos_pasos() -> None:
-    st.subheader("⏩ Próximos pasos")
-    st.write("""
-    El entrenamiento terminó. Los pasos siguientes son:
-    1. **Evaluar** los modelos en detalle (opcional)
-    2. **Recomendar** el mejor modelo según un criterio
-    """)
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("📊 Evaluar modelos", width="stretch"):
-            st.switch_page("pages/Machine Learning/06_Evaluar_Modelos.py")
-    with col2:
-        if st.button("👑 Recomendar modelo", width="stretch"):
-            st.switch_page("pages/Machine Learning/08_Recomendar_Modelo.py")

@@ -5,16 +5,13 @@ import streamlit as st
 
 from src.state.estado import estado
 from src.ui import recomendacion as vistas
+from src.ui.flujo import abrir_paso, cerrar_paso
 
 
 def main():
-    st.title("👑 Recomendación de Modelo")
+    abrir_paso("recomendar")
 
     resultados = estado.resultados_benchmarking
-    if not resultados:
-        st.warning("⚠️ No hay resultados de benchmarking disponibles.")
-        st.info("Primero hay que entrenar los modelos (paso «Entrenar modelos»).")
-        return
 
     vistas.ayuda()
     criterio = vistas.elegir_criterio(resultados["tipo_problema"])
@@ -25,6 +22,7 @@ def main():
         vistas.mostrar(estado.modelo_recomendado, resultados)
     else:
         vistas.mejor_del_benchmarking(resultados)
+    cerrar_paso("recomendar")
 
 
 if __name__ == "__main__":

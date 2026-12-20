@@ -142,7 +142,8 @@ def mejor_del_benchmarking(resultados: dict) -> None:
         st.write(f"**Variable objetivo:** {resultados['variable_objetivo']}")
     with col2:
         _metricas_principales(resultados["tipo_problema"], mejor["metricas"])
-    st.caption("Para continuar hay que obtener una recomendación o usar este modelo.")
+    if not estado.modelo_final:
+        st.caption("Para continuar hay que obtener una recomendación o usar este modelo.")
     if st.button("✅ Usar este modelo"):
         _seleccionar(
             mejor["nombre"], "Seleccionado automáticamente como mejor modelo del benchmarking.", resultados,
@@ -164,7 +165,6 @@ def mostrar(recomendacion: dict, resultados: dict) -> None:
     mostrar_figura(graficos_comparacion.grafico_por_modelo(tabla, recomendacion["tipo_problema"]))
 
     _acciones(recomendacion, modelo, tabla["Modelo"].tolist(), resultados)
-    _proximos_pasos()
 
 
 def _ficha(recomendacion: dict, modelo: dict) -> None:
@@ -198,14 +198,3 @@ def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict
         comentarios = st.text_area("Comentarios sobre la elección:", height=100)
         if st.button("Usar el modelo alternativo"):
             _seleccionar(otro, comentarios, resultados, "elección del usuario", alternativo=True)
-
-
-def _proximos_pasos() -> None:
-    st.subheader("⏩ Próximos pasos")
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("🔙 Volver a Evaluar Modelos", width="stretch"):
-            st.switch_page("pages/Machine Learning/06_Evaluar_Modelos.py")
-    with col2:
-        if st.button("🧠 Explicar Modelo", width="stretch"):
-            st.switch_page("pages/Machine Learning/09_Explicar_Modelo.py")

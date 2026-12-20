@@ -97,3 +97,16 @@ def entrenar(df: pd.DataFrame, plan: dict, id_usuario: int, usuario, id_sesion: 
 def ultimo_benchmarking(id_usuario: int | None):
     """El último que entrenó este usuario, o None."""
     return entrenador.obtener_ultimo_benchmarking(id_usuario=id_usuario)
+
+
+def es_de_esta_configuracion(benchmarking: dict, objetivo, tipo_problema, predictoras) -> bool:
+    """
+    Si un entrenamiento guardado corresponde a la configuración actual. No guarda de qué
+    archivo salió; con el mismo objetivo, tipo y predictoras se lo considera el mismo trabajo.
+    """
+    entrenadas = benchmarking.get("predictoras_seleccionadas") or benchmarking.get("columnas_originales") or []
+    return (
+        benchmarking.get("variable_objetivo") == objetivo
+        and benchmarking.get("tipo_problema") == tipo_problema
+        and set(entrenadas) == set(predictoras)
+    )

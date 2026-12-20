@@ -144,16 +144,3 @@ def historial() -> None:
             st.dataframe(tablas.tabla_historial(filas), width="stretch", hide_index=True)
         else:
             st.info("No hay ejecuciones registradas aún.")
-
-
-def proximos_pasos() -> None:
-    st.subheader("⏩ Próximos pasos")
-    destinos = [
-        ("🔙 Volver a Entrenar Modelos", "05_Entrenar_Modelos"),
-        ("🧠 Validación Cruzada", "07_Validacion_Cruzada"),
-        ("👑 Recomendar Modelo", "08_Recomendar_Modelo"),
-    ]
-    for columna, (etiqueta, pagina) in zip(st.columns(3), destinos, strict=True):
-        with columna:
-            if st.button(etiqueta, width="stretch"):
-                st.switch_page(f"pages/Machine Learning/{pagina}.py")

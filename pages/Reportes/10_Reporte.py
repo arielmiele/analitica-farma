@@ -3,8 +3,9 @@ from src.reportes.generador import generar_reporte_completo, guardar_reporte_loc
 from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
 from src.state.estado import estado
+from src.ui.flujo import abrir_paso, cerrar_paso
 
-st.title("📄 Generar reporte")
+abrir_paso("reporte")
 st.markdown("""
 Esta sección permite generar y descargar un reporte PDF con todos los resultados, gráficos y recomendaciones del análisis realizado.
 El reporte incluye: calidad de datos, transformaciones aplicadas, modelos evaluados, modelo seleccionado e interpretabilidad.
@@ -133,7 +134,4 @@ else:
                     id_sesion=id_sesion
                 )
 
-# Botón de navegación
-st.markdown("---")
-if st.button("🔙 Volver a Explicación de Modelo", width="stretch"):
-    st.switch_page("pages/Machine Learning/09_Explicar_Modelo.py")
+cerrar_paso("reporte")

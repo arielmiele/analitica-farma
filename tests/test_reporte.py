@@ -99,6 +99,7 @@ def test_el_ruido_de_redondeo_no_se_dibuja_como_importancia(ejes):
 def test_sin_archivo_cargado_el_pdf_conserva_un_nombre_corto(monkeypatch):
     monkeypatch.setattr(generador, "guardar_reporte", lambda **campos: "reporte-test")
     pagina = AppTest.from_file(PAGINA, default_timeout=60)
+    pagina.session_state["modelo_recomendado"] = {"modelo_recomendado": {"nombre": "m"}}
     pagina.run()
 
     next(b for b in pagina.button if "Generar" in b.label).click()

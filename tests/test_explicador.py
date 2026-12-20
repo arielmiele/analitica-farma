@@ -71,7 +71,7 @@ def test_la_pagina_explica_y_dice_que_explica(monkeypatch, n_clases, esperado):
                          "modelo_recomendado": {"modelo_recomendado": {"nombre": "m"}}}.items():
         pagina.session_state[clave] = valor
 
-    pagina.run().button[0].click().run()
+    next(b for b in pagina.run().button if b.label == "Explicar modelo").click().run()
 
     assert not pagina.error
     assert esperado in [mensaje.value for mensaje in pagina.info]

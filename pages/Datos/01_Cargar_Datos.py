@@ -13,6 +13,7 @@ from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_da
 from src.state.estado import estado
 from src.ui.avisos import mostrar_avisos
 from src.ui.confirmacion import boton_con_confirmacion
+from src.ui.flujo import abrir_paso, cerrar_paso
 
 # Centralizar obtención de usuario_id e id_sesion
 usuario_id = estado.usuario_id or 1
@@ -56,7 +57,7 @@ def borrar_dataset(ds):
     )
 
 
-st.title("📊 Cargar datos")
+abrir_paso("cargar")
 
 st.write("Cargar los datos del análisis: subir un archivo CSV nuevo o abrir un dataset guardado localmente.")
 
@@ -236,11 +237,8 @@ if estado.df is not None:
                 st.info("No hay datasets guardados localmente para este usuario.")
     # Botones de acción al final de la página
     st.divider()
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("🔄 Cargar un dataset diferente", width="stretch"):
-            estado.cargar_dataset(None, None, None, None)
-            st.rerun()
-    with col2:
-        if st.button("➡️ Validar datos", width="stretch"):
-            st.switch_page("pages/Datos/02_Validar_Datos.py")
+    if st.button("🔄 Cargar un dataset diferente"):
+        estado.cargar_dataset(None, None, None, None)
+        st.rerun()
+
+cerrar_paso("cargar")
