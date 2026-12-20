@@ -15,11 +15,11 @@ from src.audit.logger import log_audit
 from src.errores import ErrorDeOperacion
 from src.state.estado import estado
 
-st.title("Explicación del Modelo: Variables Influyentes")
+st.title("🧠 Explicar modelo")
 
 st.markdown("""
-Esta sección permite interpretar el modelo seleccionado mostrando la importancia de cada variable predictiva usando SHAP.
-El modelo a explicar es el recomendado y seleccionado previamente en el flujo de la aplicación.
+Interpretación del modelo elegido: importancia de cada variable predictora, calculada con SHAP.
+El modelo a explicar es el recomendado o el que se eligió en el paso anterior.
 """)
 
 # Obtener modelo recomendado de la sesión
@@ -37,7 +37,7 @@ if estado.primera_vez("ACCESO_PAGINA:explicar_modelo"):
 modelo_recomendado = estado.modelo_final
 
 if not modelo_recomendado or not isinstance(modelo_recomendado, dict) or not modelo_recomendado.get('modelo_recomendado'):
-    st.warning("No hay modelo recomendado seleccionado en la sesión. Seleccione un modelo en la sección de recomendación antes de continuar.")
+    st.warning("Primero hay que recomendar o elegir un modelo (paso «Recomendar modelo»).")
     st.stop()
 
 modelo_id = modelo_recomendado['modelo_recomendado'].get('nombre')
@@ -51,7 +51,7 @@ except ErrorDeOperacion as e:
     st.error(f"❌ {e}")
     st.stop()
 if not modelos_disponibles or modelo_id not in modelos_disponibles:
-    st.warning("El modelo recomendado no está disponible en los modelos entrenados. Vuelva a entrenar o recomendar un modelo.")
+    st.warning("El modelo elegido no está disponible entre los modelos entrenados. Hay que volver a entrenar o a recomendar un modelo.")
     st.stop()
 
 st.info(f"Modelo a explicar: **{modelo_id}**", icon="🤖")
@@ -84,12 +84,12 @@ if info:
     with st.expander("Ver tipos de datos", expanded=False):
         st.json(info['Tipos de datos'])
     if X is not None:
-        st.markdown("#### Primeras 10 filas del dataset de entrada")
-        st.dataframe(X.head(10))
+        with st.expander("Primeras 10 filas del dataset de entrada", expanded=False):
+            st.dataframe(X.head(10))
     if y is not None:
         st.success(f"Columna objetivo detectada: **{columna_objetivo if columna_objetivo else (y.name if hasattr(y, 'name') else str(y))}**")
     else:
-        st.warning("No se detectó columna objetivo. Verifique la configuración de datos.")
+        st.warning("No se detectó columna objetivo. Verificar la configuración de datos.")
 else:
     st.warning("No se pudo mostrar información del dataset. Verifique la carga de datos.")
 
@@ -105,7 +105,7 @@ with st.expander("ℹ️ ¿Por qué es importante este análisis?", expanded=Fal
     **¿Cómo interpretar los resultados?**
     - El gráfico de barras muestra la importancia media de cada variable: cuanto mayor, más impacto tiene en las predicciones.
     - El summary plot de SHAP permite ver cómo los valores altos o bajos de cada variable afectan la salida del modelo.
-    - Utiliza estos resultados para discutir con tu equipo y tomar decisiones informadas sobre el uso del modelo.
+    - Estos resultados sirven para discutir con el equipo y tomar decisiones informadas sobre el uso del modelo.
     """)
 
 if st.button("Explicar modelo"):
@@ -146,16 +146,16 @@ if st.button("Explicar modelo"):
                     st.warning(
                         f"⚠️ La selección actual de predictores **difiere** de la que usó el modelo "
                         f"(`{'`, `'.join(usadas)}`). La explicación se calcula con las del entrenamiento. "
-                        "Para explicar la nueva selección, **volvé a entrenar**."
+                        "Para explicar la nueva selección, **volver a entrenar**."
                     )
 
                 if not feature_names:
-                    st.warning("No se pudo determinar las variables usadas en el entrenamiento. Volvé a entrenar el modelo.")
+                    st.warning("No se pudo determinar las variables usadas en el entrenamiento. Hay que volver a entrenar el modelo.")
                     st.stop()
                 try:
                     X_pre = X_pre[feature_names]
                 except KeyError as e:
-                    st.warning(f"No se pudieron filtrar las variables predictoras: {e}. Verifica que el dataset de entrada tenga las mismas columnas que el modelo.")
+                    st.warning(f"No se pudieron filtrar las variables predictoras: {e}. Verificar que el dataset tenga las mismas columnas que el modelo.")
                     log_audit(
                         usuario=estado.usuario,
                         accion="ERROR_EXPLICACION",
@@ -211,8 +211,8 @@ if st.button("Explicar modelo"):
                     
                     - Las variables en la parte superior del gráfico son las más influyentes.
                     - El summary plot muestra cómo los valores de cada variable afectan la predicción (color azul: valores bajos, rojo: altos).
-                    - Si una variable esperada no es importante, revisa la calidad de los datos o el entrenamiento.
-                    - Usa esta información para validar, ajustar o comunicar el modelo.
+                    - Si una variable esperada no es importante, conviene revisar la calidad de los datos o el entrenamiento.
+                    - Esta información sirve para validar, ajustar o comunicar el modelo.
                     """,
                     icon="🔍"
                 )
@@ -239,7 +239,7 @@ with col2:
 
 # Si ocurre un error crítico en la carga, mostrar depuración y detener ejecución
 if X is None or (hasattr(X, 'empty') and X.empty):
-    st.warning("No se pudo cargar el dataset o está vacío. Revisa la información de depuración abajo.")
+    st.warning("No se pudo cargar el dataset o está vacío. Ver la información de depuración abajo.")
     with st.expander("🔧 Depuración (siempre visible si hay error de carga)", expanded=True):
         st.markdown("**Depuración de estado de sesión y dataset**")
         debug_data = [

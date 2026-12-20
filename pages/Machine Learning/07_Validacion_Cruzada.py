@@ -63,7 +63,7 @@ def main():
         st.markdown("---")
         
         # Explicación sobre la configuración de validación cruzada
-        with st.expander("ℹ️ ¿Cómo configurar la validación cruzada?", expanded=True):
+        with st.expander("ℹ️ ¿Cómo configurar la validación cruzada?", expanded=False):
             st.markdown("""
             **¿Qué es la validación cruzada?**
             
@@ -72,11 +72,11 @@ def main():
             **¿Cómo configurar los parámetros?**
             - **Número de folds para CV:** Define en cuántas partes se divide el dataset para la validación cruzada. Más folds (por ejemplo, 10) dan una estimación más robusta pero requieren más tiempo de cómputo.
             - **Puntos en curva de aprendizaje:** Determina cuántos tamaños de muestra se usarán para construir la curva de aprendizaje. Más puntos permiten ver mejor la evolución del rendimiento.
-            - **Métrica de evaluación:** Selecciona la métrica principal para comparar el desempeño del modelo (accuracy, f1, precision, recall, roc_auc).
+            - **Métrica de evaluación:** Elegir la métrica principal para comparar el desempeño del modelo (accuracy, f1, precision, recall, roc_auc).
             - **Semilla aleatoria:** Fija el valor para garantizar resultados reproducibles.
             - **Procesamiento:** Permite elegir entre ejecución secuencial o paralela (usando todos los núcleos disponibles).
             
-            > Ajuste estos parámetros según el tamaño de su dataset y el tiempo disponible. En datasets pequeños, usar más folds y más puntos puede ayudar a obtener una mejor estimación del rendimiento.
+            > Conviene ajustar estos parámetros según el tamaño del dataset y el tiempo disponible. En datasets pequeños, usar más folds y más puntos puede dar una mejor estimación del rendimiento.
             """)
         
         # Configuración de parámetros

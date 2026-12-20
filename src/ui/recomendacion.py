@@ -6,21 +6,21 @@ import streamlit as st
 from src.modelos import graficos_comparacion, tablas
 from src.services import recomendacion as servicio
 from src.state.estado import estado
+from src.ui import etiquetas
 from src.ui.graficos import mostrar_figura
 
 _AYUDA = """
-### Recomendación de Modelo
+### Recomendar modelo
 
-Esta página analiza los resultados del benchmarking y recomienda el mejor modelo
-para su conjunto de datos basado en diversas métricas.
+Analiza los resultados del entrenamiento y recomienda el mejor modelo según el criterio elegido.
 
-**Beneficios:**
-- Recomendación automática basada en múltiples criterios
-- Selección personalizada según sus necesidades específicas
-- Documentación y justificación de la elección
-- Persistencia de la selección para futuros análisis
+**Qué permite:**
+- Recomendación automática según un criterio
+- Elegir otro modelo si hay motivos para preferirlo
+- Dejar documentada y justificada la elección
+- Conservar la elección para los pasos siguientes
 
-Puede aceptar la recomendación o seleccionar manualmente otro modelo.
+Se puede aceptar la recomendación o elegir manualmente otro modelo.
 """
 
 _CRITERIOS = {
@@ -69,7 +69,7 @@ def elegir_criterio(tipo_problema: str) -> str:
     tipo = "clasificacion" if tipo_problema == "clasificacion" else "regresion"
     opciones = _CRITERIOS[tipo]
     return st.radio(
-        "Seleccione el criterio para recomendar el mejor modelo:",
+        "Criterio para recomendar el mejor modelo:",
         options=list(opciones),
         format_func=opciones.get,
         index=0,
@@ -130,7 +130,7 @@ def _guardar_eleccion(nombre: str, resultados: dict, criterio: str) -> None:
 
 def mejor_del_benchmarking(resultados: dict) -> None:
     """Lo que se muestra mientras no se pidió una recomendación."""
-    st.info("ℹ️ Presione el botón para obtener una recomendación personalizada, o vea el mejor modelo del benchmarking a continuación.")
+    st.info("ℹ️ Obtener la recomendación según un criterio, o usar directamente el mejor modelo del entrenamiento.")
     mejor = resultados.get("mejor_modelo")
     if not mejor:
         return
@@ -138,11 +138,12 @@ def mejor_del_benchmarking(resultados: dict) -> None:
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Modelo:** {mejor['nombre']}")
-        st.write(f"**Tipo de problema:** {resultados['tipo_problema'].capitalize()}")
+        st.write(f"**Tipo de problema:** {etiquetas.problema(resultados['tipo_problema'])}")
         st.write(f"**Variable objetivo:** {resultados['variable_objetivo']}")
     with col2:
         _metricas_principales(resultados["tipo_problema"], mejor["metricas"])
-    if st.button("✅ Seleccionar este modelo"):
+    st.caption("Para continuar hay que obtener una recomendación o usar este modelo.")
+    if st.button("✅ Usar este modelo"):
         _seleccionar(
             mejor["nombre"], "Seleccionado automáticamente como mejor modelo del benchmarking.", resultados,
             "mejor del benchmarking",
@@ -171,7 +172,7 @@ def _ficha(recomendacion: dict, modelo: dict) -> None:
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Modelo:** {modelo['nombre']}")
-        st.write(f"**Tipo de problema:** {recomendacion['tipo_problema'].capitalize()}")
+        st.write(f"**Tipo de problema:** {etiquetas.problema(recomendacion['tipo_problema'])}")
         st.write(f"**Variable objetivo:** {recomendacion['variable_objetivo']}")
         st.write(f"**Criterio usado:** {recomendacion['criterio_usado']}")
     with col2:
@@ -184,17 +185,18 @@ def _ficha(recomendacion: dict, modelo: dict) -> None:
 
 def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict) -> None:
     st.subheader("⚙️ Acciones")
+    st.caption("Si no se elige ninguno, la explicación y el reporte usan el modelo recomendado.")
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("✅ Seleccionar este modelo recomendado", type="primary"):
+        if st.button("✅ Usar este modelo", type="primary"):
             _seleccionar(
                 modelo["nombre"], f"Seleccionado con criterio: {recomendacion['criterio_usado']}", resultados,
                 recomendacion["criterio_usado"],
             )
     with col2:
-        otro = st.selectbox("O seleccione otro modelo:", options=nombres, index=0)
-        comentarios = st.text_area("Comentarios sobre su selección:", height=100)
-        if st.button("Seleccionar modelo alternativo"):
+        otro = st.selectbox("O elegir otro modelo:", options=nombres, index=0)
+        comentarios = st.text_area("Comentarios sobre la elección:", height=100)
+        if st.button("Usar el modelo alternativo"):
             _seleccionar(otro, comentarios, resultados, "elección del usuario", alternativo=True)
 
 

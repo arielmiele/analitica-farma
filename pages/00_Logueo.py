@@ -14,13 +14,13 @@ from src.state.estado import estado
 USUARIO_SISTEMA = "sistema"
 USUARIO_ANONIMO = "anonimo"
 
-st.title("🔐 Inicio de Sesión y Acceso a Analítica Farma")
+st.title("🔐 Iniciar sesión")
 st.markdown("**Bienvenido a Analítica Farma**")
 st.info(
     "Esta aplicación está diseñada para ayudar a empresas industriales, especialmente del sector farmacéutico, "
     "a analizar, validar y transformar datos de producción, entrenar y comparar modelos de machine learning, "
     "y generar reportes de manera segura y centralizada.\n\n"
-    "Podés cargar datos desde archivos CSV, realizar limpieza y transformación, evaluar modelos, "
+    "Se pueden cargar datos desde archivos CSV, hacer limpieza y transformación, evaluar modelos, "
     "obtener recomendaciones y exportar resultados, todo con trazabilidad y control de acceso local."
 )
 
@@ -62,9 +62,12 @@ if st.session_state.get("authentication_status") is False:
 
 col1, col2, col3 = st.columns([1, 2, 1])
 with col2:
-    st.subheader("Acceso con usuario/contraseña", divider="rainbow")
+    st.subheader("Acceso con correo y contraseña", divider="rainbow")
     st.write("Valida contra la base de datos local. Solo usuarios autorizados pueden acceder.")
-    authenticator.login(location="main")
+    authenticator.login(
+        location="main",
+        fields={"Form name": "Iniciar sesión", "Username": "Correo electrónico", "Password": "Contraseña", "Login": "Ingresar"},
+    )
 
 auth_status = st.session_state.get("authentication_status")
 username_auth = st.session_state.get("username")
@@ -73,6 +76,7 @@ if auth_status is True:
     # Login exitoso via streamlit-authenticator — poblar SessionManager
     user_data = obtener_usuario_por_email(username_auth)
     if user_data:
+        st.session_state.pop("login_fallido", None)
         SessionManager.set_user(
             usuario_id=user_data["id"],
             usuario_nombre=user_data["nombre"],
@@ -92,6 +96,8 @@ if auth_status is True:
         st.rerun()
 
 elif auth_status is False:
+    # La librería deja el estado en False solo en el redibujo del intento: el aviso se guarda aparte
+    st.session_state["login_fallido"] = True
     log_audit(
         usuario=USUARIO_ANONIMO,
         accion="LOGIN_FALLIDO",
@@ -100,7 +106,6 @@ elif auth_status is False:
         detalles="Credenciales incorrectas.",
         id_sesion=estado.id_sesion
     )
-    st.error("Email o contraseña incorrectos.")
 
 elif auth_status is None and estado.primera_vez("LOGIN_PENDIENTE"):
     log_audit(
@@ -111,3 +116,6 @@ elif auth_status is None and estado.primera_vez("LOGIN_PENDIENTE"):
         detalles="Formulario de login mostrado.",
         id_sesion=estado.id_sesion
     )
+
+if st.session_state.get("login_fallido") and auth_status is not True:
+    st.error("Correo o contraseña incorrectos.")

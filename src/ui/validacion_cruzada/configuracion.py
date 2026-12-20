@@ -6,6 +6,7 @@ Contiene funciones para selección de modelos y configuración de parámetros de
 import streamlit as st
 from src.config.ajustes import SEMILLA
 from src.state.estado import estado
+from src.ui import etiquetas
 
 # Instancia del gestor de sesión
 
@@ -16,7 +17,7 @@ def seleccionar_modelo():
     
     if not resultados_benchmarking or not resultados_benchmarking.get('modelos_exitosos'):
         st.warning("⚠️ No hay modelos entrenados disponibles para análisis.")
-        st.info("👈 Vaya a la sección **'Entrenar Modelos'** para ejecutar un benchmarking primero.")
+        st.info("Primero hay que entrenar los modelos (paso «Entrenar modelos»).")
         
         with st.expander("📋 Requisitos para usar esta página", expanded=True):
             st.markdown("""
@@ -47,7 +48,7 @@ def seleccionar_modelo():
         nombres_modelos = [modelo['nombre'] for modelo in modelos_disponibles]
         
         modelo_seleccionado = st.selectbox(
-            "**Seleccione un modelo para análisis de validación cruzada:**",
+            "**Modelo a analizar:**",
             options=nombres_modelos,
             help="Elija el modelo que desea analizar en profundidad"
         )
@@ -61,7 +62,7 @@ def seleccionar_modelo():
     
     with col2:
         st.subheader("ℹ️ Información del Benchmarking")
-        st.write(f"**Tipo de problema:** {resultados_benchmarking.get('tipo_problema', 'N/A').title()}")
+        st.write(f"**Tipo de problema:** {etiquetas.problema(resultados_benchmarking.get('tipo_problema'))}")
         st.write(f"**Variable objetivo:** {resultados_benchmarking.get('variable_objetivo', 'N/A')}")
         st.write(f"**Modelos exitosos:** {len(modelos_disponibles)}")
         st.write(f"**Fecha:** {resultados_benchmarking.get('timestamp', 'N/A')}")

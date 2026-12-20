@@ -10,7 +10,7 @@ from src.ui.evaluacion import carga, clasificacion, general, regresion
 
 
 def main():
-    st.title("📊 Evaluación Detallada de Modelos")
+    st.title("📊 Evaluar modelos")
 
     resultados = estado.resultados_benchmarking
     if not resultados:

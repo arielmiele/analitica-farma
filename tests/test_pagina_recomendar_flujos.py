@@ -62,10 +62,10 @@ def test_recomendar_ordena_por_el_criterio_y_audita_una_vez(auditoria):
 
 def test_seleccionar_el_recomendado_y_uno_alternativo(auditoria, seleccion):
     pagina = _pulsar(_pagina(), "🔍 Obtener recomendación")
-    pagina = _pulsar(pagina, "✅ Seleccionar este modelo recomendado")
+    pagina = _pulsar(pagina, "✅ Usar este modelo")
     next(s for s in pagina.selectbox).set_value("SVR")
     next(t for t in pagina.text_area).set_value("más simple")
-    pagina = _pulsar(pagina, "Seleccionar modelo alternativo")
+    pagina = _pulsar(pagina, "Usar el modelo alternativo")
 
     assert not pagina.exception
     assert seleccion == [("Ridge", "Seleccionado con criterio: r2"), ("SVR", "más simple")]
@@ -73,7 +73,7 @@ def test_seleccionar_el_recomendado_y_uno_alternativo(auditoria, seleccion):
 
 
 def test_se_puede_seleccionar_el_mejor_sin_pedir_recomendacion(auditoria, seleccion):
-    _pulsar(_pagina(), "✅ Seleccionar este modelo")
+    _pulsar(_pagina(), "✅ Usar este modelo")
 
     assert [nombre for nombre, _ in seleccion] == ["Ridge"]
     assert _acciones(auditoria) == ["SELECCION_MODELO"]

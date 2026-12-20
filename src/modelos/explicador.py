@@ -78,7 +78,7 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
         if not isinstance(modelo, Pipeline):
             raise ValueError(
                 "Este modelo se entrenó antes de que el escalado se guardara con él. "
-                "Volvé a entrenar para poder explicarlo."
+                "Volver a entrenar para poder explicarlo."
             )
 
         # Validar que X no tenga NaN

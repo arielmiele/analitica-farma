@@ -48,10 +48,10 @@ def _verificar(serializado: str, firma: Optional[str], id_sesion: str, usuario: 
     """Lanza ErrorDeOperacion, y lo audita, si no se puede asegurar que el contenido es el guardado."""
     try:
         if not firma:
-            raise ErrorDeOperacion("El modelo guardado no tiene firma. Volvé a entrenar")
+            raise ErrorDeOperacion("El modelo guardado no tiene firma. Volver a entrenar")
         if not hmac.compare_digest(firmar(serializado).encode(), str(firma).encode()):
             raise ErrorDeOperacion(
-                "La firma del modelo guardado no coincide: cambió su contenido o la `model_key`. Volvé a entrenar"
+                "La firma del modelo guardado no coincide: cambió su contenido o la `model_key`. Volver a entrenar"
             )
     except ErrorDeOperacion as e:
         log_audit(

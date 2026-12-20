@@ -8,8 +8,12 @@ import streamlit as st
 
 def mostrar_introduccion():
     """Muestra la introducción teórica sobre validación cruzada y overfitting."""
+    with st.expander("🎯 ¿Qué son el overfitting y el underfitting?", expanded=False):
+        _teoria()
+
+
+def _teoria():
     st.markdown("""
-    ## 🎯 ¿Qué es el Overfitting y Underfitting?
     
     ### Overfitting (Sobreajuste)
     Ocurre cuando un modelo aprende demasiado bien los datos de entrenamiento, memorizando 

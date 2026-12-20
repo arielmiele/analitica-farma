@@ -129,7 +129,7 @@ def test_entrenar_audita_al_usuario_y_no_se_repite_al_recargar(monkeypatch, audi
         resultados_descartados=True,
     )
 
-    next(b for b in pagina.button if "Iniciar evaluación" in b.label).click().run()
+    next(b for b in pagina.button if "Iniciar entrenamiento" in b.label).click().run()
     pagina.session_state["modelo_recomendado"] = {"modelo_recomendado": {}}
     pagina.run()
 

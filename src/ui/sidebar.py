@@ -3,6 +3,7 @@ import datetime
 import streamlit as st
 from src.state.session_manager import SessionManager
 from src.state.estado import estado
+from src.ui import etiquetas
 
 # Definición de los pasos del workflow con las claves de sesión que indican su completitud.
 # Pasos obligatorios del flujo principal (8 pasos). Validación Cruzada es opcional/avanzado.
@@ -58,7 +59,7 @@ class SidebarComponents:
             len(_WORKFLOW_STEPS)
         )
 
-        with st.expander("🗺️ Progreso del Workflow", expanded=False):
+        with st.expander("🗺️ Progreso", expanded=False):
             for i, step in enumerate(_WORKFLOW_STEPS):
                 completado = _es_completado(step["key"])
                 opcional = step.get("opcional", False)
@@ -77,8 +78,7 @@ class SidebarComponents:
                 label = step["label"]
                 num = i + 1
                 st.markdown(
-                    f"{icono} {estilo}{num}. {label}{estilo}",
-                    help=f"Ir a: {step['page']}"
+                    f"{icono} {estilo}{num}. {label}{estilo}"
                 )
 
             st.progress(
@@ -98,7 +98,7 @@ class SidebarComponents:
                 st.write("**Nombre:**", user["usuario_nombre"])
                 st.write("**Rol:**", user["usuario_rol"])
                 st.write("**Email:**", user["usuario_email"])
-                if st.button("🚪 Cerrar Sesión", key="btn_logout_sidebar"):
+                if st.button("🚪 Cerrar sesión", key="btn_logout_sidebar"):
                     SessionManager.logout()
                     st.rerun()
     
@@ -107,7 +107,7 @@ class SidebarComponents:
         """
         Renderiza la información del dataset en el sidebar
         """
-        with st.expander("📊 Información del Dataset", expanded=True):
+        with st.expander("📊 Dataset", expanded=True):
             if estado.df is not None:
                 filas, columnas = estado.df.shape
                 # Mostrar nombre con estilo más compacto
@@ -118,7 +118,7 @@ class SidebarComponents:
                 
                 with col1:
                     # Mostrar origen
-                    st.write(f"**Origen:** {'Local (SQLite)' if estado.metodo_carga == 'existente' else 'CSV'}")
+                    st.write(f"**Origen:** {'Dataset guardado' if estado.metodo_carga == 'existente' else 'CSV'}")
                     
                     # Fecha más compacta
                     fecha = estado.upload_timestamp
@@ -136,7 +136,7 @@ class SidebarComponents:
                 if estado.variable_objetivo:
                     st.write("---")
                     # Al pulsar "Cambiar tipo de problema" la clave existe, pero vale None
-                    tipo_problema = (estado.tipo_problema or 'sin definir').capitalize()
+                    tipo_problema = etiquetas.problema(estado.tipo_problema)
                     var_obj = estado.variable_objetivo
                     st.write(f"**Problema:** {tipo_problema} → **Objetivo:** `{var_obj}`")
                     
@@ -169,9 +169,9 @@ class SidebarComponents:
         if modelo_recomendado and isinstance(modelo_recomendado, dict):
             modelo = modelo_recomendado.get("modelo_recomendado", {})
             if modelo:
-                with st.expander("🤖 Modelo Seleccionado", expanded=True):
+                with st.expander("🤖 Modelo elegido", expanded=True):
                     st.write(f"**Nombre:** {modelo.get('nombre', 'N/A')}")
-                    st.write(f"**Tipo de problema:** {modelo_recomendado.get('tipo_problema', 'N/A').capitalize()}")
+                    st.write(f"**Tipo de problema:** {etiquetas.problema(modelo_recomendado.get('tipo_problema'))}")
                     st.write(f"**Variable objetivo:** {modelo_recomendado.get('variable_objetivo', 'N/A')}")
                     st.write(f"**Criterio de selección:** {modelo_recomendado.get('criterio_usado', 'N/A').upper()}")
                     st.write(f"**Evaluados:** {modelo_recomendado.get('total_modelos_evaluados', 'N/A')}")
@@ -183,9 +183,9 @@ class SidebarComponents:
                         st.write("**Métricas principales:**")
                         for k, v in metricas.items():
                             if isinstance(v, (int, float)):
-                                st.write(f"- {k.title()}: {v:.4f}")
+                                st.write(f"- {etiquetas.metrica(k)}: {v:.4f}")
                             else:
-                                st.write(f"- {k.title()}: {v}")
+                                st.write(f"- {etiquetas.metrica(k)}: {v}")
             else:
                 st.info("No hay modelo seleccionado actualmente.")
 
