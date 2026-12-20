@@ -1,0 +1,154 @@
+"""
+Los pasos del flujo: qué necesita cada uno, cuándo está hecho y cómo se ve en el menú.
+"""
+from pathlib import Path
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from src.state import flujo
+
+APP = str(Path(__file__).parent.parent / "app.py")
+
+
+def _estado(**claves):
+    base = dict(
+        df=None, validacion_realizada=False, calidad_datos=None, configuracion_confirmada=None,
+        resultados_benchmarking=None, pasos_vistos=frozenset(), modelo_final=None,
+        interpretabilidad=None, reporte_generado=False,
+    )
+    return SimpleNamespace(**{**base, **claves})
+
+
+def test_sin_datos_solo_se_puede_cargar():
+    e = _estado()
+
+    assert flujo.faltante("cargar", e) is None
+    assert flujo.faltante("validar", e).id == "cargar"
+    assert flujo.primero_pendiente(e).id == "cargar"
+
+
+def test_configurar_espera_a_validar_pero_no_a_analizar():
+    e = _estado(df=pd.DataFrame({"a": [1]}))
+    assert flujo.faltante("configurar", e).id == "validar"
+
+    e.validacion_realizada = True
+    assert flujo.faltante("configurar", e) is None
+    assert not flujo.hecho("analizar", e)  # opcional: no frena
+    assert flujo.primero_pendiente(e).id == "configurar"
+
+
+def test_los_pasos_de_modelos_esperan_al_entrenamiento_y_el_reporte_al_modelo_elegido():
+    e = _estado(df=pd.DataFrame({"a": [1]}), validacion_realizada=True, configuracion_confirmada=("t",))
+    assert flujo.faltante("evaluar", e).id == "entrenar"
+    assert flujo.faltante("recomendar", e).id == "entrenar"
+
+    e.resultados_benchmarking = {"modelos_exitosos": []}
+    assert flujo.faltante("evaluar", e) is None and flujo.faltante("validacion_cruzada", e) is None
+    assert flujo.faltante("reporte", e).id == "recomendar"
+    assert flujo.faltante("explicar", e).id == "recomendar"
+
+    e.modelo_final = {"modelo_recomendado": {"nombre": "m"}}
+    assert flujo.faltante("reporte", e) is None and flujo.faltante("explicar", e) is None
+
+
+def test_evaluar_y_validacion_cruzada_cuentan_cuando_se_visitan():
+    e = _estado()
+    assert not flujo.hecho("evaluar", e)
+
+    e.pasos_vistos = frozenset({"evaluar"})
+    assert flujo.hecho("evaluar", e) and not flujo.hecho("validacion_cruzada", e)
+
+
+def test_el_siguiente_salta_los_opcionales():
+    assert flujo.siguiente("validar").id == "configurar"
+    assert flujo.siguiente("entrenar").id == "recomendar"
+    assert flujo.siguiente("evaluar").id == "recomendar"
+    assert flujo.siguiente("reporte") is None
+
+
+def test_con_todo_hecho_se_sigue_en_el_reporte():
+    e = _estado(
+        df=pd.DataFrame({"a": [1]}), validacion_realizada=True, configuracion_confirmada=("t",),
+        resultados_benchmarking={"x": 1}, modelo_final={"m": 1}, reporte_generado=True,
+    )
+
+    assert flujo.primero_pendiente(e).id == "reporte"
+
+
+def test_cada_paso_apunta_a_una_pagina_que_existe():
+    raiz = Path(__file__).parent.parent
+    assert all((raiz / p.pagina).is_file() for p in flujo.PASOS)
+    assert all(p.requisito is None or p.requisito in {q.id for q in flujo.PASOS} for p in flujo.PASOS)
+
+
+@pytest.fixture
+def app(monkeypatch):
+    monkeypatch.setenv("AUTH_ADMIN_PASSWORD", "Descartable-prueba-1")
+    monkeypatch.setenv("DB_BACKEND", "sqlite")
+    return AppTest.from_file(APP, default_timeout=60)
+
+
+def _menu(app):
+    """Los enlaces del menú: etiqueta -> (icono, deshabilitado)."""
+    return {
+        e.proto.label: (e.proto.icon, e.proto.disabled) for e in app.sidebar if e.type == "page_link"
+    }
+
+
+def _con_sesion(app, **claves):
+    for clave, valor in {"logged_in": True, "usuario_nombre": "Ana", "usuario_rol": "admin",
+                         "usuario_id": 1, **claves}.items():
+        app.session_state[clave] = valor
+    return app.run()
+
+
+def test_sin_sesion_no_hay_menu(app):
+    app.run()
+
+    assert not app.exception
+    assert not app.sidebar.button and not _menu(app)
+
+
+def test_el_menu_bloquea_lo_que_falta_y_marca_el_paso_que_sigue(app):
+    _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv")
+
+    assert not app.exception
+    menu = _menu(app)
+    assert menu["1. Cargar datos"] == ("✅", False)
+    assert menu["2. Validar datos"] == ("▶️", False)
+    assert menu["4. Configurar datos"] == ("🔒", True)  # espera a validar
+    assert menu["3. Analizar calidad (opcional)"][1] is True
+    assert menu["10. Generar reporte"] == ("🔒", True)
+    assert any("x.csv" in c.value for c in app.sidebar.caption)
+
+
+def test_el_menu_se_actualiza_con_lo_que_hizo_la_pagina(app):
+    _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv", validacion_realizada=True)
+
+    menu = _menu(app)
+    assert menu["2. Validar datos"] == ("✅", False)
+    assert menu["4. Configurar datos"] == ("▶️", False)
+    assert menu["5. Entrenar modelos"] == ("🔒", True)
+
+
+def test_una_pagina_que_se_detiene_igual_deja_el_menu(app):
+    _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv")
+
+    app.switch_page("pages/Machine Learning/09_Explicar_Modelo.py").run()
+
+    assert not app.exception
+    assert any("recomendar o elegir un modelo" in w.value for w in app.warning)  # la página llamó a st.stop()
+    assert "9. Explicar modelo (opcional)" in _menu(app)
+
+
+def test_el_menu_se_redibuja_si_la_pagina_hizo_un_paso(app):
+    _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv")
+    assert _menu(app)["2. Validar datos"][0] == "▶️"
+
+    app.switch_page("pages/Datos/02_Validar_Datos.py").run()
+
+    assert not app.exception
+    assert _menu(app)["2. Validar datos"][0] == "✅"  # la página validó durante esta corrida
