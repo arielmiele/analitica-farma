@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-21 · PEN-2 · Defectos de la matriz de confusión
+- **Qué cambió:** la matriz dibuja una sola barra de color, con su etiqueta. El gráfico, los conteos del texto y los nombres usan las mismas etiquetas, que incluyen las clases que el modelo predice aunque no estén en el test (`etiquetas_matriz` y `nombres_matriz` en `services/evaluacion.datos_de_prueba`; parámetro `etiquetas` en `generar_matriz_confusion` y `calcular_matriz_confusion_detallada`).
+- **Por qué:** con una clase predicha ausente del test, el gráfico salía como figura de error, se auditaba `ERROR_MATRIZ_CONFUSION` y el texto fallaba con `IndexError`; con la ausente en el medio, los nombres habrían quedado corridos.
+- **Resultado medible:** ejes de la figura 3 → 2; tests 312 → 320.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. Recorrido en Edge sobre una copia aislada (SQLite, CSV sintético de 400 filas y tres clases): una sola barra de color con y sin normalizar, clases con su nombre y sin filas de auditoría nuevas al redibujar la matriz. El caso de la clase ausente del test no se puede producir desde la interfaz (la partición es estratificada) y se cubre con tests; en ese caso las curvas ROC y Precision-Recall siguen fallando (PEN-12 en el backlog).
+
 ### 2026-12-21 · PEN-1 · README al día y limpieza de ramas
 - **Qué cambió:** el README cita las rutas y módulos que existen (`02_Validar_Datos`, `graficos_*`, `validacion_cruzada`), marca HU11 y HU12 como implementadas y HU14 y HU15 como pendientes (la 15, con avance parcial), y deja de prometer SSO, archivos de log, exportación de calidad y reporte en CSV. El árbol del proyecto agrega `database/`, `services/`, `tests/` y `docs/`. Se borraron 40 ramas locales mergeadas y una sin mergear (`feature/HU11-curvas-aprendizaje-diagnostico`, `1682f06`, recuperable con `git branch <nombre> 1682f06` mientras viva el reflog).
 - **Por qué:** el README es lo primero que ve quien abre el repositorio público y describía el proyecto anterior al refactor.
