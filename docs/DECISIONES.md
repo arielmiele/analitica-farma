@@ -4,6 +4,15 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Progreso, avisos y matriz de confusión (ST-6, etapas P, E y F)
+- **Contexto:** al aplicar el flujo guiado quedaban tres cosas por resolver: los cálculos largos no mostraban avance, cambiar de dataset o de configuración descartaba trabajo sin avisar, y el texto de la matriz de confusión no tenía sentido con la matriz normalizada.
+- **Decisión:**
+  - Progreso con una barra (`st.progress`) que el dominio alimenta con un `al_avanzar(hecho, total, texto)` opcional; SHAP calcula por lotes de filas con los mismos valores.
+  - Diálogo de confirmación solo si hay trabajo hecho que descartar; la lista sale de las mismas reglas del menú (`flujo.trabajo_hecho_desde`).
+  - El texto de la matriz usa siempre conteos, aunque el gráfico esté normalizado, y las clases salen con su nombre original.
+- **Descartado:** `st.status` con un registro de lo ya calculado (más elementos y más estado para lo mismo), un botón «Cancelar» (tocar otro control ya corta el cálculo y no hay forma limpia de interrumpirlo), confirmar siempre, y avisar también en las correcciones de Validar y en «Cambiar tipo de problema», que quedan sin aviso.
+- **Consecuencias:** la barra no estima el tiempo restante salvo en SHAP, el único con partes parejas. Un entrenamiento o una explicación en curso se corta al tocar otro control, igual que con el spinner anterior.
+
 ### Cómo se navega y qué cuenta como hecho (ST-6)
 - **Contexto:** al aplicar el flujo guiado de ST-4 hubo que fijar reglas que las maquetas no decían.
 - **Decisión:**

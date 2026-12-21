@@ -36,9 +36,25 @@ Reglas:
 
 1. `01_Cargar_Datos` lee el CSV y deja el DataFrame en el estado de sesión.
 2. `02`, `03` y `04` validan, analizan y configuran. La configuración se guarda en `configuraciones_modelo`.
-3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar evaluación» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64).
+3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar entrenamiento» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64).
 4. `06` a `09` leen esos resultados. `10_Reporte` genera el PDF.
 5. La auditoría atraviesa todos los pasos. Los datasets persistidos se guardan como parquet con nombre UUID en `data/datasets/`.
+
+Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_avanzar(hecho, total, texto)` opcional: el dominio informa su avance sin importar Streamlit y la UI lo conecta a una barra (`src/ui/progreso.py`). Sin ese argumento se comportan igual que antes y la auditoría no cambia.
+
+## Navegación y estado de la sesión
+
+`app.py` registra todas las páginas con `st.navigation(..., position="hidden")` y dibuja un menú propio (`src/ui/menu.py`) antes de ejecutar la página. Si no hay sesión, las direcciones internas llevan al login.
+
+| Pieza | Qué hace |
+|---|---|
+| `src/state/flujo.py` | Los 10 pasos, qué paso necesita a cuál, cuáles son opcionales y qué cuenta como hecho (`hecho`, `faltante`, `siguiente`, `trabajo_hecho_desde`). Es la única fuente: la usan el menú, el encabezado y los avisos de descarte |
+| `src/ui/menu.py` | Menú con el progreso, los pasos bloqueados y el botón «Continuar» siempre a la vista |
+| `src/ui/flujo.py` | `abrir_paso` (título, posición y bloqueo si falta el paso previo) y `cerrar_paso` (pie con «← anterior», «siguiente →» y «Omitir lo opcional») en cada página |
+| `src/ui/progreso.py`, `src/ui/confirmacion.py` | Barra de progreso de los cálculos largos y diálogo antes de borrar o descartar |
+| `src/state/estado.py` | Claves de la sesión con nombre (`estado.df`, `estado.variables_predictoras`, …). `invalidar(desde)` descarta lo que dependía de lo que cambió |
+
+Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenamiento` → `modelo` → `explicacion`; cada nivel borra lo suyo y lo de los siguientes. Claves que sostienen que los resultados sobrevivan a navegar: `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría.
 
 ## Persistencia
 
