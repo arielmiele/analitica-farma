@@ -12,6 +12,7 @@ from src.modelos.validacion_cruzada import (
 )
 from src.audit.logger import log_audit
 from src.state.estado import estado
+from src.ui.progreso import barra_de_progreso
 
 # Instancias de servicios
 
@@ -83,10 +84,12 @@ def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, i
 def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_sesion: str, usuario: str):
     """Realiza el análisis completo de validación usando la lógica de negocio."""
     try:
-        with st.spinner("🔄 Ejecutando validación cruzada y generando curvas de aprendizaje..."):
+        with barra_de_progreso("Preparando la validación cruzada...") as al_avanzar:
             
             # Usar la función de lógica de negocio del módulo de modelos
-            resultados_curvas = generar_analisis_completo_validacion_cruzada(modelo, resultados_benchmarking, id_sesion, usuario)
+            resultados_curvas = generar_analisis_completo_validacion_cruzada(
+                modelo, resultados_benchmarking, id_sesion, usuario, al_avanzar=al_avanzar
+            )
             
             if 'error' in resultados_curvas:
                 st.error(f"❌ Error al generar curvas de aprendizaje: {resultados_curvas['error']}")

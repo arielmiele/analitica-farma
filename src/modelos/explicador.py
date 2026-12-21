@@ -14,6 +14,7 @@ from src.modelos.modelo_serializer import nombre_estimador
 # En clasificación el máximo es menor porque se evalúa predict_proba, hasta 9 s cada 100 filas.
 FILAS_REGRESION = (2000, 1000)
 FILAS_CLASIFICACION = (500, 500)
+LOTE_FILAS = 25  # filas por llamada a SHAP; define cada cuánto se informa el avance
 FILAS_FONDO = 50  # filas de referencia contra las que SHAP compara en clasificación
 
 
@@ -51,7 +52,26 @@ def importancias_por_variable(importancias):
     return {str(fila.feature): float(fila.importance) for fila in importancias.itertuples()}
 
 
-def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
+def _explicar_por_lotes(explainer, datos, al_avanzar):
+    """
+    Explica `datos` de a LOTE_FILAS filas y avisa el avance. Cada fila se explica sola, así que
+    el resultado es el mismo que explicar todo junto; solo permite mostrar cuánto falta.
+    """
+    total = len(datos)
+    partes = []
+    for desde in range(0, total, LOTE_FILAS):
+        # silent: la barra de la consola de SHAP saldría una vez por lote; el avance lo muestra la pantalla
+        partes.append(explainer(datos[desde:desde + LOTE_FILAS], silent=True))
+        if al_avanzar:
+            al_avanzar(min(desde + LOTE_FILAS, total), total, "Calculando SHAP")
+    return shap.Explanation(
+        values=np.concatenate([p.values for p in partes]),
+        base_values=np.concatenate([p.base_values for p in partes]),
+        data=datos,
+    )
+
+
+def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15, al_avanzar=None):
     """
     Calcula los valores SHAP y la importancia de cada feature para el modelo dado.
     Args:
@@ -60,6 +80,7 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
         max_display: Máximo de features a mostrar
+        al_avanzar: opcional, al_avanzar(filas_hechas, filas_totales, texto) tras cada lote de filas
     Returns:
         importancias: DataFrame con importancia media de cada feature
         shap_values: Valores SHAP calculados, con las filas explicadas (sin escalar) en .data.
@@ -121,7 +142,7 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15):
         else:
             explainer = shap.Explainer(modelo.predict, datos_shap)
 
-        shap_values = explainer(datos_shap)
+        shap_values = _explicar_por_lotes(explainer, datos_shap, al_avanzar)
         # Para el gráfico: las filas explicadas, en sus unidades originales
         shap_values.data = X_shap.to_numpy(dtype=float)
         shap_values.feature_names = list(X_shap.columns)

@@ -199,7 +199,8 @@ def ejecutar_benchmarking(
     id_usuario: int = 1,
     db_path: Optional[str] = None,
     metrica_cv: str = 'f1_macro',
-    predictoras: Optional[List[str]] = None
+    predictoras: Optional[List[str]] = None,
+    al_avanzar=None
 ) -> Dict:
     """
     Ejecuta un benchmarking de múltiples modelos de ML.
@@ -215,6 +216,7 @@ def ejecutar_benchmarking(
         db_path (str, opcional): Ruta a la base de datos
         metrica_cv (str): Métrica de validación cruzada en clasificación (regresión usa R²)
         predictoras (list, opcional): Columnas elegidas por el usuario, antes de transformar fechas
+        al_avanzar (callable, opcional): al_avanzar(hechos, total, texto) antes de cada modelo y al terminar
         
     Returns:
         Dict: Resultados del benchmarking
@@ -280,7 +282,9 @@ def ejecutar_benchmarking(
         resultados['clases'] = le.classes_.tolist()
     
     # Entrenar cada modelo y capturar errores individualmente
-    for nombre, modelo in modelos.items():
+    for posicion, (nombre, modelo) in enumerate(modelos.items()):
+        if al_avanzar:
+            al_avanzar(posicion, len(modelos), f"Entrenando {posicion + 1} de {len(modelos)}: {nombre}")
         log_audit(
             usuario=usuario,
             accion="INICIO_ENTRENAMIENTO_MODELO",
@@ -327,6 +331,9 @@ def ejecutar_benchmarking(
                 'metricas': {}
             })
     
+    if al_avanzar:
+        al_avanzar(len(modelos), len(modelos), "Ordenando resultados")
+
     # Ordenar modelos según métrica principal
     if resultados['modelos_exitosos']:
         if tipo_problema == 'clasificacion':

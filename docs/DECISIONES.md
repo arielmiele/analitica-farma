@@ -4,6 +4,18 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Cómo se navega y qué cuenta como hecho (ST-6)
+- **Contexto:** al aplicar el flujo guiado de ST-4 hubo que fijar reglas que las maquetas no decían.
+- **Decisión:**
+  - Tono neutro con infinitivo en todos los textos («Seleccionar una variable»).
+  - Configurar queda bloqueado hasta pasar por Validar; con problemas pendientes se puede seguir, con aviso.
+  - Opcionales: Analizar calidad, Evaluar, Validación cruzada y Explicar. El reporte exige un modelo elegido.
+  - Las reglas de pasos viven en `src/state/flujo.py` y las usan el menú y el encabezado de cada página.
+  - Navegación: menú propio con un botón «Continuar» siempre a la vista, y un pie en cada página con «← paso anterior» y «paso siguiente →» con la numeración del menú, más «Omitir lo opcional». Elegido por el desarrollador tras probar una versión con «Siguiente» arriba y que saltaba pasos.
+  - Entrenar solo recupera de la base un entrenamiento anterior si coincide con la configuración actual (objetivo, tipo y predictoras); si no, no se muestra ni cuenta como hecho.
+- **Descartado:** un único botón sin barra al pie, y dibujar el menú después de la página (tras `st.stop()` Streamlit no deja dibujar: las páginas bloqueadas quedaban sin menú; el menú va antes y `app.py` lo redibuja si la página cambió algo de lo que muestra).
+- **Consecuencias:** se dejan de auditar `EDA_NO_DATOS` y `NAVEGACION`. El entrenamiento guardado no se compara por contenido del dataset (guarda `id_dataset`, una huella de los datos ya preprocesados; podría usarse más adelante). La sesión no se conserva al recargar el navegador (decisión #7).
+
 ### Flujo guiado, sin fusionar páginas (ST-4)
 - **Contexto:** en el recorrido no se veía el paso siguiente, el progreso iba atrasado y marcaba pasos sin hacer, y cada página reaccionaba distinto cuando faltaba algo.
 - **Decisión:** nivel 2: textos y nombres coherentes, un menú propio que es el progreso, pasos bloqueados hasta tener lo previo y el paso siguiente a la vista, según las maquetas de `BACKLOG_STREAMLIT.md`. Entran en ST-6 el hallazgo 11 de ST-3 y la interpretación de la matriz de confusión.

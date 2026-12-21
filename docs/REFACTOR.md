@@ -266,9 +266,8 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Con la matriz de confusión normalizada, la interpretación redondea las proporciones a 0 o 1 (#10; por lectura) | `interpretaciones` | Texto sin sentido |
 | Seleccionar un modelo se audita dos veces y la elección no se guarda en la base (#10) | `recomendador`, `services/recomendacion` | Filas duplicadas; la selección se pierde al cerrar sesión |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
-| En una sesión nueva, Entrenar Modelos muestra el último benchmarking guardado de cualquier usuario y dataset (#9) | `05_Entrenar_Modelos` | Resultados que no corresponden a los datos cargados |
+| Un entrenamiento guardado se considera el mismo trabajo si coincide el objetivo, el tipo y las predictoras; no se compara el contenido del dataset (ST-6; el benchmarking guarda `id_dataset`, una huella que podría usarse) | `ui/entrenamiento.resultados_anteriores` | Con otro CSV de las mismas columnas se recupera un entrenamiento ajeno |
 | La validación cruzada y las curvas de aprendizaje usan solo los datos de prueba (ST-3; por lectura) | `modelos/validacion_cruzada.generar_analisis_completo_validacion_cruzada` | Diagnóstico de over/underfitting sobre una fracción de los datos (20 % por defecto) |
-| "Forzar nuevo entrenamiento" no entrena: vuelve a mostrar los mismos resultados (#9; por lectura) | `05_Entrenar_Modelos` | Hay que usar "Iniciar evaluación" |
 | Las curvas de aprendizaje entrenan con las primeras filas sin mezclar (`random_state` se ignora sin `shuffle=True`): los tamaños chicos pueden tener una sola clase y fallar con `FitFailedWarning` (verificación de #12) | `modelos/validacion_cruzada` | Puntos de la curva sin valor |
 | Las recomendaciones de validación cruzada piden a la vez reducir y aumentar la complejidad del modelo (ST-4) | `07_Validacion_Cruzada` | Consejo contradictorio |
 

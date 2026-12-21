@@ -9,6 +9,7 @@ from src.state.estado import estado
 from src.ui import etiquetas
 from src.ui.avisos_modelos import mostrar_modelos_con_error
 from src.ui.graficos import mostrar_figura
+from src.ui.progreso import barra_de_progreso
 
 _AYUDA = """
 ### Entrenar modelos
@@ -177,12 +178,13 @@ def configurar_fechas(df, plan: dict) -> None:
 
 def ejecutar(df, plan: dict) -> None:
     try:
-        with st.spinner("Entrenando y evaluando múltiples modelos..."):
+        with barra_de_progreso("Preparando los datos...") as al_avanzar:
             resultados, fechas = entrenamiento.entrenar(
                 df, plan,
                 id_usuario=estado.usuario_id or 1,
                 usuario=estado.usuario,
                 id_sesion=estado.sesion,
+                al_avanzar=al_avanzar,
             )
     except Exception as e:  # el servicio ya lo auditó
         estado.paso_entrenamiento = None  # si no, cada recarga reintentaría
