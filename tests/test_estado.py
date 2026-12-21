@@ -109,6 +109,7 @@ def test_la_pagina_de_carga_solo_reinicia_al_cambiar_de_dataset(monkeypatch, aud
     assert "modelo_recomendado" in pagina.session_state
 
     next(b for b in pagina.button if "dataset diferente" in b.label).click().run()
+    next(b for b in pagina.button if b.label == "Reemplazar").click().run()  # hay trabajo: pregunta antes
 
     assert "modelo_recomendado" not in pagina.session_state
     assert "resultados_benchmarking" not in pagina.session_state

@@ -15,7 +15,7 @@ Abierto el 19/12/2026, después de cerrar el refactor de [BACKLOG.md](BACKLOG.md
 | ST-3 | #45 | Revisión técnica de la app | ST-2 | — | Terminado |
 | ST-4 | #46 | Revisión del flujo de usuario | ST-2 | sí | Terminado |
 | ST-5 | #47 | Aplicar las mejoras técnicas | ST-3 | — | Terminado |
-| ST-6 | #48 | Aplicar el nuevo flujo | ST-4, ST-5 | — | En curso (A a D hechas, P en revisión) |
+| ST-6 | #48 | Aplicar el nuevo flujo | ST-4, ST-5 | — | En curso (A a D y P hechas, E en revisión) |
 
 ## ST-1 · Actualizar Streamlit
 
@@ -235,8 +235,8 @@ El nivel elegido en ST-4 (2, flujo guiado), por etapas con prueba manual en cada
 | B | No perder resultados al navegar: Explicar y Validación cruzada guardan su resultado; auditoría en el cálculo (F8, hallazgo 11) | #57 | Mergeada |
 | C | Menú propio (`src/state/flujo.py`, `src/ui/menu.py`), progreso fiable, bienvenida, dirección interna sin sesión lleva al login (F1, F2, F10) | #58 | Mergeada |
 | D | Encabezado y pie de cada paso (`src/ui/flujo.py`), pasos bloqueados, «Continuar» en el menú, Entrenar muestra la configuración confirmada (F5, F6), Validación cruzada sin pasar por Evaluar, entrenamiento anterior solo si coincide | #59 | Mergeada |
-| P | Progreso visible en los cálculos largos (ver abajo): barra en Entrenar, Validación cruzada y SHAP (`src/ui/progreso.py`, `al_avanzar` en el dominio) | #60 | En revisión |
-| E | Avisar antes de perder trabajo (F7): confirmación solo si hay algo que descartar, al cargar otro dataset y al confirmar una configuración distinta | — | Pendiente |
+| P | Progreso visible en los cálculos largos (ver abajo): barra en Entrenar, Validación cruzada y SHAP (`src/ui/progreso.py`, `al_avanzar` en el dominio) | #60 | Mergeada |
+| E | Avisar antes de perder trabajo (F7): diálogo solo si hay algo que descartar, al cargar otro dataset y al confirmar una configuración distinta (`flujo.trabajo_hecho_desde`, `estado.cambia_la_configuracion`, `boton_con_confirmacion(pedir=…)`). Sin aviso, por ahora: correcciones de Validar y «Cambiar tipo de problema» | #61 | En revisión |
 | F | Matriz de confusión: con la matriz normalizada se redondea a 0 o 1 y las clases salen «0» y «1» (`src/modelos/interpretaciones.py`, pasar los nombres desde `src/ui/evaluacion/clasificacion.py`) | — | Pendiente, cambio aparte |
 | Cierre | Actualizar la verificación manual de `REFACTOR.md` (menú, bloqueos, pie, volver a páginas), `ARQUITECTURA.md` (`flujo.py`, `menu.py`, estado nuevo: `explicacion_vista`, `validacion_cruzada`, `pasos_vistos`), README si menciona el menú; entrada de ST-6 en `REFACTOR.md`; retirar los hallazgos resueltos; marcar ST-6 como terminado | — | Pendiente |
 

@@ -10,9 +10,10 @@ from src.audit.logger import log_audit
 from src.errores import ErrorDeOperacion
 from src.datos.cargador import cargar_datos_desde_csv, validar_dataframe_csv
 from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_dataset_fisico, eliminar_dataset
+from src.state import flujo
 from src.state.estado import estado
 from src.ui.avisos import mostrar_avisos
-from src.ui.confirmacion import boton_con_confirmacion
+from src.ui.confirmacion import boton_con_confirmacion, mensaje_de_descarte
 from src.ui.flujo import abrir_paso, cerrar_paso
 
 # Centralizar obtención de usuario_id e id_sesion
@@ -57,6 +58,67 @@ def borrar_dataset(ds):
     )
 
 
+def cargar_csv(archivo):
+    """Cargar el CSV subido. Va como acción confirmada: el diálogo se cierra al redibujar, así que
+    los mensajes quedan como avisos."""
+    with st.spinner("Cargando y procesando el archivo..."):
+        df, _, warnings, _ = procesar_archivo_csv(archivo)
+    if df is None:  # el error ya quedó avisado y auditado
+        return
+    estado.cargar_dataset(df, archivo.name, 'csv', datetime.now())
+    estado.guardar_aviso('carga', 'success', f"Archivo '{archivo.name}' cargado exitosamente y disponible en la sesión.")
+    log_audit(
+        usuario=str(usuario_id),
+        accion="CARGA_EXITOSA",
+        entidad=archivo.name,
+        id_entidad="",
+        detalles="Archivo cargado exitosamente en la sesión.",
+        id_sesion=id_sesion
+    )
+    for warning in warnings:
+        estado.guardar_aviso('carga', 'warning', warning)
+    if not warnings:
+        estado.guardar_aviso('carga', 'info', "Validación básica completada. Los datos parecen correctos.")
+
+
+def cargar_guardado(seleccion, dataset_id):
+    try:
+        df = cargar_dataset_fisico(dataset_id)
+    except ErrorDeOperacion as e:
+        estado.guardar_aviso('carga', 'error', f"❌ {e}")
+        auditar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
+        return
+    estado.cargar_dataset(df, seleccion, 'existente', datetime.now())
+    estado.guardar_aviso('carga', 'success', f"Dataset '{seleccion}' cargado localmente.")
+    log_audit(
+        usuario=str(usuario_id),
+        accion="CARGA_LOCAL",
+        entidad=seleccion,
+        id_entidad=str(dataset_id),
+        detalles="Dataset cargado desde almacenamiento local.",
+        id_sesion=id_sesion
+    )
+
+
+def soltar_dataset():
+    estado.cargar_dataset(None, None, None, None)
+
+
+def confirmar_reemplazo(etiqueta, key, que_cambia, al_confirmar, **opciones):
+    """Botón que reemplaza el dataset: pregunta solo si hay trabajo hecho que se perdería."""
+    perdido = flujo.trabajo_hecho_desde("cargar")
+    boton_con_confirmacion(
+        etiqueta,
+        key=key,
+        titulo="Reemplazar el dataset",
+        mensaje=mensaje_de_descarte(que_cambia, perdido) if perdido else "",
+        confirmar="Reemplazar",
+        al_confirmar=al_confirmar,
+        pedir=bool(perdido),
+        **opciones,
+    )
+
+
 abrir_paso("cargar")
 
 st.write("Cargar los datos del análisis: subir un archivo CSV nuevo o abrir un dataset guardado localmente.")
@@ -97,7 +159,7 @@ def procesar_archivo_csv(uploaded_file, **kwargs):
             detalles=f"Error al procesar archivo {uploaded_file.name}: {str(e)}",
             id_sesion=id_sesion
         )
-        st.error(f"Error al procesar el archivo: {str(e)}")
+        estado.guardar_aviso('carga', 'error', f"Error al procesar el archivo: {str(e)}")
         return None, None, [], {}
 
 # Estructura tipo notebook: secciones claras y separadores
@@ -115,27 +177,10 @@ mostrar_avisos('carga')
 if tipo_carga == "Subir archivo CSV":
     st.header("2. Subir archivo CSV")
     uploaded_file = st.file_uploader("Archivo CSV", type=["csv"], key="file_uploader")
-    cargar_btn = st.button("Cargar Datos", width="stretch", disabled=uploaded_file is None)
-    if cargar_btn and uploaded_file is not None:
-        with st.spinner("Cargando y procesando el archivo..."):
-            df, metadatos, warnings, metadatos_validacion = procesar_archivo_csv(uploaded_file)
-            if df is not None:
-                estado.cargar_dataset(df, uploaded_file.name, 'csv', datetime.now())
-                estado.guardar_aviso('carga', 'success', f"Archivo '{uploaded_file.name}' cargado exitosamente y disponible en la sesión.")
-                log_audit(
-                    usuario=str(usuario_id),
-                    accion="CARGA_EXITOSA",
-                    entidad=uploaded_file.name,
-                    id_entidad="",
-                    detalles="Archivo cargado exitosamente en la sesión.",
-                    id_sesion=id_sesion
-                )
-                if warnings:
-                    for warning in warnings:
-                        estado.guardar_aviso('carga', 'warning', warning)
-                else:
-                    estado.guardar_aviso('carga', 'info', "Validación básica completada. Los datos parecen correctos.")
-                st.rerun()
+    confirmar_reemplazo(
+        "Cargar Datos", "cargar_csv", "Cargar este archivo",
+        partial(cargar_csv, uploaded_file), width="stretch", disabled=uploaded_file is None,
+    )
     st.divider()
 
 elif tipo_carga == "Seleccionar dataset guardado localmente":
@@ -146,24 +191,10 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
         opciones = {f"{ds['nombre']} ({ds['id_dataset'][:8]}...)": ds['id_dataset'] for ds in datasets}
         seleccion = st.selectbox("Dataset guardado:", options=list(opciones.keys()))
         if seleccion:
-            if st.button("Cargar dataset seleccionado", width="stretch"):
-                dataset_id = opciones[seleccion]
-                try:
-                    df = cargar_dataset_fisico(dataset_id)
-                except ErrorDeOperacion as e:
-                    informar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
-                else:
-                    estado.cargar_dataset(df, seleccion, 'existente', datetime.now())
-                    estado.guardar_aviso('carga', 'success', f"Dataset '{seleccion}' cargado localmente.")
-                    log_audit(
-                        usuario=str(usuario_id),
-                        accion="CARGA_LOCAL",
-                        entidad=seleccion,
-                        id_entidad=str(dataset_id),
-                        detalles="Dataset cargado desde almacenamiento local.",
-                        id_sesion=id_sesion
-                    )
-                    st.rerun()
+            confirmar_reemplazo(
+                "Cargar dataset seleccionado", "cargar_guardado", "Cargar este dataset",
+                partial(cargar_guardado, seleccion, opciones[seleccion]), width="stretch",
+            )
     else:
         st.info("No hay datasets guardados localmente para este usuario.")
     st.divider()
@@ -237,8 +268,6 @@ if estado.df is not None:
                 st.info("No hay datasets guardados localmente para este usuario.")
     # Botones de acción al final de la página
     st.divider()
-    if st.button("🔄 Cargar un dataset diferente"):
-        estado.cargar_dataset(None, None, None, None)
-        st.rerun()
+    confirmar_reemplazo("🔄 Cargar un dataset diferente", "soltar_dataset", "Cambiar de dataset", soltar_dataset)
 
 cerrar_paso("cargar")

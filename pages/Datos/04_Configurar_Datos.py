@@ -10,7 +10,10 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 from src.audit.logger import log_audit
 from src.datos.validador import validar_estructura, validar_variable_objetivo
 from src.modelos.configurador import guardar_configuracion_modelo
+from src.state import flujo
 from src.state.estado import estado
+from src.ui.avisos import mostrar_avisos
+from src.ui.confirmacion import boton_con_confirmacion, mensaje_de_descarte
 from src.ui.flujo import abrir_paso, cerrar_paso
 from src.ui import etiquetas
 
@@ -20,8 +23,55 @@ try:
 except (ValueError, TypeError):
     usuario_id = 0  # Valor por defecto si no es convertible a int
 
+
+def confirmar_seleccion():
+    """
+    Guardar la configuración elegida. Corre como acción confirmada: la página se redibuja después,
+    así que un error queda como aviso.
+    """
+    configuracion = {
+        "tipo_problema": estado.tipo_problema,
+        "variable_objetivo": estado.variable_objetivo,
+        "variables_predictoras": estado.variables_predictoras,
+        "fecha_configuracion": datetime.now().isoformat()
+    }
+    estructura_valida, mensaje_estructura = validar_estructura(
+        estado.df,
+        configuracion,
+        usuario=usuario_id,
+        id_sesion=estado.sesion
+    )
+    if not estructura_valida:
+        estado.guardar_aviso('configuracion', 'error', f"❌ {mensaje_estructura}")
+        return
+
+    # Los modelos entrenados con otra configuración dejan de valer
+    if estado.confirmar_configuracion():
+        log_audit(
+            usuario=usuario_id,
+            accion="INVALIDAR_BENCHMARKING",
+            entidad="configurar_datos",
+            id_entidad=estado.filename,
+            detalles="Benchmarking invalidado: cambió la configuración del modelado",
+            id_sesion=estado.sesion
+        )
+
+    guardar_configuracion_modelo(configuracion, usuario=usuario_id, id_usuario=usuario_id, id_sesion=estado.sesion)
+    estado.configuracion_validada = True
+    estado.paso_configuracion = 2
+    log_audit(
+        usuario=usuario_id,
+        accion="CONFIGURACION_VARIABLES",
+        entidad="configurar_datos",
+        id_entidad=estado.filename,
+        detalles=f"Variable objetivo: {estado.variable_objetivo}, Predictoras: {estado.variables_predictoras}",
+        id_sesion=estado.sesion
+    )
+
+
 # Título y descripción de la página
 abrir_paso("configurar")
+mostrar_avisos('configuracion')
 
 st.markdown("""
 Definir el tipo de problema, la variable objetivo y las variables predictoras del modelo.
@@ -148,55 +198,17 @@ elif estado.paso_configuracion == 1:
                 if not es_valida:
                     st.error(f"❌ {mensaje}")
                 else:
-                    if st.button("✅ Confirmar selección", width="stretch"):
-                        # Guardar configuración
-                        configuracion = {
-                            "tipo_problema": estado.tipo_problema,
-                            "variable_objetivo": estado.variable_objetivo,
-                            "variables_predictoras": estado.variables_predictoras,
-                            "fecha_configuracion": datetime.now().isoformat()
-                        }
-                        
-                        # Validar estructura completa
-                        estructura_valida, mensaje_estructura = validar_estructura(
-                            estado.df,
-                            configuracion,
-                            usuario=usuario_id,
-                            id_sesion=estado.sesion
-                        )
-                        
-                        if estructura_valida:
-                            # Los modelos entrenados con otra configuración dejan de valer
-                            if estado.confirmar_configuracion():
-                                log_audit(
-                                    usuario=usuario_id,
-                                    accion="INVALIDAR_BENCHMARKING",
-                                    entidad="configurar_datos",
-                                    id_entidad=estado.filename,
-                                    detalles="Benchmarking invalidado: cambió la configuración del modelado",
-                                    id_sesion=estado.sesion
-                                )
-
-                            # Guardar configuración en la base de datos
-                            guardar_configuracion_modelo(configuracion, usuario=usuario_id, id_usuario=usuario_id, id_sesion=estado.sesion)
-                            
-                            # Actualizar estado
-                            estado.configuracion_validada = True
-                            estado.paso_configuracion = 2
-                            
-                            # Registrar acción
-                            log_audit(
-                                usuario=usuario_id, 
-                                accion="CONFIGURACION_VARIABLES", 
-                                entidad="configurar_datos", 
-                                id_entidad=estado.filename,
-                                detalles=f"Variable objetivo: {variable_objetivo}, Predictoras: {variables_seleccionadas}",
-                                id_sesion=estado.sesion
-                            )
-                            
-                            st.rerun()
-                        else:
-                            st.error(f"❌ {mensaje_estructura}")
+                    perdido = flujo.trabajo_hecho_desde("configurar") if estado.cambia_la_configuracion() else []
+                    boton_con_confirmacion(
+                        "✅ Confirmar selección",
+                        key="confirmar_configuracion",
+                        titulo="Cambiar la configuración",
+                        mensaje=mensaje_de_descarte("Esta configuración es distinta de la anterior y", perdido) if perdido else "",
+                        confirmar="Confirmar y descartar",
+                        al_confirmar=confirmar_seleccion,
+                        pedir=bool(perdido),
+                        width="stretch",
+                    )
     else:
         st.warning("⚠️ Hay que seleccionar una variable objetivo para continuar.")
         
