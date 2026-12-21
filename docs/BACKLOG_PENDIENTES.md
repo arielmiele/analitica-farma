@@ -4,7 +4,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 
 **Objetivo:** cerrar todo lo que quedó anotado, sin agregar funcionalidades ni cambiar de tecnología. Nada queda afuera: lo que no tiene prioridad está al final, no descartado.
 
-**Cómo se usa:** el backlog y el orden se ajustan a medida que aparecen cosas. Una tarea nueva se agrega al final con el siguiente número; si cambia el orden, se anota el motivo en la fila. Los hallazgos de origen están en «Hallazgos fuera de alcance» de [REFACTOR.md](REFACTOR.md); al cerrar una tarea se retiran de allí.
+**Cómo se usa:** el orden de la tabla es el de ejecución y el número solo identifica la tarea (PEN-12 va antes de PEN-3). El backlog y el orden se ajustan a medida que aparecen cosas. Una tarea nueva se agrega al final con el siguiente número; si cambia el orden, se anota el motivo en la fila. Los hallazgos de origen están en «Hallazgos fuera de alcance» de [REFACTOR.md](REFACTOR.md); al cerrar una tarea se retiran de allí.
 
 **Punto de partida:** `main` en el PR #64, 312 tests, `ruff` limpio.
 
@@ -13,7 +13,8 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | # | Tarea | Hallazgos | Depende de | Decisión | Estado |
 |---|---|---|---|---|---|
 | PEN-1 | README al día y limpieza de ramas | F1, F2, F3 | — | no | Terminado |
-| PEN-2 | Defectos de la matriz de confusión | E2, E3 | — | no | Pendiente |
+| PEN-2 | Defectos de la matriz de confusión | E2, E3 | — | no | Terminado |
+| PEN-12 | Curvas ROC y Precision-Recall con una clase ausente del test; comparación ROC en multiclase | H1, H2 | — | sí | Pendiente |
 | PEN-3 | Validación cruzada correcta | B1, B2, B4, B5 | — | sí | Pendiente |
 | PEN-4 | Fechas y conversión de tipos | C1 a C3, G1 | — | sí | Pendiente |
 | PEN-5 | Trazabilidad de la recomendación y del entrenamiento | D1 a D4 | — | sí | Pendiente |
@@ -34,8 +35,8 @@ Cada fila de «Hallazgos» usa el código de este documento. «Dónde» y el efe
 - **F3** Hecho: se borraron las 40 ramas locales mergeadas y `feature/HU11-curvas-aprendizaje-diagnostico` (sin mergear; era `1682f06`). Quedan sin tocar las 38 ramas remotas ya mergeadas y `agents/migracion-snowflake-a-sqlite`, que tiene un worktree en `C:/dev/analitica-farma.worktrees/`. Revisarlas cuando se quiera.
 
 ### PEN-2 · Defectos de la matriz de confusión
-- **E2** Con la matriz normalizada se dibujan dos barras de color.
-- **E3** Una clase predicha que no está en el test agrega una fila sin nombre.
+- **E2** La matriz dibujaba dos barras de color (con y sin normalizar). Hecho.
+- **E3** Una clase predicha que no está en el test hacía que el gráfico saliera como figura de error y que la interpretación lanzara `IndexError` (los nombres salían del test y la matriz, del test más las predicciones). Hecho: el gráfico, los conteos y los nombres usan las mismas etiquetas (`etiquetas_matriz`, `nombres_matriz` en `services/evaluacion.datos_de_prueba`).
 
 ### PEN-3 · Validación cruzada correcta
 - **B1** La validación cruzada y las curvas usan solo los datos de prueba (20 % por defecto). *Decisión:* usar todos los datos de entrenamiento, o mantener la prueba con un aviso.
@@ -83,6 +84,11 @@ La app no está desplegada. Antes de publicar:
 - **A2** Revisar Supabase: qué clave usa el despliegue (hoy el código documenta la `service_role`) y probar con el servidor real, que nunca se probó.
 - **A3** El devcontainer arranca con CORS y XSRF desactivados, y el login no limita los intentos fallidos. *Decisión:* limitar intentos sería funcionalidad nueva.
 - **A4** Inspeccionar con el desarrollador `data/datasets/*.parquet` antes de decidir qué hacer (regla de #5). Hoy está ignorado y fuera del repo, pero sigue en el historial.
+
+### PEN-12 · Evaluar: curvas ROC y Precision-Recall
+Hallados en PEN-2. Los dos rompen o ensucian la página de Evaluar con datos de clasificación comunes, por eso va antes de PEN-3.
+- **H1** Si el modelo conoce una clase que el test no tiene, la página falla en las curvas: `ValueError: y_true takes value in {0, 2} and pos_label is not specified`. Los nombres y las clases salen de `np.unique(y_test)`, pero `predict_proba` tiene una columna por clase del modelo. Pasa en la misma situación que E3 (clase rara y test chico), así que mientras no se arregle, la página entera falla en ese caso aunque la matriz ya esté bien. Es independiente de PEN-3.
+- **H2** En la pestaña «Comparar Modelos» con tres o más clases, `comparar_modelos_roc` falla con cada modelo (`multiclass format is not supported`) y audita un `WARNING_ROC_MODELO` por modelo **en cada redibujo** de la página (visto en la prueba de PEN-2: 9 filas en una sesión corta). Incumple la regla de que redibujar no duplica auditoría, y la pantalla no explica que la comparación no existe en multiclase. *Decisión:* avisar en pantalla que no está disponible, o calcular una curva por modelo (promedio uno contra todos), que sería más trabajo.
 
 ## Fuera de este backlog
 

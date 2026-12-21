@@ -24,44 +24,45 @@ def generar_matriz_confusion(
     usuario: str,
     clases: Optional[List[str]] = None,
     normalizar: Optional[Literal['true', 'pred', 'all']] = None,
-    titulo: Optional[str] = None
+    titulo: Optional[str] = None,
+    etiquetas: Optional[List] = None,
 ) -> Figure:
     """
     Genera una matriz de confusión para un modelo de clasificación.
-    
+
     Args:
         y_true: Valores reales de las clases
         y_pred: Valores predichos por el modelo
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
-        clases: Lista de nombres de las clases (opcional)
+        clases: Lista de nombres de las clases (opcional), una por etiqueta y en su orden
         normalizar: Tipo de normalización ('true', 'pred', 'all' o None)
         titulo: Título del gráfico
-        
+        etiquetas: Etiquetas de filas y columnas, en orden. Sin ellas, las que aparecen en
+            y_true o en y_pred; quien pase nombres debe pasar también las etiquetas, porque
+            el modelo puede predecir una clase que no está en y_true
+
     Returns:
         plt.Figure: Figura con la matriz de confusión
     """
     try:
         configurar_estilo_plots()
-        
+
         # Crear matriz de confusión
-        cm = confusion_matrix(y_true, y_pred, normalize=normalizar)
-        
+        cm = confusion_matrix(y_true, y_pred, labels=etiquetas, normalize=normalizar)
+
         # Crear figura
         fig, ax = plt.subplots(figsize=ESTILO_PLOT["figsize"])
-        
-        # Generar visualización
+
+        # Generar visualización. La barra de color se agrega abajo, una sola vez y con su etiqueta
         disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=clases)
-        disp.plot(cmap='Blues', ax=ax, colorbar=True)
-        
+        disp.plot(cmap='Blues', ax=ax, colorbar=False)
+
         # Personalizar gráfico
         ax.set_title(titulo or "Matriz de Confusión")
-        plt.grid(False)
-        
-        if normalizar:
-            plt.colorbar(disp.im_, ax=ax, label="Proporción")
-        else:
-            plt.colorbar(disp.im_, ax=ax, label="Conteo")
+        ax.grid(False)
+
+        fig.colorbar(disp.im_, ax=ax, label="Proporción" if normalizar else "Conteo")
         
         # Ajustar diseño
         fig.tight_layout()

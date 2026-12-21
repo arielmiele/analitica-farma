@@ -95,12 +95,18 @@ def datos_de_prueba(resultados: dict, modelo: dict) -> dict | None:
     y_test = np.asarray(resultados["y_test"])
     estimador = modelo["modelo_objeto"]
     clases = np.unique(y_test)
+    y_pred = estimador.predict(X_test)
+    # La matriz de confusión tiene una fila por cada clase real o predicha: el modelo puede
+    # predecir una que no está en el test, y sus nombres tienen que coincidir con las filas
+    etiquetas_matriz = np.unique(np.concatenate([y_test, y_pred]))
     datos = {
         "X_test": X_test,
         "y_test": y_test,
-        "y_pred": estimador.predict(X_test),
+        "y_pred": y_pred,
         "clases": clases,
         "nombres": _nombres_de_clases(clases, resultados.get("clases")),
+        "etiquetas_matriz": etiquetas_matriz,
+        "nombres_matriz": _nombres_de_clases(etiquetas_matriz, resultados.get("clases")),
         "y_prob": None,
     }
     if resultados["tipo_problema"] == "clasificacion" and hasattr(estimador, "predict_proba"):
