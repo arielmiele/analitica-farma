@@ -147,13 +147,19 @@ class Estado:
         Returns:
             bool: True si había resultados y se descartaron
         """
-        nueva = _firma(self.tipo_problema, self.variable_objetivo, self.variables_predictoras)
-        if nueva == self.configuracion_confirmada:
+        if not self.cambia_la_configuracion():
             return False
         habia_resultados = bool(self.resultados_benchmarking)
         self.invalidar("configuracion")
-        self.configuracion_confirmada = nueva
+        self.configuracion_confirmada = self._firma_actual()
         return habia_resultados
+
+    def _firma_actual(self):
+        return _firma(self.tipo_problema, self.variable_objetivo, self.variables_predictoras)
+
+    def cambia_la_configuracion(self):
+        """Si confirmar lo elegido ahora cambiaría la configuración vigente. No modifica nada."""
+        return self._firma_actual() != self.configuracion_confirmada
 
     def registrar_resultados(self, resultados, configuracion):
         """Guarda un entrenamiento nuevo y descarta lo que salía del anterior."""

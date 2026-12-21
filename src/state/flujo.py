@@ -79,6 +79,14 @@ def faltante(id_paso, e=estado):
     return _POR_ID[requisito]
 
 
+def trabajo_hecho_desde(id_paso, e=estado):
+    """
+    Los pasos ya hechos que vienen después de `id_paso`: lo que se perdería al cambiar ese paso.
+    Sale del mismo `hecho()` que el menú, así que el aviso no puede contradecirlo.
+    """
+    return [p for p in PASOS[numero(id_paso):] if hecho(p.id, e)]
+
+
 def siguiente(id_paso):
     """El próximo paso del camino principal; los opcionales se pueden visitar pero no se proponen."""
     for candidato in PASOS[numero(id_paso):]:

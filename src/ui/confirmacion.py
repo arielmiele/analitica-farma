@@ -2,9 +2,10 @@
 import streamlit as st
 
 
-def boton_con_confirmacion(etiqueta, *, key, titulo, mensaje, confirmar, al_confirmar, **opciones):
+def boton_con_confirmacion(etiqueta, *, key, titulo, mensaje, confirmar, al_confirmar, pedir=True, **opciones):
     """
     Args:
+        pedir (bool): con False no hay nada que perder y la acción corre directo, sin diálogo
         al_confirmar (callable): la acción. Después se redibuja la página, así que sus
             mensajes tienen que quedar con estado.guardar_aviso
         **opciones: se pasan a st.button
@@ -16,6 +17,9 @@ def boton_con_confirmacion(etiqueta, *, key, titulo, mensaje, confirmar, al_conf
         st.session_state.pop(pendiente, None)
 
     if st.button(etiqueta, key=key, **opciones):
+        if not pedir:
+            al_confirmar()
+            st.rerun()
         st.session_state[pendiente] = True
     if not st.session_state.get(pendiente):
         return
@@ -33,3 +37,15 @@ def boton_con_confirmacion(etiqueta, *, key, titulo, mensaje, confirmar, al_conf
             st.rerun()
 
     dialogo()
+
+
+def mensaje_de_descarte(que_cambia, pasos):
+    """
+    Texto del diálogo cuando una acción descarta trabajo hecho.
+
+    Args:
+        que_cambia (str): la acción, en infinitivo («Cargar otro dataset»)
+        pasos (list): los `Paso` ya hechos que se pierden, de `flujo.trabajo_hecho_desde`
+    """
+    lista = ", ".join(p.titulo.lower() for p in pasos)
+    return f"{que_cambia} descarta lo que se hizo después: {lista}. Hay que volver a hacerlo."
