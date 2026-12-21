@@ -1,6 +1,8 @@
 # analitica-farma
 
-Aplicación para analizar datos productivos en la industria farmacéutica y recomendar modelos de machine learning. Permite cargar datos, validarlos, transformarlos, entrenar y comparar modelos, recomendar el mejor y generar reportes completos. Arquitectura modular, multipágina, con backend de datos SQLite para pruebas locales y Supabase para despliegue en Streamlit Community Cloud, además de logging centralizado.
+Aplicación para analizar datos productivos en la industria farmacéutica y recomendar modelos de machine learning. Permite cargar datos, validarlos, transformarlos, entrenar y comparar modelos, recomendar el mejor y generar reportes completos. Arquitectura modular, multipágina, con backend de datos SQLite para pruebas locales y Supabase para despliegue en Streamlit Community Cloud, y auditoría de las acciones en la tabla `auditoria`.
+
+Más detalle: [arquitectura](docs/ARQUITECTURA.md), [decisiones](docs/DECISIONES.md), [registro de cambios](docs/REFACTOR.md) y [backlog vigente](docs/BACKLOG_PENDIENTES.md).
 
 ---
 
@@ -10,19 +12,19 @@ Aplicación para analizar datos productivos en la industria farmacéutica y reco
 |-------|---------------------------------------------------------------------------|----------------------------------------------------|----|
 | HU1   | Carga de datos desde CSV y persistencia en backend activo                 | Importar, validar y almacenar datasets             | src/datos/cargador.py, pages/Datos/01_Cargar_Datos.py |
 | HU2   | Configuración del problema y variables                                    | Selección de variable objetivo y predictores       | src/datos/cargador.py, pages/Datos/04_Configurar_Datos.py |
-| HU3   | Validación automática de tipos, fechas y unidades                         | Detectar y sugerir correcciones                    | src/datos/validador.py, pages/Datos/03_Validar_Datos.py |
+| HU3   | Validación automática de tipos, fechas y unidades                         | Detectar y sugerir correcciones                    | src/datos/validador.py, pages/Datos/02_Validar_Datos.py |
 | HU4   | Transformación y limpieza de datos                                        | Aplicar transformaciones, gestionar duplicados     | src/datos/transformador.py, src/datos/limpiador.py |
-| HU5   | Análisis de calidad y resumen de datos                                    | Estadísticas, visualización de calidad             | src/datos/analizador.py, pages/Datos/04_Analizar_Calidad.py |
+| HU5   | Análisis de calidad y resumen de datos                                    | Estadísticas, visualización de calidad             | src/datos/analizador.py, pages/Datos/03_Analizar_Calidad.py |
 | HU6   | Entrenamiento automático de modelos ML                                    | Benchmarking, manejo de errores, persistencia      | src/modelos/entrenador.py, pages/Machine Learning/05_Entrenar_Modelos.py |
 | HU7   | Evaluación detallada de modelos                                           | Métricas, validación cruzada, comparación          | src/modelos/evaluador.py, pages/Machine Learning/06_Evaluar_Modelos.py |
 | HU8   | Recomendación automática del mejor modelo                                 | Selección por criterios, justificación             | src/modelos/recomendador.py, pages/Machine Learning/08_Recomendar_Modelo.py |
-| HU9   | Visualización avanzada y comparación de modelos                           | Matriz confusión, ROC, PR, residuos, exportación   | src/modelos/visualizador.py, pages/Machine Learning/06_Evaluar_Modelos.py |
+| HU9   | Visualización avanzada y comparación de modelos                           | Matriz confusión, ROC, PR, residuos, exportación   | src/modelos/graficos_clasificacion.py, src/modelos/graficos_regresion.py, pages/Machine Learning/06_Evaluar_Modelos.py |
 | HU10  | Validación estricta Model-View, separación lógica negocio/UI              | Lógica de negocio solo en modelos, UI solo presentación | src/modelos/evaluador.py, src/ui/, pages/ |
-| HU11  | Curvas de aprendizaje y validación cruzada avanzada                       | Curvas learning, análisis de overfitting           | src/modelos/evaluador.py, src/modelos/visualizador.py |
-| HU12  | Interpretabilidad avanzada (SHAP, importancia de variables)               | Explicaciones automáticas, visualización de importancia | src/modelos/explicador.py, src/modelos/visualizador.py |
+| HU11  | Curvas de aprendizaje y validación cruzada avanzada                       | Curvas learning, análisis de overfitting           | src/modelos/validacion_cruzada.py, src/modelos/diagnostico_modelo.py, pages/Machine Learning/07_Validacion_Cruzada.py |
+| HU12  | Interpretabilidad avanzada (SHAP, importancia de variables)               | Explicaciones automáticas, visualización de importancia | src/modelos/explicador.py, pages/Machine Learning/09_Explicar_Modelo.py |
 | HU13  | Generación y descarga de reportes completos (PDF)                         | Reporte PDF con resultados, gráficos y recomendaciones | src/reportes/generador.py, pages/Reportes/10_Reporte.py |
-| HU14  | Optimización automática de hiperparámetros                                | Búsqueda grid/bayesiana, comparación de resultados | src/modelos/entrenador.py, src/modelos/configurador.py |
-| HU15  | Integración MLOps y versionado de modelos                                 | Seguimiento de experimentos, versionado, auditoría | src/modelos/modelo_serializer.py, src/audit/logger.py |
+| HU14  | Optimización automática de hiperparámetros                                | Búsqueda grid/bayesiana, comparación de resultados | src/modelos/entrenador.py, src/modelos/configurador.py (no implementada) |
+| HU15  | Integración MLOps y versionado de modelos                                 | Seguimiento de experimentos, versionado, auditoría | src/modelos/modelo_serializer.py, src/audit/logger.py (parcial) |
 
 ---
 
@@ -38,7 +40,7 @@ Selección guiada de variable objetivo y predictores, con validación de tipos y
 
 ### HU3: Validación automática de tipos, fechas y unidades
 
-Detección de inconsistencias y sugerencia de correcciones, con feedback visual. Implementado en `src/datos/validador.py` y `pages/Datos/03_Validar_Datos.py`.
+Detección de inconsistencias y sugerencia de correcciones, con feedback visual. Implementado en `src/datos/validador.py` y `pages/Datos/02_Validar_Datos.py`.
 
 ### HU4: Transformación y limpieza de datos
 
@@ -46,7 +48,7 @@ Aplicación de transformaciones, gestión de duplicados y valores nulos, con his
 
 ### HU5: Análisis de calidad y resumen de datos
 
-Estadísticas descriptivas, visualización de calidad y alertas de problemas. Implementado en `src/datos/analizador.py` y `pages/Datos/04_Analizar_Calidad.py`.
+Estadísticas descriptivas, visualización de calidad y alertas de problemas. Implementado en `src/datos/analizador.py` y `pages/Datos/03_Analizar_Calidad.py`.
 
 ### HU6: Entrenamiento automático de modelos ML
 
@@ -62,19 +64,19 @@ Selección basada en criterios personalizables, justificación y persistencia. I
 
 ### HU9: Visualización avanzada y comparación de modelos
 
-Matriz de confusión, curvas ROC/PR, gráficos de residuos y exportación de visualizaciones. Implementado en `src/modelos/visualizador.py` y `pages/Machine Learning/06_Evaluar_Modelos.py`.
+Matriz de confusión, curvas ROC/PR, gráficos de residuos y descarga de los gráficos como imagen. Implementado en `src/modelos/graficos_clasificacion.py`, `src/modelos/graficos_regresion.py` y `pages/Machine Learning/06_Evaluar_Modelos.py`.
 
 ### HU10: Validación estricta Model-View
 
-Refactorización para separar lógica de negocio (modelos, cálculos, visualizaciones) en `src/modelos/` y presentación/interacción en `src/ui/` y `pages/`. Validado en `docs-private/registros/HU11_Fase3_Validacion_Model_View_Implementacion.md`.
+Refactorización para separar lógica de negocio (modelos, cálculos, visualizaciones) en `src/modelos/` y presentación/interacción en `src/ui/` y `pages/`. Las capas están descritas en [ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ### HU11: Curvas de aprendizaje y validación cruzada avanzada
 
-Implementación de curvas de aprendizaje y análisis de overfitting/underfitting. Planificado en `src/modelos/evaluador.py`, `src/modelos/visualizador.py`.
+Curvas de aprendizaje y análisis de overfitting/underfitting. Implementado en `src/modelos/validacion_cruzada.py`, `src/modelos/diagnostico_modelo.py` y `pages/Machine Learning/07_Validacion_Cruzada.py`.
 
 ### HU12: Interpretabilidad avanzada
 
-Explicaciones automáticas de modelos (SHAP, importancia de variables), visualización y análisis de dependencias. Planificado en `src/modelos/explicador.py`, `src/modelos/visualizador.py`.
+Explicaciones automáticas de modelos (SHAP, importancia de variables), visualización y análisis de dependencias. Implementado en `src/modelos/explicador.py` y `pages/Machine Learning/09_Explicar_Modelo.py`.
 
 ### HU13: Reportes completos en PDF
 
@@ -82,11 +84,11 @@ Generación de reportes PDF con resultados, gráficos y recomendaciones, guardad
 
 ### HU14: Optimización automática de hiperparámetros
 
-Búsqueda de hiperparámetros (grid/bayesiana), comparación de resultados y selección óptima. Planificado en `src/modelos/entrenador.py`, `src/modelos/configurador.py`.
+Búsqueda de hiperparámetros (grid/bayesiana), comparación de resultados y selección óptima. Planificado, todavía no implementado: hoy no hay búsqueda de hiperparámetros.
 
 ### HU15: Integración MLOps y versionado de modelos
 
-Seguimiento de experimentos, versionado de modelos y auditoría avanzada. Planificado en `src/modelos/modelo_serializer.py`, `src/audit/logger.py`.
+Seguimiento de experimentos, versionado de modelos y auditoría avanzada. Planificado; hay un avance parcial: los modelos se guardan firmados con sus metadatos (`src/modelos/modelo_serializer.py`) y las acciones se auditan (`src/audit/logger.py`). Faltan el seguimiento de experimentos y el versionado.
 
 ---
 
@@ -159,7 +161,7 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 
 ## Notas de Arquitectura y Estructura
 
-- Arquitectura modular, separación estricta Model-View: lógica de negocio en `src/modelos/`, UI en `src/ui/` y `pages/`.
+- Arquitectura modular por capas: el cálculo está en `src/datos/` y `src/modelos/`, los casos de uso con auditoría en `src/services/`, y la interfaz en `src/ui/` y `pages/`.
 - Backend de datos configurable por entorno: SQLite para pruebas locales y Supabase para despliegue en Streamlit Community Cloud.
 - El acceso está restringido a usuarios habilitados; aún no existe gestión de usuarios en la aplicación.
 
@@ -187,7 +189,7 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 │   └── Reportes/
 │       └── 10_Reporte.py
 ├── src/                    # Código fuente modularizado
-│   ├── audit/              # Auditoría y logging
+│   ├── audit/              # Auditoría: log_audit escribe en la tabla auditoria
 │   │   └── logger.py
 │   ├── config/             # Configuración centralizada
 │   │   ├── __init__.py
@@ -198,13 +200,20 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 │   │   ├── limpiador.py    # Detección de duplicados
 │   │   ├── transformador.py # Transformaciones de datos
 │   │   ├── validador.py    # Validación de datos
-│   ├── modelos/            # Entrenamiento, evaluación y recomendación de modelos ML
-│   │   ├── configurador.py # Configuración de parámetros de modelos
+│   │   └── analizador.py   # Análisis de calidad
+│   ├── database/           # Persistencia: SQLite y Supabase con las mismas funciones (backend.py elige)
+│   ├── modelos/            # Dominio de ML, sin Streamlit
+│   │   ├── configurador.py # Guarda la configuración del problema
 │   │   ├── entrenador.py   # Entrenamiento y benchmarking de modelos
 │   │   ├── evaluador.py    # Evaluación detallada de modelos
-│   │   └── recomendador.py # Recomendación del mejor modelo
-│   ├── reportes/           # Generación de reportes PDF/CSV
-│   │   └── generador.py
+│   │   ├── validacion_cruzada.py, diagnostico_modelo.py # Validación cruzada y curvas de aprendizaje
+│   │   ├── recomendador.py # Recomendación del mejor modelo
+│   │   ├── explicador.py   # Explicación con SHAP
+│   │   └── graficos_*.py, interpretaciones.py # Gráficos y textos de interpretación
+│   ├── services/           # Casos de uso: orquestan el dominio, guardan y auditan
+│   ├── reportes/           # Reporte PDF
+│   │   ├── generador.py    # Arma y guarda el reporte
+│   │   └── secciones.py, pdf.py # Secciones y piezas del PDF
 │   ├── state/              # Estado de la sesión y reglas del flujo
 │   │   ├── estado.py       # Claves de la sesión con nombre e invalidación de lo posterior
 │   │   ├── flujo.py        # Los 10 pasos, sus requisitos y qué cuenta como hecho
@@ -216,14 +225,13 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 │       ├── bienvenida.py   # Pantalla de inicio
 │       ├── progreso.py     # Barra de progreso de los cálculos largos
 │       └── confirmacion.py # Diálogo antes de borrar o descartar trabajo
-├── logs/                   # Logs de auditoría y operaciones
-│   ├── auditoria_YYYYMMDD.log
-│   └── carga_datos_YYYYMMDD.log
+├── tests/                  # pytest, con datos sintéticos
+└── docs/                   # Arquitectura, decisiones, registro de cambios y backlog
 ```
 
 - Las páginas en `pages/` están organizadas en subcarpetas por dominio funcional: Datos, Machine Learning y Reportes.
 - El archivo `app.py` registra las páginas y dibuja el menú propio, con el dataset cargado, el progreso y el botón «Continuar».
-- El código fuente en `src/` está organizado por dominio con un enfoque modular de tipo MVC.
+- El código fuente en `src/` está organizado por dominio; las capas y qué puede importar cada una están en [ARQUITECTURA.md](docs/ARQUITECTURA.md).
 - `state` concentra el estado de la sesión y las reglas del flujo; `ui` tiene la presentación que comparten las páginas.
 
 ## app.py
@@ -273,14 +281,14 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 
 **Objetivo:**
 
-- Permitir el acceso seguro a la aplicación mediante autenticación corporativa (SSO o usuario habilitado).
+- Permitir el acceso a la aplicación solo a usuarios habilitados.
 
 **Qué hace y cómo lo hace:**
 
 - Presenta un formulario de login.
 - Valida credenciales contra el backend activo (SQLite o Supabase).
 - Al autenticar, inicializa el estado de sesión (`SessionManager`).
-- Registra el evento de login en los logs de auditoría (`logger.py`).
+- Registra el evento de login en la tabla de auditoría (`log_audit`).
 
 **Paquetes y funciones:**
 
@@ -302,7 +310,7 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 - Permite seleccionar y cargar archivos locales (CSV).
 - Valida la estructura y formato de los datos usando `cargador.py` y `validador.py`.
 - Almacena los datos en memoria y en el backend activo (SQLite o Supabase).
-- Registra la operación en los logs de auditoría.
+- Registra la operación en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
@@ -324,7 +332,7 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 - Ejecuta validaciones automáticas sobre el dataset cargado.
 - Utiliza heurísticas y expresiones regulares para detectar problemas.
 - Presenta resultados y sugerencias de corrección al usuario.
-- Registra los resultados y acciones en el log de auditoría.
+- Registra los resultados y acciones en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
@@ -344,8 +352,7 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 
 - Calcula métricas de calidad (nulos, duplicados, outliers).
 - Genera visualizaciones de calidad y alertas.
-- Permite exportar reportes de calidad.
-- Registra el análisis en los logs de auditoría.
+- Registra el análisis en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
@@ -366,13 +373,13 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 - Permite seleccionar la variable objetivo y las variables predictoras.
 - Valida la selección y sugiere configuraciones óptimas.
 - Actualiza el estado de sesión con la configuración.
-- Registra la configuración en el log de auditoría.
+- Registra la configuración en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
 - `streamlit` para UI.
 - `src/datos/cargador.py` para obtención de variables.
-- `src/state/session_manager.py` para guardar configuración.
+- `src/modelos/configurador.py` y `src/state/estado.py` para guardar y recordar la configuración.
 - `src/audit/logger.py` para registro.
 
 ---
@@ -388,14 +395,14 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 - Ejecuta benchmarking automático de modelos (clasificación/regresión).
 - Utiliza scikit-learn para entrenamiento y comparación.
 - Maneja errores y persistencia de resultados en el backend activo (SQLite/Supabase).
-- Registra el proceso y resultados en el log de auditoría.
+- Registra el proceso y resultados en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
 - `scikit-learn`, `pandas` para ML.
-- `src/modelos/entrenador.py` para lógica de entrenamiento.
+- `src/modelos/entrenador.py` para lógica de entrenamiento y `src/services/entrenamiento.py` para guardarlo y auditarlo.
 - `src/audit/logger.py` para auditoría.
-- `src/state/session_manager.py` para estado de modelos.
+- `src/state/estado.py` para el estado de los modelos.
 
 ---
 
@@ -410,7 +417,7 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 - Permite seleccionar modelos entrenados y visualizar métricas avanzadas.
 - Genera gráficos comparativos y tablas de métricas.
 - Permite cargar evaluaciones anteriores desde el backend activo.
-- Registra la evaluación en el log de auditoría.
+- Registra la evaluación en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
@@ -420,7 +427,7 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 
 ---
 
-### 07_Validación_Cruzada.py
+### 07_Validacion_Cruzada.py
 
 **Objetivo:**
 
@@ -431,13 +438,13 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 - Ejecuta validación cruzada sobre los modelos seleccionados.
 - Genera curvas de aprendizaje y análisis de overfitting/underfitting.
 - Presenta resultados visuales y recomendaciones.
-- Registra el proceso en el log de auditoría.
+- Registra el proceso en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
 - `scikit-learn` para validación cruzada.
 - `matplotlib`, `seaborn` para visualización.
-- `src/modelos/validacion_cruzada.py`, `src/modelos/visualizador.py` para lógica y gráficos.
+- `src/modelos/validacion_cruzada.py` y `src/modelos/diagnostico_modelo.py` para la lógica, y `src/ui/validacion_cruzada/` para la presentación.
 - `src/audit/logger.py` para auditoría.
 
 ---
@@ -458,7 +465,7 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 
 - `src/modelos/recomendador.py` para lógica de recomendación.
 - `src/audit/logger.py` para registro de la recomendación.
-- `src/state/session_manager.py` para persistencia de la selección.
+- `src/state/estado.py` para recordar el modelo elegido durante la sesión.
 
 ---
 
@@ -473,12 +480,12 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 - Calcula e interpreta la importancia de variables y valores SHAP.
 - Genera visualizaciones explicativas.
 - Presenta análisis de dependencias y justificaciones.
-- Registra el análisis en el log de auditoría.
+- Registra el análisis en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
 - `shap`, `matplotlib`, `seaborn` para interpretabilidad y visualización.
-- `src/modelos/explicador.py`, `src/modelos/visualizador.py` para lógica y gráficos.
+- `src/modelos/explicador.py` para la lógica y `src/ui/explicacion.py` para los gráficos.
 - `src/audit/logger.py` para auditoría.
 
 ---
@@ -487,13 +494,13 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 
 **Objetivo:**
 
-- Generar y descargar reportes completos en PDF o CSV.
+- Generar y descargar el reporte completo en PDF.
 
 **Qué hace y cómo lo hace:**
 
 - Compila resultados, gráficos y recomendaciones en un reporte estructurado.
-- Permite exportar el reporte y almacenarlo en el backend activo.
-- Registra la generación y descarga en el log de auditoría.
+- Permite descargar el reporte y lo almacena en el backend activo.
+- Registra la generación en la tabla de auditoría.
 
 **Paquetes y funciones:**
 
@@ -505,9 +512,9 @@ A continuación se describe el objetivo, funcionamiento y aspectos técnicos cla
 
 ## Manejo de Auditoría, Datos y Sesión
 
-- **Auditoría:** Todas las acciones relevantes (login, carga, validación, entrenamiento, selección, reporte) se registran mediante `src/audit/logger.py` en el backend activo, incluyendo usuario, acción, timestamp y detalles.
+- **Auditoría:** Todas las acciones relevantes (login, carga, validación, entrenamiento, selección, reporte) se registran mediante `log_audit` (`src/audit/logger.py`) en la tabla `auditoria` del backend activo, con usuario, acción, entidad, fecha en UTC y detalles. La tabla solo admite altas. El contrato está en [ARQUITECTURA.md](docs/ARQUITECTURA.md).
 - **Almacenamiento/Lectura de Datos:** La persistencia y consulta de datos se realiza con backend configurable: SQLite para entorno local y Supabase para cloud.
-- **Gestión de Sesión:** El estado de usuario, configuración, progreso y selección de modelos se maneja centralizadamente con `src/state/session_manager.py`, asegurando persistencia y consistencia entre pantallas.
+- **Gestión de Sesión:** `src/state/session_manager.py` maneja el login y el ciclo de la sesión. El resto (datos, configuración, modelos, progreso) se guarda en la sesión de Streamlit con claves con nombre en `src/state/estado.py`, que también descarta lo que deja de valer cuando cambia algo anterior. La sesión no sobrevive a recargar el navegador.
 
 ---
 

@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-21 · PEN-1 · README al día y limpieza de ramas
+- **Qué cambió:** el README cita las rutas y módulos que existen (`02_Validar_Datos`, `graficos_*`, `validacion_cruzada`), marca HU11 y HU12 como implementadas y HU14 y HU15 como pendientes (la 15, con avance parcial), y deja de prometer SSO, archivos de log, exportación de calidad y reporte en CSV. El árbol del proyecto agrega `database/`, `services/`, `tests/` y `docs/`. Se borraron 40 ramas locales mergeadas y una sin mergear (`feature/HU11-curvas-aprendizaje-diagnostico`, `1682f06`, recuperable con `git branch <nombre> 1682f06` mientras viva el reflog).
+- **Por qué:** el README es lo primero que ve quien abre el repositorio público y describía el proyecto anterior al refactor.
+- **Resultado medible:** rutas distintas citadas que no existen o no están versionadas, 5 → 0; ramas locales, 44 → 3.
+- **Riesgo y verificación:** solo documentación. Se comprobó cada ruta citada contra el árbol y se buscaron las palabras viejas (`visualizador`, `SSO`, `logs/`, `docs-private`). `ruff` y `pytest` en verde.
+- Sin cambios en el código ni en las ramas remotas.
+
 ### 2026-12-21 · ST-6 · Aplicar el nuevo flujo
 - **Qué cambió:** el flujo guiado elegido en ST-4, en seis etapas (issue #48). A (#56): textos, nombres y botones coherentes. B (#57): Explicar y Validación cruzada guardan su resultado y no se pierde al navegar. C (#58): menú propio con progreso fiable (`src/state/flujo.py`, `src/ui/menu.py`), bienvenida y direcciones internas sin sesión que llevan al login. D (#59): encabezado y pie de cada paso, pasos bloqueados, «Continuar» en el menú, Entrenar con la configuración confirmada. P (#60): barra de progreso en Entrenar, Validación cruzada y Explicar (`src/ui/progreso.py`). E (#61): diálogo antes de cargar otro dataset o confirmar otra configuración, solo si hay trabajo que descartar. F (#62): la interpretación de la matriz de confusión usa conteos y las clases salen con su nombre.
 - **Por qué:** en el recorrido de ST-4 no se veía el paso siguiente, el progreso iba atrasado y se perdía trabajo sin avisar.
