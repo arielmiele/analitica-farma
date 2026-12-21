@@ -86,23 +86,36 @@ def datos_de_prueba(resultados: dict, modelo: dict) -> dict | None:
 
     Returns:
         None si el modelo no está cargado: sin él no hay predicciones que mostrar.
-        Si no, X_test, y_test, y_pred, clases y y_prob (None en regresión o si no hay probabilidades).
+        Si no, X_test, y_test, y_pred, clases (las etiquetas), nombres (cómo se llaman, para mostrar)
+        y y_prob (None en regresión o si no hay probabilidades).
     """
     if "modelo_objeto" not in modelo:
         return None
     X_test = np.asarray(resultados["X_test"])
     y_test = np.asarray(resultados["y_test"])
     estimador = modelo["modelo_objeto"]
+    clases = np.unique(y_test)
     datos = {
         "X_test": X_test,
         "y_test": y_test,
         "y_pred": estimador.predict(X_test),
-        "clases": np.unique(y_test),
+        "clases": clases,
+        "nombres": _nombres_de_clases(clases, resultados.get("clases")),
         "y_prob": None,
     }
     if resultados["tipo_problema"] == "clasificacion" and hasattr(estimador, "predict_proba"):
         datos["y_prob"] = estimador.predict_proba(X_test)
     return datos
+
+
+def _nombres_de_clases(clases, originales) -> list[str]:
+    """
+    Cómo se llama cada etiqueta. El benchmarking codifica el objetivo como 0, 1, 2…, y guarda los
+    nombres originales en ese orden; sin ellos (benchmarkings anteriores) se muestra la etiqueta.
+    """
+    if not originales:
+        return [str(c) for c in clases]
+    return [str(originales[int(c)]) for c in clases]
 
 
 def modelos_a_comparar(resultados: dict, nombres: list) -> dict:

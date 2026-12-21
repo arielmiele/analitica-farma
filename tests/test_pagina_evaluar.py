@@ -73,6 +73,44 @@ def test_sin_modelo_no_se_inventan_predicciones(tipo):
     assert any("no se muestran gráficos" in w.value for w in pagina.warning)
 
 
+def _con_nombres(resultados, nombres):
+    """Como los guarda el benchmarking: el objetivo codificado como 0, 1 y los nombres originales aparte."""
+    return {**resultados, "clases": nombres, "tiene_label_encoder": True}
+
+
+def test_las_clases_se_muestran_con_sus_nombres_y_no_con_su_codigo():
+    resultados = _con_nombres(_resultados("clasificacion"), ["ok", "falla"])
+    modelo = resultados["modelos_exitosos"][0]
+
+    datos = evaluacion.datos_de_prueba(resultados, modelo)
+
+    assert list(datos["clases"]) == [0, 1]  # las etiquetas no cambian: indexan predict_proba
+    assert datos["nombres"] == ["ok", "falla"]
+
+
+def test_sin_nombres_guardados_se_muestra_la_etiqueta():
+    resultados = _resultados("clasificacion")  # benchmarkings anteriores no guardaban los nombres
+
+    datos = evaluacion.datos_de_prueba(resultados, resultados["modelos_exitosos"][0])
+
+    assert datos["nombres"] == ["0", "1"]
+
+
+@pytest.mark.parametrize("normalizacion, aclara", [("Sin normalizar", False), ("Normalizar por filas", True)])
+def test_la_interpretacion_usa_conteos_y_nombres_aunque_el_grafico_este_normalizado(normalizacion, aclara):
+    pagina = _pagina(_con_nombres(_resultados("clasificacion"), ["ok", "falla"]))
+
+    pagina.selectbox(key="matriz_normalizacion").select(normalizacion).run()
+
+    texto = " ".join(m.value for m in pagina.markdown)
+    assert "**ok**" in texto and "**falla**" in texto and "**Clase 0**" not in texto
+    # Con conteos, los verdaderos positivos son casos enteros; con proporciones serían 0 o 1
+    verdaderos = [int(linea.split(": ")[1]) for linea in texto.splitlines() if "Verdaderos Positivos" in linea]
+    assert sum(verdaderos) > 2
+    assert "Exactitud Global**: 0.9" in texto or "Exactitud Global**: 1.0" in texto
+    assert ("El texto usa conteos; el gráfico muestra proporciones." in [c.value for c in pagina.caption]) is aclara
+
+
 def test_listar_los_modelos_no_los_carga(monkeypatch, auditoria):
     guardado = {"modelos_exitosos": [{"nombre": "m", "modelo_serializado": "x", "tiene_modelo_objeto": True}]}
     monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda **_: guardado)

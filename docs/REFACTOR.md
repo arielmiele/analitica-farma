@@ -263,7 +263,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
-| Con la matriz de confusión normalizada, la interpretación redondea las proporciones a 0 o 1 (#10; por lectura) | `interpretaciones` | Texto sin sentido |
 | Seleccionar un modelo se audita dos veces y la elección no se guarda en la base (#10) | `recomendador`, `services/recomendacion` | Filas duplicadas; la selección se pierde al cerrar sesión |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
 | Un entrenamiento guardado se considera el mismo trabajo si coincide el objetivo, el tipo y las predictoras; no se compara el contenido del dataset (ST-6; el benchmarking guarda `id_dataset`, una huella que podría usarse) | `ui/entrenamiento.resultados_anteriores` | Con otro CSV de las mismas columnas se recupera un entrenamiento ajeno |
