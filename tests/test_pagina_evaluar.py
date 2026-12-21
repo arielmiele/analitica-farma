@@ -7,7 +7,7 @@ import pytest
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from streamlit.testing.v1 import AppTest
 
-from src.modelos import entrenador, modelo_serializer
+from src.modelos import entrenador, evaluador, graficos_clasificacion, interpretaciones, modelo_serializer
 from src.services import evaluacion
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Machine Learning" / "06_Evaluar_Modelos.py")
@@ -109,6 +109,44 @@ def test_la_interpretacion_usa_conteos_y_nombres_aunque_el_grafico_este_normaliz
     assert sum(verdaderos) > 2
     assert "Exactitud Global**: 0.9" in texto or "Exactitud Global**: 1.0" in texto
     assert ("El texto usa conteos; el gráfico muestra proporciones." in [c.value for c in pagina.caption]) is aclara
+
+
+def _con_una_clase_solo_predicha():
+    """Tres clases; el test no tiene la 1, pero el modelo la predice."""
+    resultados = _con_nombres(_resultados("clasificacion"), ["a", "b", "c"])
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(90, 2))
+    estimador = LogisticRegression().fit(X, np.digitize(X[:, 0], [-0.5, 0.5]))
+    predichas = estimador.predict(X)
+    assert 1 in predichas
+    resultados["modelos_exitosos"][0]["modelo_objeto"] = estimador
+    return {**resultados, "X_test": X.tolist(), "y_test": np.where(predichas == 1, 0, predichas).tolist()}
+
+
+def test_la_matriz_muestra_la_clase_que_el_modelo_predice_y_el_test_no_tiene():
+    resultados = _con_una_clase_solo_predicha()
+
+    datos = evaluacion.datos_de_prueba(resultados, resultados["modelos_exitosos"][0])
+
+    assert list(datos["etiquetas_matriz"]) == [0, 1, 2]
+    assert datos["nombres_matriz"] == ["a", "b", "c"]
+    assert datos["nombres"] == ["a", "c"]  # lo que usan las curvas no cambia
+
+
+def test_el_grafico_y_el_texto_de_la_matriz_nombran_la_clase_que_solo_se_predice(ids, auditoria):
+    resultados = _con_una_clase_solo_predicha()
+    datos = evaluacion.datos_de_prueba(resultados, resultados["modelos_exitosos"][0])
+    etiquetas, nombres = datos["etiquetas_matriz"], datos["nombres_matriz"]
+
+    figura = graficos_clasificacion.generar_matriz_confusion(
+        datos["y_test"], datos["y_pred"], clases=nombres, etiquetas=etiquetas, **ids
+    )
+    conteos = evaluador.calcular_matriz_confusion_detallada(datos["y_test"], datos["y_pred"], etiquetas=etiquetas)
+    texto = interpretaciones.generar_interpretacion_matriz_confusion(conteos, nombres)
+
+    assert [t.get_text() for t in figura.axes[0].get_xticklabels()] == ["a", "b", "c"]
+    assert all(f"**{nombre}**" in texto for nombre in nombres)
+    assert not [r for r in auditoria if r["accion"].startswith("ERROR")]
 
 
 def test_listar_los_modelos_no_los_carga(monkeypatch, auditoria):

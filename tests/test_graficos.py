@@ -51,6 +51,31 @@ def test_graficos_de_clasificacion(clases, ids, auditoria):
         _sin_errores(figura, auditoria)
 
 
+@pytest.mark.parametrize("normalizar", [None, "true"])
+def test_la_matriz_de_confusion_tiene_una_sola_barra_de_color(normalizar, ids, auditoria):
+    figura = graficos_clasificacion.generar_matriz_confusion(
+        [0, 1, 0, 1], [0, 1, 1, 1], clases=["a", "b"], normalizar=normalizar, **ids
+    )
+
+    _sin_errores(figura, auditoria)
+    assert len(figura.axes) == 2  # la matriz y su barra
+    assert figura.axes[1].get_ylabel() == ("Proporción" if normalizar else "Conteo")
+
+
+@pytest.mark.parametrize("ausente", [0, 1, 2])
+def test_la_matriz_incluye_la_clase_que_se_predice_pero_no_esta_en_el_test(ausente, ids, auditoria):
+    reales = [c for c in (0, 1, 2) if c != ausente] * 2
+    predichas = [ausente, *reales[1:]]  # el modelo predice la clase que el test no tiene
+
+    figura = graficos_clasificacion.generar_matriz_confusion(
+        reales, predichas, clases=["a", "b", "c"], etiquetas=[0, 1, 2], **ids
+    )
+
+    _sin_errores(figura, auditoria)
+    assert [t.get_text() for t in figura.axes[0].get_xticklabels()] == ["a", "b", "c"]
+    assert [t.get_text() for t in figura.axes[0].get_yticklabels()] == ["a", "b", "c"]
+
+
 def test_graficos_de_regresion(ids, auditoria):
     reales = np.linspace(0, 10, 40)
     predichos = reales + np.random.default_rng(0).normal(size=40)

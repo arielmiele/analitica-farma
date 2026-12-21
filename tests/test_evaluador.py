@@ -38,6 +38,13 @@ def test_matriz_de_confusion(normalizar, esperada):
     assert matriz.tolist() == esperada
 
 
+def test_la_matriz_de_confusion_incluye_una_clase_que_solo_se_predice():
+    # La clase 1 no está en los datos reales, pero el modelo la predice dos veces
+    matriz = evaluador.calcular_matriz_confusion_detallada([0, 0, 2, 2], [0, 1, 2, 1], etiquetas=[0, 1, 2])
+
+    assert matriz.tolist() == [[1, 1, 0], [0, 0, 0], [0, 1, 1]]
+
+
 def test_curva_roc_binaria_usa_la_probabilidad_de_la_segunda_clase():
     positiva = np.array([0.1, 0.4, 0.35, 0.8])
 

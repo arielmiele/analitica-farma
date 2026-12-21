@@ -40,7 +40,8 @@ def _contexto() -> dict:
 
 def _matriz(datos: dict, modelo: dict) -> None:
     col1, col2 = st.columns([2, 1])
-    clases = datos["nombres"]
+    clases = datos["nombres_matriz"]
+    etiquetas = datos["etiquetas_matriz"]
     with col1:
         normalizar = _NORMALIZACIONES[
             st.selectbox(
@@ -50,7 +51,7 @@ def _matriz(datos: dict, modelo: dict) -> None:
         ]
         figura = graficos_clasificacion.generar_matriz_confusion(
             datos["y_test"], datos["y_pred"], clases=clases, normalizar=normalizar,
-            titulo=f"Matriz de Confusión - {modelo['nombre']}", **_contexto(),
+            etiquetas=etiquetas, titulo=f"Matriz de Confusión - {modelo['nombre']}", **_contexto(),
         )
         general.mostrar_y_descargar(
             figura, "Descargar matriz de confusión", f"matriz_confusion_{modelo['nombre']}.png"
@@ -58,7 +59,9 @@ def _matriz(datos: dict, modelo: dict) -> None:
     with col2:
         # El texto habla de aciertos, errores, precisión y recall: solo tienen sentido con conteos,
         # aunque el gráfico muestre proporciones
-        conteos = evaluador.calcular_matriz_confusion_detallada(datos["y_test"], datos["y_pred"])
+        conteos = evaluador.calcular_matriz_confusion_detallada(
+            datos["y_test"], datos["y_pred"], etiquetas=etiquetas
+        )
         st.markdown(interpretaciones.generar_interpretacion_matriz_confusion(conteos, clases))
         if normalizar:
             st.caption("El texto usa conteos; el gráfico muestra proporciones.")

@@ -173,22 +173,24 @@ def comparar_metricas_regresion(modelos_dict, X_test, y_test):
         )
         raise ErrorDeOperacion(f"No se pudieron comparar las métricas: {e}") from e
 
-def calcular_matriz_confusion_detallada(y_test, y_pred, normalize=None):
+def calcular_matriz_confusion_detallada(y_test, y_pred, normalize=None, etiquetas=None):
     """
     Calcula la matriz de confusión con normalización opcional.
-    
+
     Args:
         y_test: Etiquetas verdaderas
         y_pred: Predicciones del modelo
         normalize: Tipo de normalización ('true', 'pred', 'all', None)
-        
+        etiquetas: Etiquetas de filas y columnas, en orden; sin ellas, las que aparecen
+            en y_test o en y_pred
+
     Returns:
         np.ndarray: Matriz de confusión calculada
     """
     from sklearn.metrics import confusion_matrix
-    
+
     try:
-        return confusion_matrix(y_test, y_pred, normalize=normalize)
+        return confusion_matrix(y_test, y_pred, labels=etiquetas, normalize=normalize)
     except Exception as e:
         log_audit(
             usuario="sistema",
