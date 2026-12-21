@@ -42,9 +42,10 @@ def plan_de_entrenamiento(
     }
 
 
-def entrenar(df: pd.DataFrame, plan: dict, id_usuario: int, usuario, id_sesion: str):
+def entrenar(df: pd.DataFrame, plan: dict, id_usuario: int, usuario, id_sesion: str, al_avanzar=None):
     """
     Guarda la configuración y entrena los modelos según el plan.
+    `al_avanzar(hechos, total, texto)` es opcional y se llama antes de cada modelo.
 
     Returns:
         tuple: (resultados del benchmarking, qué se hizo con las columnas de fecha)
@@ -83,6 +84,7 @@ def entrenar(df: pd.DataFrame, plan: dict, id_usuario: int, usuario, id_sesion: 
             id_usuario=id_usuario,
             metrica_cv=config["metrica_cv"],
             predictoras=config["variables_predictoras"],
+            al_avanzar=al_avanzar,
         )
     except Exception as e:
         auditar("ERROR_BENCHMARKING", f"Error al ejecutar benchmarking: {e}")

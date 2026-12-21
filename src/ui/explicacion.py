@@ -5,12 +5,17 @@ Solo lógica de presentación, sin cálculos de negocio.
 import streamlit as st
 import matplotlib.pyplot as plt
 import shap
+from src.config.ajustes import SEMILLA
 from src.ui.graficos import mostrar_figura
 
 def _resumen(valores, shap_values):
     """Summary plot de una matriz filas x variables."""
     figura = plt.figure(figsize=(8, 4))
-    shap.summary_plot(valores, shap_values.data, feature_names=shap_values.feature_names, show=False)
+    # rng explícito: la dispersión vertical de los puntos queda igual en cada dibujo y SHAP no avisa
+    # que dejará de usar la semilla global
+    shap.summary_plot(
+        valores, shap_values.data, feature_names=shap_values.feature_names, show=False, rng=SEMILLA
+    )
     mostrar_figura(figura)
     plt.close(figura)
 

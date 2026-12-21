@@ -19,6 +19,7 @@ from src.modelos.preprocesamiento import preparar_datos_para_ml
 from src.services.entrenamiento import ultimo_benchmarking
 from src.state.estado import estado
 from src.ui.explicacion import mostrar_grafico_importancias
+from src.ui.progreso import barra_de_progreso
 
 _INTERPRETACION = """
 **Interpretación de los resultados:**
@@ -100,9 +101,10 @@ def _calcular_y_guardar(modelo_id, modelo, X, y):
             "para el cálculo. Esto puede tardar 1-3 minutos.",
             icon="⚠️",
         )
-    importancias, shap_values = obtener_importancias_shap(
-        modelo, X_pre, id_sesion=estado.sesion, usuario=estado.usuario
-    )
+    with barra_de_progreso("Preparando el cálculo SHAP...", con_tiempo_restante=True) as al_avanzar:
+        importancias, shap_values = obtener_importancias_shap(
+            modelo, X_pre, id_sesion=estado.sesion, usuario=estado.usuario, al_avanzar=al_avanzar
+        )
     clases, minoritaria, alcance = None, 0, ""
     if shap_values.values.ndim == 3:  # clasificación: un valor por clase
         clases, minoritaria = clases_explicadas(modelo, y, benchmarking.get("clases"))

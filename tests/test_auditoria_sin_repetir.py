@@ -185,7 +185,7 @@ def test_validacion_cruzada_se_calcula_una_vez_y_se_dibuja_desde_el_estado(monke
 
     llamadas = {"calculo": 0, "dibujo": 0}
 
-    def calcular(*_):
+    def calcular(*_, **__):
         llamadas["calculo"] += 1
         return {"diagnostico": {}, "recomendaciones": []}
 

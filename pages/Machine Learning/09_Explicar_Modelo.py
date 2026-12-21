@@ -101,8 +101,7 @@ with st.expander("ℹ️ ¿Por qué es importante este análisis?", expanded=Fal
     """)
 
 if st.button("Explicar modelo"):
-    with st.spinner("Calculando importancias SHAP..."):
-        explicar_modelo.calcular(modelo_id, X, y)
+    explicar_modelo.calcular(modelo_id, X, y)
 
 # Se dibuja desde el estado: volver a esta página no recalcula
 explicar_modelo.mostrar(modelo_id)

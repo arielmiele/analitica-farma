@@ -353,7 +353,9 @@ def generar_recomendaciones_avanzadas(diagnostico, cv_results, learning_results,
     )
     return recomendaciones
 
-def generar_analisis_completo_validacion_cruzada(modelo, resultados_benchmarking, id_sesion: str, usuario: str) -> dict:
+def generar_analisis_completo_validacion_cruzada(
+    modelo, resultados_benchmarking, id_sesion: str, usuario: str, al_avanzar=None
+) -> dict:
     """
     Función principal que genera el análisis completo de validación cruzada.
     
@@ -362,6 +364,7 @@ def generar_analisis_completo_validacion_cruzada(modelo, resultados_benchmarking
         resultados_benchmarking: Resultados del benchmarking
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
+        al_avanzar (callable, opcional): al_avanzar(fase, 3, texto) al empezar cada fase
     Returns:
         dict: Análisis completo con curvas, diagnóstico y recomendaciones
     """
@@ -387,16 +390,21 @@ def generar_analisis_completo_validacion_cruzada(modelo, resultados_benchmarking
         tipo_problema = resultados_benchmarking.get('tipo_problema', 'clasificacion')
         # Los benchmarkings anteriores no guardaban la métrica: usaban accuracy
         metrica = resultados_benchmarking.get('metrica_cv')
+        # Las fases son las llamadas largas de scikit-learn: dentro de cada una no hay avance que informar
+        avisar = al_avanzar or (lambda *_: None)
+        avisar(0, 3, "Validación cruzada (1 de 3)")
         cv_results = ejecutar_validacion_cruzada_completa(
             modelo_objeto, X_total, y_total, tipo_problema, id_sesion, usuario, metrica=metrica
         )
         if 'error' in cv_results:
             return cv_results
+        avisar(1, 3, "Curvas de aprendizaje (2 de 3)")
         learning_results = generar_curvas_aprendizaje_reales(
             modelo_objeto, X_total, y_total, tipo_problema, id_sesion, usuario, metrica=metrica
         )
         if 'error' in learning_results:
             return learning_results
+        avisar(2, 3, "Diagnóstico y recomendaciones (3 de 3)")
         metricas_originales = modelo.get('metricas', {})
         diagnostico = generar_diagnostico_avanzado(
             cv_results, learning_results, metricas_originales, tipo_problema, id_sesion, usuario
@@ -422,6 +430,7 @@ def generar_analisis_completo_validacion_cruzada(modelo, resultados_benchmarking
             },
             'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         }
+        avisar(3, 3, "Listo")
         log_audit(
             usuario=usuario,
             accion="ANALISIS_VALIDACION_CRUZADA_OK",
