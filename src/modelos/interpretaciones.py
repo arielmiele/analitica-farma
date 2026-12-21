@@ -12,7 +12,8 @@ def generar_interpretacion_matriz_confusion(
     Genera una interpretación textual de la matriz de confusión.
     
     Args:
-        matriz: Matriz de confusión
+        matriz: Matriz de confusión de conteos. No sirve la normalizada: las métricas del texto
+            (verdaderos positivos, precisión, recall) se calculan sobre cantidades de casos
         clases: Nombres de las clases
         
     Returns:

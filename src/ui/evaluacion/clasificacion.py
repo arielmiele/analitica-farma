@@ -40,7 +40,7 @@ def _contexto() -> dict:
 
 def _matriz(datos: dict, modelo: dict) -> None:
     col1, col2 = st.columns([2, 1])
-    clases = [str(c) for c in datos["clases"]]
+    clases = datos["nombres"]
     with col1:
         normalizar = _NORMALIZACIONES[
             st.selectbox(
@@ -56,10 +56,12 @@ def _matriz(datos: dict, modelo: dict) -> None:
             figura, "Descargar matriz de confusión", f"matriz_confusion_{modelo['nombre']}.png"
         )
     with col2:
-        matriz = evaluador.calcular_matriz_confusion_detallada(
-            datos["y_test"], datos["y_pred"], normalize=normalizar
-        )
-        st.markdown(interpretaciones.generar_interpretacion_matriz_confusion(matriz, clases))
+        # El texto habla de aciertos, errores, precisión y recall: solo tienen sentido con conteos,
+        # aunque el gráfico muestre proporciones
+        conteos = evaluador.calcular_matriz_confusion_detallada(datos["y_test"], datos["y_pred"])
+        st.markdown(interpretaciones.generar_interpretacion_matriz_confusion(conteos, clases))
+        if normalizar:
+            st.caption("El texto usa conteos; el gráfico muestra proporciones.")
 
 
 def _sin_probabilidades(datos: dict) -> bool:
@@ -75,7 +77,7 @@ def _curva_roc(datos: dict, modelo: dict) -> None:
     col1, col2 = st.columns([2, 1])
     with col1:
         figura = graficos_clasificacion.generar_curva_roc(
-            datos["y_test"], datos["y_prob"], clases=[str(c) for c in datos["clases"]],
+            datos["y_test"], datos["y_prob"], clases=datos["nombres"],
             multi_clase=len(np.unique(datos["y_test"])) > 2,
             titulo=f"Curva ROC - {modelo['nombre']}", **_contexto(),
         )
@@ -90,7 +92,7 @@ def _curva_precision_recall(datos: dict, modelo: dict) -> None:
     if _sin_probabilidades(datos):
         return
     figura = graficos_clasificacion.generar_curva_precision_recall(
-        datos["y_test"], datos["y_prob"], clases=[str(c) for c in datos["clases"]],
+        datos["y_test"], datos["y_prob"], clases=datos["nombres"],
         multi_clase=len(np.unique(datos["y_test"])) > 2,
         titulo=f"Curva Precision-Recall - {modelo['nombre']}", **_contexto(),
     )
