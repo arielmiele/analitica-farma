@@ -191,8 +191,7 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 │   │   └── logger.py
 │   ├── config/             # Configuración centralizada
 │   │   ├── __init__.py
-│   │   ├── ajustes.py      # Backend y credenciales, sin depender de Streamlit
-│   │   └── workflow_steps.json    # Definición de pasos del workflow
+│   │   └── ajustes.py      # Backend y credenciales, sin depender de Streamlit
 │   ├── datos/              # Carga, limpieza y transformación de datos
 │   │   ├── cargador.py     # Carga de datos desde CSV o base de datos
 │   │   ├── formateador.py  # Actualización del DataFrame activo
@@ -206,21 +205,26 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 │   │   └── recomendador.py # Recomendación del mejor modelo
 │   ├── reportes/           # Generación de reportes PDF/CSV
 │   │   └── generador.py
-│   ├── state/              # Gestión centralizada del estado
-│   │   ├── __init__.py
-│   │   └── session_manager.py # Gestor de sesiones y progreso
-│   └── ui/                 # Componentes de interfaz de usuario reutilizables
-│       ├── __init__.py
-│       └── sidebar.py      # Componentes para la barra lateral
+│   ├── state/              # Estado de la sesión y reglas del flujo
+│   │   ├── estado.py       # Claves de la sesión con nombre e invalidación de lo posterior
+│   │   ├── flujo.py        # Los 10 pasos, sus requisitos y qué cuenta como hecho
+│   │   ├── secretos.py     # Único lugar que lee st.secrets
+│   │   └── session_manager.py # Autenticación y ciclo de la sesión
+│   └── ui/                 # Presentación reutilizable de las páginas
+│       ├── menu.py         # Menú propio con el progreso, pasos bloqueados y «Continuar»
+│       ├── flujo.py        # Encabezado y pie de cada paso
+│       ├── bienvenida.py   # Pantalla de inicio
+│       ├── progreso.py     # Barra de progreso de los cálculos largos
+│       └── confirmacion.py # Diálogo antes de borrar o descartar trabajo
 ├── logs/                   # Logs de auditoría y operaciones
 │   ├── auditoria_YYYYMMDD.log
 │   └── carga_datos_YYYYMMDD.log
 ```
 
 - Las páginas en `pages/` están organizadas en subcarpetas por dominio funcional: Datos, Machine Learning y Reportes.
-- El archivo `app.py` implementa la navegación multipágina, la barra lateral con información del dataset y una lista de comprobación del progreso.
+- El archivo `app.py` registra las páginas y dibuja el menú propio, con el dataset cargado, el progreso y el botón «Continuar».
 - El código fuente en `src/` está organizado por dominio con un enfoque modular de tipo MVC.
-- Nuevos módulos `state` y `ui` para gestión centralizada del estado y componentes de interfaz reutilizables.
+- `state` concentra el estado de la sesión y las reglas del flujo; `ui` tiene la presentación que comparten las páginas.
 
 ## app.py
 
@@ -228,54 +232,36 @@ La CI corre ambos en cada push con Python 3.11 y 3.13.
 
 - La configuración global de Streamlit (`st.set_page_config`).
 - El control de sesión para login/logout.
-- La navegación multipágina agrupada por secciones, usando `st.Page` y `st.navigation`.
-- La barra lateral con información del dataset y progreso del workflow.
-- El acceso a las páginas está restringido según el estado de login del usuario.
+- Las páginas del flujo, registradas con `st.Page` y `st.navigation(..., position="hidden")`: el menú no es el de Streamlit sino uno propio (`src/ui/menu.py`).
+- El menú, con el dataset cargado, el progreso y el paso siguiente, dibujado antes de cada página.
+- Sin sesión, cualquier dirección interna lleva al login.
 
-Ejemplo de navegación y barra lateral:
+Resumen de la navegación:
 
 ```python
-from src.state.session_manager import SessionManager
-from src.ui.sidebar import SidebarComponents
-
-# Inicializar el estado de la sesión
-SessionManager.init_session_state()
-
-# Definir la navegación según el estado de login
-if st.session_state.logged_in:
-    pg = st.navigation({
-      "Inicio": [pagina_deslogueo],
-      "Datos": [cargar_datos, validar_datos, analizar_calidad, configurar_datos],
-      "Machine Learning": [entrenar_modelos, evaluar_modelos, validacion_cruzada, recomendar_modelo, explicar_modelo],
-      "Reporte": [reporte]
-    })
-else:
-    pg = st.navigation([pagina_logueo])
-
-# Renderizar la barra lateral si el usuario está logueado
-if st.session_state.logged_in:
-    SidebarComponents.render_sidebar()
-
-# Ejecutar la página actual
+paginas = {datos.id: st.Page(datos.pagina, title=datos.titulo, url_path=datos.id) for datos in flujo.PASOS}
+pg = st.navigation([paginas["inicio"], *paginas_del_flujo], position="hidden")
+menu.mostrar(paginas)   # antes de la página: después de un st.stop() ya no se puede dibujar
 pg.run()
 ```
 
-Esto permite una experiencia de usuario moderna, segura y fácil de mantener, alineada con las mejores prácticas de Streamlit.
+Los pasos, quién necesita a quién y qué cuenta como hecho están en `src/state/flujo.py`; el menú y el encabezado y pie de cada página usan las mismas reglas.
 
 ## Flujo de trabajo
 
-La aplicación implementa un flujo de trabajo guiado para el análisis de datos:
+La aplicación implementa un flujo guiado de 10 pasos; cada uno es una página:
 
-1. **Carga de datos**: Importación desde CSV o selección de datasets existentes en el backend activo.
-2. **Configuración de datos**: Selección del tipo de problema (regresión/clasificación), variable objetivo y predictores.
-3. **Validación de datos**: Validación automática de tipos de datos, formatos de fecha y unidades de medida.
-4. **Transformación de datos**: Aplicación de transformaciones para mejorar la calidad de los datos.
-5. **Entrenamiento de modelos**: Configuración y entrenamiento de múltiples modelos de ML.
-6. **Evaluación de modelos**: Comparación de métricas de rendimiento entre los modelos entrenados.
-7. **Recomendación de modelo**: Selección automática del mejor modelo según criterios predefinidos.
-8. **Generación de reportes**: Creación de informes detallados con resultados y visualizaciones.
+| Sección | Pasos |
+|---|---|
+| Datos | 1. Cargar datos · 2. Validar datos · 3. Analizar calidad *(opcional)* · 4. Configurar datos |
+| Modelos | 5. Entrenar modelos · 6. Evaluar modelos *(opcional)* · 7. Validación cruzada *(opcional)* · 8. Recomendar modelo · 9. Explicar modelo *(opcional)* |
+| Reporte | 10. Generar reporte |
 
-Cada paso está representado por una página separada, y el progreso se visualiza en la barra lateral mediante una lista de comprobación dinámica.
+- Un paso queda bloqueado hasta tener hecho el que necesita (por ejemplo, Configurar exige haber pasado por Validar).
+- El menú tiene siempre a la vista el botón «Continuar», y cada página termina con «← paso anterior», «paso siguiente →» y un atajo para omitir lo opcional.
+- Los cálculos largos (entrenar, validación cruzada, SHAP) muestran una barra de progreso.
+- Volver a una página no recalcula: los resultados quedan en la sesión.
+- Cargar otro dataset o confirmar otra configuración descarta lo posterior, y la app avisa antes si hay trabajo hecho.
 
 ---
 

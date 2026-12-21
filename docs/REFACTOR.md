@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-21 · ST-6 · Aplicar el nuevo flujo
+- **Qué cambió:** el flujo guiado elegido en ST-4, en seis etapas (issue #48). A (#56): textos, nombres y botones coherentes. B (#57): Explicar y Validación cruzada guardan su resultado y no se pierde al navegar. C (#58): menú propio con progreso fiable (`src/state/flujo.py`, `src/ui/menu.py`), bienvenida y direcciones internas sin sesión que llevan al login. D (#59): encabezado y pie de cada paso, pasos bloqueados, «Continuar» en el menú, Entrenar con la configuración confirmada. P (#60): barra de progreso en Entrenar, Validación cruzada y Explicar (`src/ui/progreso.py`). E (#61): diálogo antes de cargar otro dataset o confirmar otra configuración, solo si hay trabajo que descartar. F (#62): la interpretación de la matriz de confusión usa conteos y las clases salen con su nombre.
+- **Por qué:** en el recorrido de ST-4 no se veía el paso siguiente, el progreso iba atrasado y se perdía trabajo sin avisar.
+- **Resultado medible:** los 15 problemas de flujo de ST-4 atendidos; 312 tests (270 al cerrar ST-5); recargar una pantalla interna sin sesión, de «Page not found» a login.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde en cada etapa; recorrido completo en Edge sobre una copia aislada (SQLite, CSV sintético de 700 filas) al terminar cada etapa y otra vez al cerrar, con la verificación manual de abajo.
+- Rompe: se dejan de auditar `EDA_NO_DATOS` y `NAVEGACION`; el entrenamiento guardado solo se recupera si coincide el objetivo, el tipo y las predictoras; la sesión no se conserva al recargar el navegador (decisión #7).
+
 ### 2026-12-20 · ST-4 · Revisión del flujo de usuario
 - **Qué cambió:** mapa del flujo, 15 problemas priorizados y maquetas en `BACKLOG_STREAMLIT.md`; se elige el flujo guiado.
 - **Por qué:** decidir cuánto cambiar en ST-6 habiendo visto la app funcionando.
@@ -263,7 +270,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | El modo `forzar` pierde el signo de los enteros y, a `int`, los decimales | `transformador.corregir_tipo_datos` | `-5.9` pasa a `5` |
 | Un número en una columna llamada `mes` se interpreta como fecha de 1970 | `validador.validar_fechas` | Advertencias falsas |
 | `99/99/9999` se considera una posible fecha | `validador.es_posible_fecha` | Sugerencias falsas |
-| Seleccionar un modelo se audita dos veces y la elección no se guarda en la base (#10) | `recomendador`, `services/recomendacion` | Filas duplicadas; la selección se pierde al cerrar sesión |
+| Pedir la recomendación y seleccionar un modelo se auditan dos veces (`RECOMENDACION_MODELO` y `SELECCION_MODELO`, una por el servicio y otra por `recomendador`), y la elección no se guarda en la base (#10; visto de nuevo al cerrar ST-6) | `recomendador`, `services/recomendacion` | Filas duplicadas; la selección se pierde al cerrar sesión |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
 | Un entrenamiento guardado se considera el mismo trabajo si coincide el objetivo, el tipo y las predictoras; no se compara el contenido del dataset (ST-6; el benchmarking guarda `id_dataset`, una huella que podría usarse) | `ui/entrenamiento.resultados_anteriores` | Con otro CSV de las mismas columnas se recupera un entrenamiento ajeno |
 | La validación cruzada y las curvas de aprendizaje usan solo los datos de prueba (ST-3; por lectura) | `modelos/validacion_cruzada.generar_analisis_completo_validacion_cruzada` | Diagnóstico de over/underfitting sobre una fracción de los datos (20 % por defecto) |
@@ -272,13 +279,15 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 
 ## Verificación manual después de cada refactor
 
-Con un CSV sintético, nunca con datos reales. Obligatoria tras #8, #9, #10, #11, #12, #13 y #14.
+Con un CSV sintético, nunca con datos reales. Obligatoria tras #8, #9, #10, #11, #12, #13, #14 y ST-6.
 
-1. Iniciar sesión.
-2. Cargar el CSV, validarlo y analizar su calidad.
-3. Configurar variable objetivo y predictoras.
-4. Entrenar el benchmarking; volver a renderizar la página no debe reentrenar.
-5. Evaluar un modelo, correr la validación cruzada, pedir la recomendación y explicar el modelo.
-6. Generar el reporte PDF.
-7. Consultar la tabla `auditoria`: hay filas de cada paso con `usuario`, `accion`, `entidad` e `id_entidad` en su columna.
-8. Cerrar sesión. Ningún paso muestra errores ni excepciones en la consola.
+1. Iniciar sesión: aparece la Bienvenida y el menú tiene todos los pasos posteriores a «Cargar datos» bloqueados (con candado). Abrir una dirección interna (por ejemplo `/entrenar`) sin sesión lleva al login.
+2. Cargar el CSV: el botón «Continuar» del menú y el pie de la página proponen «Validar datos». «Configurar datos» sigue bloqueado hasta pasar por Validar.
+3. Validar, analizar la calidad (opcional) y configurar objetivo y predictoras.
+4. Entrenar: ya muestra el objetivo y el tipo confirmados, y la barra avanza («Entrenando n de 8: modelo»). Al terminar, volver a la página no reentrena.
+5. Evaluar un modelo: la matriz de confusión usa los nombres de las clases y, con «Normalizar», el texto sigue en cantidades enteras.
+6. Validación cruzada (barra por fases), recomendación y explicar el modelo (barra con las filas de SHAP). Salir de cada página y volver: el resultado sigue ahí, sin recalcular y sin filas nuevas en `auditoria`.
+7. Generar el reporte PDF.
+8. Volver a Entrenar: se ven los resultados y no se entrena de nuevo.
+9. En Configurar, cambiar una predictora y confirmar: el diálogo lista lo que se descarta; «Cancelar» no cambia nada. En Cargar, «Cargar un dataset diferente» pregunta antes de reemplazar. Sin trabajo hecho, ninguno de los dos pregunta.
+10. Consultar la tabla `auditoria`: hay filas de cada paso con `usuario`, `accion`, `entidad` e `id_entidad` en su columna, y ninguna repetida por haber navegado o redibujado (salvo la recomendación y la selección del modelo, ver «Hallazgos fuera de alcance»).

@@ -15,7 +15,7 @@ Abierto el 19/12/2026, después de cerrar el refactor de [BACKLOG.md](BACKLOG.md
 | ST-3 | #45 | Revisión técnica de la app | ST-2 | — | Terminado |
 | ST-4 | #46 | Revisión del flujo de usuario | ST-2 | sí | Terminado |
 | ST-5 | #47 | Aplicar las mejoras técnicas | ST-3 | — | Terminado |
-| ST-6 | #48 | Aplicar el nuevo flujo | ST-4, ST-5 | — | En curso (A a E hechas, F en revisión) |
+| ST-6 | #48 | Aplicar el nuevo flujo | ST-4, ST-5 | — | Terminado |
 
 ## ST-1 · Actualizar Streamlit
 
@@ -237,8 +237,8 @@ El nivel elegido en ST-4 (2, flujo guiado), por etapas con prueba manual en cada
 | D | Encabezado y pie de cada paso (`src/ui/flujo.py`), pasos bloqueados, «Continuar» en el menú, Entrenar muestra la configuración confirmada (F5, F6), Validación cruzada sin pasar por Evaluar, entrenamiento anterior solo si coincide | #59 | Mergeada |
 | P | Progreso visible en los cálculos largos (ver abajo): barra en Entrenar, Validación cruzada y SHAP (`src/ui/progreso.py`, `al_avanzar` en el dominio) | #60 | Mergeada |
 | E | Avisar antes de perder trabajo (F7): diálogo solo si hay algo que descartar, al cargar otro dataset y al confirmar una configuración distinta (`flujo.trabajo_hecho_desde`, `estado.cambia_la_configuracion`, `boton_con_confirmacion(pedir=…)`). Sin aviso, por ahora: correcciones de Validar y «Cambiar tipo de problema» | #61 | Mergeada |
-| F | Matriz de confusión: con la matriz normalizada se redondea a 0 o 1 y las clases salen «0» y «1» (`src/modelos/interpretaciones.py`, pasar los nombres desde `src/ui/evaluacion/clasificacion.py`) | #62 | En revisión |
-| Cierre | Actualizar la verificación manual de `REFACTOR.md` (menú, bloqueos, pie, volver a páginas), `ARQUITECTURA.md` (`flujo.py`, `menu.py`, estado nuevo: `explicacion_vista`, `validacion_cruzada`, `pasos_vistos`), README si menciona el menú; entrada de ST-6 en `REFACTOR.md`; retirar los hallazgos resueltos; marcar ST-6 como terminado | — | Pendiente |
+| F | Matriz de confusión: con la matriz normalizada se redondea a 0 o 1 y las clases salen «0» y «1» (`src/modelos/interpretaciones.py`, pasar los nombres desde `src/ui/evaluacion/clasificacion.py`) | #62 | Mergeada |
+| Cierre | Actualizar la verificación manual de `REFACTOR.md` (menú, bloqueos, pie, volver a páginas), `ARQUITECTURA.md` (`flujo.py`, `menu.py`, estado nuevo: `explicacion_vista`, `validacion_cruzada`, `pasos_vistos`), README si menciona el menú; entrada de ST-6 en `REFACTOR.md`; retirar los hallazgos resueltos; marcar ST-6 como terminado | #63 | En revisión |
 
 **Etapa P · progreso en los cálculos largos** (analizada, sin implementar). Los tres sitios donde el usuario espera sin ver nada:
 - SHAP (`src/modelos/explicador.py`, una sola llamada `explainer(datos_shap)`): medido con un RandomForest de 100 árboles, 500 filas y 12 variables, tarda unos 67 s. Calcular en lotes de filas da exactamente los mismos valores (diferencia 0.0) y no suma tiempo, así que se puede mostrar «240 de 500 filas» con tiempo restante estimado.
@@ -247,9 +247,9 @@ El nivel elegido en ST-4 (2, flujo guiado), por etapas con prueba manual en cada
 - Diseño: cada cálculo recibe un parámetro opcional `al_avanzar(hecho, total, texto)` (el dominio no importa Streamlit) y la página lo conecta a `st.progress` o `st.status`. La auditoría no cambia. Límite: tocar otro control mientras corre corta el cálculo (pasa igual con el spinner); no hay «Cancelar». Reporte (PDF) y Evaluar: sin medir, solo se incluyen si se cronometran lentos.
 
 **Criterios de aceptación:**
-- [ ] Se puede ir de cargar datos al reporte sin buscar cuál es el paso siguiente.
-- [ ] No se pierden los resultados al navegar y redibujar no reentrena ni duplica auditoría.
-- [ ] Tests de navegación y checklist manual actualizada.
+- [x] Se puede ir de cargar datos al reporte sin buscar cuál es el paso siguiente.
+- [x] No se pierden los resultados al navegar y redibujar no reentrena ni duplica auditoría.
+- [x] Tests de navegación y checklist manual actualizada.
 
 ## Fuera de este backlog
 
