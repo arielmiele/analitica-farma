@@ -8,7 +8,7 @@ analitica-farma: aplicación Streamlit de analítica para datos de procesos farm
 
 ## Fuente de verdad
 
-- El backlog vigente es `docs/BACKLOG_STREAMLIT.md` (ST-1 a ST-6). `docs/BACKLOG.md` y los 18 issues anteriores están cerrados.
+- El backlog vigente es `docs/BACKLOG_PENDIENTES.md` (PEN-1 a PEN-11). `docs/BACKLOG_STREAMLIT.md` (ST-1 a ST-6), `docs/BACKLOG.md` y los 18 issues anteriores están cerrados.
 - Antes de tocar código leer `docs/ARQUITECTURA.md` y `docs/DECISIONES.md`.
 - El registro de cambios terminados y los hallazgos pendientes están en `docs/REFACTOR.md`.
 - La auditoría y su validación están en `docs/historico/` y no se editan.
@@ -31,7 +31,7 @@ La configuración de `pytest` y `ruff` está en `pyproject.toml`. El despliegue 
 - Sin Scrum, ceremonias ni documentación corporativa. Mantener los documentos breves.
 - Una tarea a la vez, respetando la columna "Depende de" del backlog.
 - Las tareas con decisión obligan a elegir. No decidir por cuenta propia: presentar las opciones y registrar la elegida en `docs/DECISIONES.md`.
-- Ciclo de cada tarea: plan, aprobación, implementación sin commitear, pasos de prueba manual. Commit, push y PR solo cuando el desarrollador diga "publicá"; el merge lo hace el desarrollador. Ramas `st-N-tema`, commits `ST-N ...`.
+- Ciclo de cada tarea: plan, aprobación, implementación sin commitear, pasos de prueba manual. Commit, push y PR solo cuando el desarrollador diga "publicá"; el merge lo hace el desarrollador. Ramas `pen-N-tema`, commits `PEN-N ...`.
 - Antes de publicar, correr `ruff` y `pytest` sobre los archivos tal como están: el desarrollador puede haber ajustado valores durante la prueba manual.
 - Al cerrar una tarea: agregar la entrada en `docs/REFACTOR.md` y actualizar el estado en el backlog.
 - Si la tarea toca la interfaz, correr la verificación manual de `docs/REFACTOR.md`.
