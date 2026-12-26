@@ -264,7 +264,9 @@ def ejecutar_benchmarking(
         'id_dataset': huella_datos(X, y),
         'total_filas': len(X),
         'porcentaje_test': test_size * 100,
-        # Guardar datos de prueba para visualizaciones avanzadas
+        # La validación cruzada usa los de entrenamiento; las visualizaciones, los de prueba
+        'X_train': X_train,
+        'y_train': y_train,
         'X_test': X_test,
         'y_test': y_test,
         # columnas_originales: selección del usuario antes de preprocesamiento (fechas, etc.)
@@ -394,18 +396,12 @@ def guardar_resultados_benchmarking(
     resultados_serializables = resultados.copy()
     
     # Convertir elementos no serializables a formatos serializables
-    if 'X_test' in resultados_serializables:
-        # Convertir numpy array a lista para serialización
-        X_test = resultados_serializables['X_test']
-        if sp.issparse(X_test):
-            # Si es una matriz dispersa, convertirla a formato de diccionario
-            X_test = X_test.toarray()
-        resultados_serializables['X_test'] = X_test.tolist() if hasattr(X_test, 'tolist') else None
-    
-    if 'y_test' in resultados_serializables:
-        # Convertir numpy array a lista para serialización
-        y_test = resultados_serializables['y_test']
-        resultados_serializables['y_test'] = y_test.tolist() if hasattr(y_test, 'tolist') else None
+    for clave in ('X_train', 'X_test', 'y_train', 'y_test'):
+        if clave in resultados_serializables:
+            datos = resultados_serializables[clave]
+            if sp.issparse(datos):
+                datos = datos.toarray()
+            resultados_serializables[clave] = datos.tolist() if hasattr(datos, 'tolist') else None
     
     # Usar el serializador de modelos para manejar los objetos modelo
     resultados_serializables = serializar_modelos_benchmarking(resultados_serializables, id_sesion, usuario)

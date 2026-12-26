@@ -4,7 +4,7 @@ Contiene funciones para selección de modelos y configuración de parámetros de
 """
 
 import streamlit as st
-from src.config.ajustes import SEMILLA
+from src.modelos.entrenador import METRICAS_CV_CLASIFICACION
 from src.state.estado import estado
 from src.ui import etiquetas
 
@@ -70,11 +70,11 @@ def seleccionar_modelo():
     return modelo, resultados_benchmarking
 
 
-def configurar_validacion():
+def configurar_validacion(resultados_benchmarking: dict) -> dict:
     """Configura los parámetros para la validación cruzada."""
     st.subheader("⚙️ Configuración de Validación Cruzada")
     
-    col1, col2, col3 = st.columns(3)
+    col1, col2 = st.columns(2)
     
     with col1:
         cv_folds = st.slider(
@@ -91,40 +91,11 @@ def configurar_validacion():
             help="Más puntos = curva más suave pero mayor tiempo de cómputo",
             key="cv_puntos", persist_state="session"
         )
+
+    if resultados_benchmarking.get('tipo_problema') == 'regresion':
+        metrica = "R²"
+    else:  # los benchmarkings anteriores no guardaban la métrica: usaban accuracy
+        metrica = METRICAS_CV_CLASIFICACION.get(resultados_benchmarking.get('metrica_cv'), "Accuracy")
+    st.caption(f"Métrica: {metrica}, la del entrenamiento.")
     
-    with col3:
-        scoring = st.selectbox(
-            "**Métrica de evaluación:**",
-            options=['accuracy', 'f1', 'precision', 'recall', 'roc_auc'],
-            help="Métrica utilizada para evaluar el rendimiento del modelo",
-            key="cv_metrica", persist_state="session"
-        )
-    
-    # Opciones avanzadas
-    with st.expander("🔧 Configuración Avanzada", expanded=False):
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            random_state = st.number_input(
-                "**Semilla aleatoria:**", 
-                value=SEMILLA, min_value=1, max_value=999,
-                help="Para reproducibilidad de resultados",
-                key="cv_semilla", persist_state="session"
-            )
-        
-        with col2:
-            n_jobs = st.selectbox(
-                "**Procesamiento:**",
-                options=[1, -1],
-                format_func=lambda x: "Secuencial" if x == 1 else "Paralelo (todos los cores)",
-                help="Procesamiento paralelo acelera el cálculo",
-                key="cv_procesamiento", persist_state="session"
-            )
-    
-    return {
-        'cv_folds': cv_folds,
-        'n_puntos': n_puntos,
-        'scoring': scoring,
-        'random_state': random_state,
-        'n_jobs': n_jobs
-    }
+    return {'cv_folds': cv_folds, 'n_puntos': n_puntos}

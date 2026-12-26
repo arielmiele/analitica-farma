@@ -87,6 +87,28 @@ def verificar_datos_para_validacion(
         'solucion': ""
     }
 
+def _particiones(tipo_problema: str, folds: int):
+    """Los pliegues, mezclando las filas; en clasificación, con las clases repartidas."""
+    estrategia = StratifiedKFold if tipo_problema == 'clasificacion' else KFold
+    return estrategia(n_splits=folds, shuffle=True, random_state=SEMILLA)
+
+
+def datos_para_validar(resultados_benchmarking: dict):
+    """
+    Con qué datos se valida: los de entrenamiento, para no usar la prueba en el diagnóstico.
+    Los benchmarkings anteriores solo guardaban la prueba.
+
+    Returns:
+        tuple: (X, y, 'entrenamiento' o 'prueba')
+    """
+    if resultados_benchmarking.get('X_train') is not None:
+        sufijo, origen = 'train', 'entrenamiento'
+    else:
+        sufijo, origen = 'test', 'prueba'
+    return (np.array(resultados_benchmarking[f'X_{sufijo}']),
+            np.array(resultados_benchmarking[f'y_{sufijo}']), origen)
+
+
 def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion: str, usuario: str, cv_folds=5, metrica=None) -> dict:
     """
     Ejecuta validación cruzada completa con estadísticas detalladas.
@@ -104,15 +126,10 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
         dict: Resultados completos de validación cruzada
     """
     try:
-        if tipo_problema == 'clasificacion':
-            cv_strategy = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=SEMILLA)
-            scoring = metrica or 'accuracy'
-        else:
-            cv_strategy = KFold(n_splits=cv_folds, shuffle=True, random_state=SEMILLA)
-            scoring = 'r2'
+        scoring = (metrica or 'accuracy') if tipo_problema == 'clasificacion' else 'r2'
         cv_scores = cross_val_score(
             modelo, X, y,
-            cv=cv_strategy,
+            cv=_particiones(tipo_problema, cv_folds),
             scoring=scoring,
             n_jobs=-1
         )
@@ -148,7 +165,9 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
             'solucion': 'Verifique que el modelo sea compatible con los datos proporcionados'
         }
 
-def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: str, usuario: str, metrica=None) -> dict:
+def generar_curvas_aprendizaje_reales(
+    modelo, X, y, tipo_problema, id_sesion: str, usuario: str, metrica=None, cv_folds=5, n_puntos=10
+) -> dict:
     """
     Genera curvas de aprendizaje reales usando learning_curve de scikit-learn.
     
@@ -160,19 +179,23 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
         metrica (str): Métrica en clasificación; 'accuracy' si no se indica
+        cv_folds: Número de folds
+        n_puntos: Cuántos tamaños de entrenamiento probar
     Returns:
         dict: Resultados de curvas de aprendizaje
     """
     try:
         scoring = (metrica or 'accuracy') if tipo_problema == 'clasificacion' else 'r2'
-        train_sizes = np.linspace(0.1, 1.0, 10)
+        train_sizes = np.linspace(0.1, 1.0, n_puntos)
         try:
             result = learning_curve(
                 modelo, X, y,
                 train_sizes=train_sizes,
-                cv=5,
+                cv=_particiones(tipo_problema, cv_folds),
                 scoring=scoring,
                 n_jobs=-1,
+                # Sin mezclar, los tamaños chicos serían las primeras filas, quizá de una sola clase
+                shuffle=True,
                 random_state=SEMILLA
             )
             train_sizes_abs = result[0]
@@ -191,6 +214,12 @@ def generar_curvas_aprendizaje_reales(modelo, X, y, tipo_problema, id_sesion: st
                 'error': f'Error en curvas de aprendizaje: {str(learning_error)}',
                 'solucion': 'Se usará validación cruzada simple en su lugar'
             }
+        # Un tamaño en el que no se pudo ajustar algún pliegue (una sola clase) queda sin valor
+        con_valor = ~np.isnan(train_scores).any(axis=1) & ~np.isnan(validation_scores).any(axis=1)
+        if not con_valor.any():
+            raise ValueError("ningún tamaño de entrenamiento permitió ajustar el modelo")
+        train_sizes_abs = train_sizes_abs[con_valor]
+        train_scores, validation_scores = train_scores[con_valor], validation_scores[con_valor]
         train_scores_mean = np.mean(train_scores, axis=1)
         train_scores_std = np.std(train_scores, axis=1)
         validation_scores_mean = np.mean(validation_scores, axis=1)
@@ -308,6 +337,7 @@ def generar_recomendaciones_avanzadas(diagnostico, cv_results, learning_results,
     recomendaciones = []
     overfitting = diagnostico.get('overfitting', 'desconocido')
     final_gap = learning_results.get('final_gap', 0)
+    underfitting = diagnostico.get('underfitting', 'desconocido')
     if overfitting == 'posible':
         if final_gap > 0.15:
             recomendaciones.extend([
@@ -322,8 +352,9 @@ def generar_recomendaciones_avanzadas(diagnostico, cv_results, learning_results,
                 "Usar validación cruzada con más folds",
                 "Considerar ensemble methods para estabilizar"
             ])
-    underfitting = diagnostico.get('underfitting', 'desconocido')
-    if underfitting == 'posible':
+    # Con brecha grande y puntaje bajo a la vez manda el sobreajuste, como en recomendador:
+    # las dos listas juntas piden reducir y aumentar la complejidad
+    elif underfitting == 'posible':
         recomendaciones.extend([
             "Aumentar la complejidad del modelo",
             "Añadir más features o realizar feature engineering",
@@ -354,7 +385,7 @@ def generar_recomendaciones_avanzadas(diagnostico, cv_results, learning_results,
     return recomendaciones
 
 def generar_analisis_completo_validacion_cruzada(
-    modelo, resultados_benchmarking, id_sesion: str, usuario: str, al_avanzar=None
+    modelo, resultados_benchmarking, id_sesion: str, usuario: str, al_avanzar=None, cv_folds=5, n_puntos=10
 ) -> dict:
     """
     Función principal que genera el análisis completo de validación cruzada.
@@ -365,6 +396,8 @@ def generar_analisis_completo_validacion_cruzada(
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
         al_avanzar (callable, opcional): al_avanzar(fase, 3, texto) al empezar cada fase
+        cv_folds: Número de folds, para la validación y para las curvas
+        n_puntos: Puntos de la curva de aprendizaje
     Returns:
         dict: Análisis completo con curvas, diagnóstico y recomendaciones
     """
@@ -383,10 +416,7 @@ def generar_analisis_completo_validacion_cruzada(
                 'error': 'Objeto del modelo no disponible para validación cruzada',
                 'solucion': 'Ejecute un nuevo benchmarking que incluya modelos serializados'
             }
-        X_test = np.array(resultados_benchmarking['X_test'])
-        y_test = np.array(resultados_benchmarking['y_test'])
-        X_total = X_test
-        y_total = y_test
+        X, y, origen = datos_para_validar(resultados_benchmarking)
         tipo_problema = resultados_benchmarking.get('tipo_problema', 'clasificacion')
         # Los benchmarkings anteriores no guardaban la métrica: usaban accuracy
         metrica = resultados_benchmarking.get('metrica_cv')
@@ -394,13 +424,14 @@ def generar_analisis_completo_validacion_cruzada(
         avisar = al_avanzar or (lambda *_: None)
         avisar(0, 3, "Validación cruzada (1 de 3)")
         cv_results = ejecutar_validacion_cruzada_completa(
-            modelo_objeto, X_total, y_total, tipo_problema, id_sesion, usuario, metrica=metrica
+            modelo_objeto, X, y, tipo_problema, id_sesion, usuario, cv_folds=cv_folds, metrica=metrica
         )
         if 'error' in cv_results:
             return cv_results
         avisar(1, 3, "Curvas de aprendizaje (2 de 3)")
         learning_results = generar_curvas_aprendizaje_reales(
-            modelo_objeto, X_total, y_total, tipo_problema, id_sesion, usuario, metrica=metrica
+            modelo_objeto, X, y, tipo_problema, id_sesion, usuario, metrica=metrica,
+            cv_folds=cv_folds, n_puntos=n_puntos
         )
         if 'error' in learning_results:
             return learning_results
@@ -422,11 +453,11 @@ def generar_analisis_completo_validacion_cruzada(
             'diagnostico': diagnostico,
             'recomendaciones': recomendaciones,
             'datos_disponibles': {
-                'X_shape': str(X_total.shape),
-                'y_shape': str(y_total.shape),
-                'total_filas': resultados_benchmarking.get('total_filas', X_total.shape[0]),
+                'origen': origen,
+                'filas': X.shape[0],
+                'columnas': X.shape[1],
+                'total_filas': resultados_benchmarking.get('total_filas', 'N/A'),
                 'porcentaje_test': resultados_benchmarking.get('porcentaje_test', 'N/A'),
-                'features': X_total.shape[1] if len(X_total.shape) > 1 else 1
             },
             'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         }

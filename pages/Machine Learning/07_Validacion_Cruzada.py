@@ -77,15 +77,15 @@ def main():
             **¿Cómo configurar los parámetros?**
             - **Número de folds para CV:** Define en cuántas partes se divide el dataset para la validación cruzada. Más folds (por ejemplo, 10) dan una estimación más robusta pero requieren más tiempo de cómputo.
             - **Puntos en curva de aprendizaje:** Determina cuántos tamaños de muestra se usarán para construir la curva de aprendizaje. Más puntos permiten ver mejor la evolución del rendimiento.
-            - **Métrica de evaluación:** Elegir la métrica principal para comparar el desempeño del modelo (accuracy, f1, precision, recall, roc_auc).
-            - **Semilla aleatoria:** Fija el valor para garantizar resultados reproducibles.
-            - **Procesamiento:** Permite elegir entre ejecución secuencial o paralela (usando todos los núcleos disponibles).
+
+            La métrica es la que se eligió al entrenar (R² en regresión). Se valida con los datos de
+            entrenamiento, así los de prueba quedan sin usar para el diagnóstico.
             
             > Conviene ajustar estos parámetros según el tamaño del dataset y el tiempo disponible. En datasets pequeños, usar más folds y más puntos puede dar una mejor estimación del rendimiento.
             """)
         
         # Configuración de parámetros
-        configuracion = configurar_validacion()
+        configuracion = configurar_validacion(resultados_benchmarking)
         
         st.markdown("---")
         # Ejecutar análisis

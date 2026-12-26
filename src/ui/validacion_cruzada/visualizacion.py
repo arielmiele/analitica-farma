@@ -46,8 +46,11 @@ def mostrar_informacion_datos(datos_disponibles):
         col1, col2 = st.columns(2)
         
         with col1:
-            st.write(f"**Forma de X_test:** {datos_disponibles.get('X_test_shape', 'N/A')}")
-            st.write(f"**Forma de y_test:** {datos_disponibles.get('y_test_shape', 'N/A')}")
+            st.write(f"**Validado con:** datos de {datos_disponibles.get('origen', 'N/A')}")
+            st.write(
+                f"**Tamaño:** {datos_disponibles.get('filas', 'N/A')} filas × "
+                f"{datos_disponibles.get('columnas', 'N/A')} columnas"
+            )
         
         with col2:
             st.write(f"**Total de filas:** {datos_disponibles.get('total_filas', 'N/A')}")
