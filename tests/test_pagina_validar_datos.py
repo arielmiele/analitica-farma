@@ -9,6 +9,8 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from src.datos import transformador
+
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Datos" / "02_Validar_Datos.py")
 
 
@@ -77,6 +79,18 @@ def test_mantener_no_modifica_ni_audita_una_correccion(auditoria, caso, opcion):
     assert not {"CORRECCION_TIPO", "ERROR_CORRECCION", "persistir_dataframe"} & set(_acciones(auditoria))
 
 
+def test_las_notas_y_sugerencias_de_fecha_no_cuentan_como_problemas(auditoria):
+    # Ambigua y con valores repetidos: lleva la nota de formato y la sugerencia de extraer variables
+    pagina = _abrir(pd.DataFrame({"alta": pd.to_datetime(["2024-01-01", "2024-02-01", "2024-03-01"] * 4)}))
+
+    assert any("La validación es correcta" in s.value for s in pagina.success)
+    assert not pagina.error
+    assert not [w for w in pagina.warning if "alta" in w.value or "Quedan 1" in w.value]
+    assert any("Quedan 0 avisos" in w.value for w in pagina.warning)  # solo por las filas repetidas
+    assert any("se recomienda extraer" in i.value for i in pagina.info)
+    assert any("Extraer variables" in b.label for b in pagina.button)
+
+
 def test_la_deteccion_de_duplicados_audita_la_sesion_correcta(auditoria):
     _abrir(pd.DataFrame({"lote": ["a", "a", "b"]}))
 
@@ -110,9 +124,12 @@ def test_el_aviso_de_correccion_sigue_visible_tras_redibujar(auditoria):
     assert "Se aplicaron 1 correcciones" in _mensajes(pagina.success)
 
 
-def test_un_error_de_correccion_no_se_pierde_si_otra_columna_se_corrige(auditoria):
-    # Todos parecen fechas (el validador mira 5 al azar), pero ningún formato único los lee
-    df = pd.DataFrame({"codigo": [1, 2, 3] * 40, "alta": ["25/03/2024", "2024-04-07", "07/04/2024"] * 40})
+def test_un_error_de_correccion_no_se_pierde_si_otra_columna_se_corrige(auditoria, monkeypatch):
+    def falla(_):
+        raise ValueError("no se pudo")
+
+    monkeypatch.setattr(transformador, "_a_fecha", falla)
+    df = pd.DataFrame({"codigo": [1, 2, 3] * 40, "alta": ["25/03/2024", "26/03/2024", "07/04/2024"] * 40})
     pagina = _abrir(df)
     for selector in pagina.selectbox:
         for opcion in ("Convertir a categórica", "Convertir a fecha"):

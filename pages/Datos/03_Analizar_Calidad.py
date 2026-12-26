@@ -4,6 +4,7 @@ import plotly.express as px
 import numpy as np
 from src.audit.logger import log_audit
 from src.datos import analizador
+from src.datos.validador import problemas
 from src.errores import ErrorDeOperacion
 from src.services.validacion import validar_dataset
 from src.state.estado import estado
@@ -27,6 +28,7 @@ if not estado.validacion_completa:
         estado.errores_fecha = errores_fecha
         estado.validacion_realizada = True
         estado.validacion_completa = True
+    errores_tipo, errores_fecha = problemas(errores_tipo), problemas(errores_fecha)
     if errores_tipo or errores_fecha:
         estado.guardar_aviso('calidad', 'warning', f"⚠️ Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Se pueden corregir en «Validar datos».")
     st.rerun()

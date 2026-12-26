@@ -84,7 +84,7 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 |---|---|
 | `00_Logueo` | `LOGIN_*` |
 | `01_Cargar_Datos`, `cargador` | `CARGA_*`, `VALIDACION_*`, `GUARDAR_DATASET`, `ELIMINAR_DATASET` |
-| `02_Validar_Datos`, `validador`, `transformador`, `limpiador`, `formateador` | validación, corrección de tipos, fechas y duplicados |
+| `02_Validar_Datos`, `validador`, `transformador`, `limpiador`, `formateador` (las fechas las lee `datos/fechas`, que no audita) | validación, corrección de tipos, fechas y duplicados |
 | `03_Analizar_Calidad`, `analizador` | `EDA_*`, `ERROR_*` |
 | `04_Configurar_Datos`, `configurador` | selección del problema y las variables, `*_CONFIGURACION` |
 | `services/entrenamiento` (como `Entrenar_Modelos`), `entrenador`, `preprocesamiento`, `modelo_serializer` | `*_BENCHMARKING`, `*_ENTRENAMIENTO*`, preprocesamiento, `*SERIALIZ*` |

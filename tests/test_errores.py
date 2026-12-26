@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 
 from src.database import backend, datasets_db, sqlite_conn, supabase_conn
 from src.database.init_db import _CREATE_TABLES
-from src.datos import analizador, cargador, validador
+from src.datos import analizador, cargador
 from src.errores import ErrorDeOperacion
 from src.modelos import entrenador, evaluador, modelo_serializer
 from src.reportes import generador, secciones
@@ -196,10 +196,6 @@ def test_cargar_datos_de_entrada_sin_dataset_lanza():
 
 
 # ── Excepciones deliberadas y secundarias ────────────────────────────────────
-
-def test_un_texto_que_no_es_fecha_se_descarta_sin_error():
-    assert validador.es_posible_fecha("lote-7") is False
-
 
 def test_salir_funciona_aunque_no_se_pueda_cerrar_la_sesion_en_la_base(monkeypatch, auditoria):
     class Estado(dict):

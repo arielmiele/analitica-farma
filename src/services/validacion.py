@@ -5,7 +5,7 @@ La usan Validar Datos y Analizar Calidad: el resultado se audita cuando se valid
 no cada vez que se muestra.
 """
 from src.audit.logger import log_audit
-from src.datos.validador import validar_fechas, validar_tipos_datos
+from src.datos.validador import problemas, validar_fechas, validar_tipos_datos
 
 
 def validar_dataset(df, filename, usuario, id_sesion):
@@ -21,7 +21,7 @@ def validar_dataset(df, filename, usuario, id_sesion):
     errores_tipo = validar_tipos_datos(df, usuario=usuario, id_sesion=id_sesion)
     errores_fecha = validar_fechas(df, usuario=usuario, id_sesion=id_sesion)
 
-    total = len(errores_tipo) + len(errores_fecha)
+    total = len(problemas(errores_tipo + errores_fecha))
     if total == 0:
         registrar("VALIDACION_EXITOSA", f"Validación completa sin errores para {filename}")
     else:

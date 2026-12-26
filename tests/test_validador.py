@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from src.datos.validador import (
-    es_posible_fecha,
+    problemas,
     validar_estructura,
     validar_fechas,
     validar_tipos_datos,
@@ -89,20 +89,6 @@ def test_tipos_detecta_numeros_y_fechas_guardados_como_texto(ids):
     assert "fechas" in _mensajes([e for e in errores if e["columna"] == "elaboracion"])
 
 
-@pytest.mark.parametrize(
-    "texto, esperado",
-    [
-        ("2024-01-31", True),
-        ("31/01/2024", True),
-        ("5 March 2024", True),
-        ("99/99/9999", True),  # solo mira la forma, no si la fecha existe
-        ("lote-7", False),
-    ],
-)
-def test_es_posible_fecha(texto, esperado):
-    assert es_posible_fecha(texto) is esperado
-
-
 def test_fechas_sin_columnas_candidatas(ids, auditoria):
     df = pd.DataFrame({"peso": [1.0, 2.0]})
 
@@ -117,19 +103,42 @@ def test_fechas_validas_sugiere_derivar_variables(ids):
 
     assert len(errores) == 1
     assert "válida para ML" in errores[0]["mensaje"]
+    assert problemas(errores) == []  # es una sugerencia
 
 
-def test_fechas_no_convertibles(ids):
-    df = pd.DataFrame({"fecha": ["x", "y", "z"]})
-
-    mensajes = _mensajes(validar_fechas(df, **ids))
-
-    assert "Más del 20%" in mensajes
-    assert "Ningún valor es convertible" in mensajes
+def test_una_columna_sin_fechas_legibles_no_se_revisa_aunque_se_llame_fecha(ids):
+    assert validar_fechas(pd.DataFrame({"fecha": ["x", "y", "99/99/9999"]}), **ids) == []
 
 
-def test_fechas_interpreta_un_numero_de_mes_como_fecha_de_1970(ids):
-    """Comportamiento actual dudoso: ver hallazgos en docs/REFACTOR.md."""
-    df = pd.DataFrame({"mes": [1, 2, 3, 4]})
+def test_un_numero_de_mes_no_es_una_fecha(ids):
+    assert validar_fechas(pd.DataFrame({"mes": [1, 2, 3, 4]}), **ids) == []
 
-    assert "poca variabilidad temporal" in _mensajes(validar_fechas(df, **ids))
+
+def test_casi_fecha_avisa_los_valores_que_no_se_leen(ids):
+    df = pd.DataFrame({"alta": ["25/03/2024"] * 9 + ["99/99/9999"]})
+
+    errores = validar_fechas(df, **ids)
+
+    assert "1 de 10 no se leen" in _mensajes(errores)
+    assert errores[0]["ejemplos"] == ["99/99/9999"]
+    assert validar_tipos_datos(df, **ids) == []  # no se ofrece una conversión que fallaría
+
+
+@pytest.mark.parametrize("fechas, ambigua", [
+    (["05/03/2024", "07/04/2024"], True),
+    (["05/03/2024", "25/03/2024"], False),  # solo puede ser día/mes
+    (["05/05/2024", "07/07/2024"], False),  # da lo mismo de las dos formas
+    (["2024-03-05", "2024-04-07"], False),
+])
+def test_solo_las_fechas_ambiguas_llevan_nota_y_no_cuenta_como_problema(ids, fechas, ambigua):
+    errores = validar_fechas(pd.DataFrame({"alta": fechas}), **ids)
+
+    notas = [e for e in errores if "día/mes" in e["mensaje"]]
+    assert bool(notas) is ambigua
+    assert not any(e in problemas(errores) for e in notas)
+
+
+def test_la_deteccion_de_fechas_no_depende_de_una_muestra_al_azar(ids):
+    df = pd.DataFrame({"alta": ["2024-01-05"] * 200 + ["lote-7"]})
+
+    assert all(validar_tipos_datos(df, **ids) == [] for _ in range(5))

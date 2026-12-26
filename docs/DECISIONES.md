@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Una sola lectura de fechas (PEN-4)
+- **Contexto:** la validación, la corrección de tipos y el entrenamiento leían fechas cada uno a su manera: fuera de «Convertir a fecha», un día/mes se leía como mes/día o quedaba vacío. La detección miraba 5 valores al azar.
+- **Decisión:** todo pasa por `src/datos/fechas.py`. Una columna de texto es de fechas si un mismo formato lee todos sus valores; los números nunca. Las ambiguas se leen como día/mes y Validar datos lo dice. Las conversiones que ninguna pantalla usaba (entero, texto, sí/no y modo «forzar») se borran.
+- **Descartado:** mes/día por defecto; preguntar el formato por columna (interfaz y estado nuevos); aceptar columnas con un 80 % legible (dejaba vacíos sin decirlo); corregir las conversiones sin uso.
+- **Consecuencias:** un valor mal escrito hace que la columna no sea de fechas (Validar lo avisa si al menos el 80 % se lee). Textos como `2024` o `March 2024` pasan a ser categóricos. Con datos día/mes las variables de fecha cambian y conviene reentrenar.
+
 ### Con qué datos se valida y qué se configura (PEN-3)
 - **Contexto:** la validación cruzada y las curvas usaban solo los datos de prueba, y ninguno de los cinco controles de la página llegaba al cálculo.
 - **Decisión:** se valida con los datos de entrenamiento, que el benchmarking pasa a guardar (`X_train`, `y_train`). Funcionan los folds y los puntos de la curva; se quitan métrica, semilla y procesamiento. La métrica es la del entrenamiento.

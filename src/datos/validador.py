@@ -2,9 +2,8 @@
 Módulo para validar la estructura de datos y variables objetivo.
 """
 import pandas as pd
-import re
-from datetime import datetime
 from src.audit.logger import log_audit
+from src.datos.fechas import casi_fecha, es_ambigua, es_columna_fecha, leer_fechas
 
 def validar_variable_objetivo(df, variable_objetivo, tipo_problema, id_sesion, usuario):
     """
@@ -188,8 +187,7 @@ def validar_tipos_datos(df, id_sesion, usuario):
                         pass  # Detección: si no convierte, no es una columna numérica
                     
                     # Verificar si podría ser una fecha
-                    muestra = valores_no_nulos.sample(min(5, len(valores_no_nulos))).tolist()
-                    if all(es_posible_fecha(valor) for valor in muestra):
+                    if es_columna_fecha(df[columna]):
                         errores.append({
                             'columna': columna,
                             'mensaje': "Columna de texto podría contener fechas",
@@ -200,8 +198,7 @@ def validar_tipos_datos(df, id_sesion, usuario):
             # Verificar columnas object que podrían ser fechas
             elif pd.api.types.is_object_dtype(df[columna]):
                 # Comprobar si podría ser fecha
-                muestra = df[columna].dropna().sample(min(5, len(df[columna].dropna()))).tolist()
-                if len(muestra) > 0 and all(es_posible_fecha(str(valor)) for valor in muestra):
+                if es_columna_fecha(df[columna]):
                     errores.append({
                         'columna': columna,
                         'mensaje': "Columna object podría contener fechas",
@@ -236,45 +233,9 @@ def validar_tipos_datos(df, id_sesion, usuario):
         return errores
 
 
-def es_posible_fecha(texto):
-    """
-    Verifica si un texto podría ser una fecha.
-    
-    Args:
-        texto (str): Texto a verificar
-        
-    Returns:
-        bool: True si podría ser una fecha, False en caso contrario
-    """
-    # Patrones comunes de fecha
-    patrones = [
-        r'\d{1,2}[/\-\.]\d{1,2}[/\-\.]\d{2,4}',  # DD/MM/YYYY, MM/DD/YYYY
-        r'\d{4}[/\-\.]\d{1,2}[/\-\.]\d{1,2}',    # YYYY/MM/DD
-        r'\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{2,4}',  # DD Mon YYYY
-        r'(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{2,4}'  # Mon DD, YYYY
-    ]
-    
-    # Verificar si coincide con algún patrón
-    for patron in patrones:
-        if re.match(patron, texto, re.IGNORECASE):
-            return True
-    
-    # Intentar parsear con datetime
-    # Probar diferentes formatos comunes
-    formatos = [
-        '%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%Y/%m/%d',
-        '%d-%m-%Y', '%m-%d-%Y', '%Y.%m.%d', '%d.%m.%Y',
-        '%d %b %Y', '%d %B %Y', '%b %d %Y', '%B %d %Y'
-    ]
-
-    for formato in formatos:
-        try:
-            datetime.strptime(texto, formato)
-            return True
-        except ValueError:
-            continue  # Detección: se prueba el formato siguiente
-
-    return False
+def problemas(errores):
+    """Los hallazgos que requieren atención; las notas y sugerencias no cuentan."""
+    return [e for e in errores if not e.get('informativo')]
 
 
 def validar_fechas(df, id_sesion, usuario):
@@ -292,25 +253,30 @@ def validar_fechas(df, id_sesion, usuario):
     errores = []
     
     try:
-        # Detectar columnas candidatas a fecha
-        posibles_fechas = []
-        
-        # Columnas que ya son datetime
-        columnas_datetime = [col for col in df.columns if pd.api.types.is_datetime64_dtype(df[col])]
-        posibles_fechas.extend(columnas_datetime)
-        
-        # Columnas con nombres que sugieren fechas
-        palabras_clave = ['fecha', 'date', 'time', 'hora', 'day', 'mes', 'month', 'año', 'year']
-        for col in df.columns:
-            if any(palabra in col.lower() for palabra in palabras_clave) and col not in posibles_fechas:
-                posibles_fechas.append(col)
-        
-        # Analizar cada columna potencial de fecha
-        for columna in posibles_fechas:
+        # Se decide por el contenido, no por el nombre de la columna
+        for columna in df.columns:
             serie = df[columna]
-            
-            # Intentar convertir a datetime
-            serie_fecha = pd.to_datetime(serie, errors='coerce')
+            lectura = leer_fechas(serie)
+
+            if lectura is None:
+                casi = casi_fecha(serie)
+                if casi:
+                    errores.append({
+                        'columna': columna,
+                        'mensaje': f"Casi todos los valores son fechas, pero {casi['no_leidos']} de "
+                                   f"{casi['total']} no se leen: la columna se trata como texto.",
+                        'sugerencia': "Corregir esos valores en el archivo y volver a cargarlo.",
+                        'ejemplos': casi['ejemplos']
+                    })
+                continue
+
+            serie_fecha, formato = lectura
+            if es_ambigua(serie, formato):
+                errores.append({
+                    'columna': columna,
+                    'mensaje': "Las fechas se pueden leer como día/mes o mes/día: se leen como día/mes.",
+                    'informativo': True
+                })
             
             n_nulos = serie_fecha.isna().sum()
             total = len(serie_fecha)
@@ -372,7 +338,9 @@ def validar_fechas(df, id_sesion, usuario):
                 errores.append({
                     'columna': columna,
                     'mensaje': "Columna de fecha válida para ML, pero se recomienda extraer variables como año, mes, día, día de la semana, o diferencias temporales.",
-                    'sugerencia': "Utilice la función de transformación para crear variables derivadas de la fecha."
+                    'sugerencia': "Utilice la función de transformación para crear variables derivadas de la fecha.",
+                    'informativo': True,
+                    'derivable': True
                 })
         
         log_audit(

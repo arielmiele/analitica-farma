@@ -211,3 +211,20 @@ def test_las_categorias_poco_frecuentes_se_agrupan(ids):
     assert codificadas["linea_L09"].sum() == 3
     assert not any("rara" in columna for columna in codificadas.columns)
     assert codificadas["linea_OTROS"].sum() == 1 + 1 + 1
+
+
+def test_las_fechas_dia_mes_se_leen_completas_y_en_su_orden(ids):
+    X = pd.DataFrame({"alta": ["05/03/2024", "25/03/2024", "07/04/2024"]})
+
+    resultado = preprocesamiento.preparar_datos_para_ml(X, **ids)
+
+    assert resultado["alta_dia"].tolist() == [5, 25, 7]
+    assert resultado["alta_mes"].tolist() == [3, 3, 4]
+
+
+def test_un_texto_que_casi_es_fecha_queda_como_categoria(ids):
+    X = pd.DataFrame({"alta": ["25/03/2024"] * 9 + ["pendiente"]})
+
+    resultado = preprocesamiento.preparar_datos_para_ml(X, **ids)
+
+    assert "alta_año" not in resultado and any(c.startswith("alta_") for c in resultado)

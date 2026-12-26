@@ -16,6 +16,7 @@ from src.datos.limpiador import (
     detectar_duplicados
 )
 from src.datos.formateador import persistir_dataframe
+from src.datos.validador import problemas
 from src.services.validacion import validar_dataset
 from src.state.estado import estado
 from src.ui.avisos import mostrar_avisos
@@ -86,7 +87,7 @@ if estado.validacion_realizada:
     st.divider()
     st.subheader("Resultados de validación")
     mostrar_avisos('correcciones')
-    total_errores = len(estado.errores_tipo) + len(estado.errores_fecha)
+    total_errores = len(problemas(estado.errores_tipo + estado.errores_fecha))
     if total_errores == 0:
         st.success("✅ No se detectaron problemas en la estructura de los datos. La validación es correcta.")
         estado.validacion_completa = True
@@ -106,15 +107,18 @@ if estado.validacion_realizada:
         if len(estado.errores_fecha) == 0:
             st.info("No se detectaron problemas en las columnas de fecha.")
         else:
-            st.write(f"Se encontraron {len(estado.errores_fecha)} advertencias o recomendaciones:")
+            advertencias = problemas(estado.errores_fecha)
+            if advertencias:
+                st.write(f"Se encontraron {len(advertencias)} advertencias:")
             for error in estado.errores_fecha:
+                if error.get('informativo'):
+                    st.info(f"**{error['columna']}**: {error['mensaje']}")
+                    continue
                 st.warning(f"**{error['columna']}**: {error['mensaje']}")
                 if 'sugerencia' in error:
                     st.info(f"Sugerencia: {error['sugerencia']}")
                 if 'ejemplos' in error:
                     st.text(f"Ejemplos encontrados: {', '.join(error['ejemplos'])}")
-                if 'formato_sugerido' in error:
-                    st.info(f"Formato sugerido: {error['formato_sugerido']}")
 
     # === SECCIÓN 4: Corrección de errores ===
     if total_errores > 0:
@@ -265,13 +269,7 @@ else:
 
 # === SECCIÓN: Extracción de variables derivadas de fechas ===
 # Buscar columnas de fecha válidas para extracción
-columnas_fecha_validas = []
-for error in estado.errores_fecha:
-    if (
-        'mensaje' in error and
-        error['mensaje'].startswith('Columna de fecha válida para ML')
-    ):
-        columnas_fecha_validas.append(error['columna'])
+columnas_fecha_validas = [e['columna'] for e in estado.errores_fecha if e.get('derivable')]
 if columnas_fecha_validas:
     st.divider()
     st.subheader("Extraer variables derivadas de fechas")
@@ -322,7 +320,7 @@ if columnas_fecha_validas:
 # === Continuar: siempre disponible; los problemas pendientes no impiden seguir ===
 st.divider()
 duplicadas = (estado.duplicados_info or {}).get("cantidad", 0)
-avisos = len(estado.errores_tipo) + len(estado.errores_fecha)
+avisos = len(problemas(estado.errores_tipo + estado.errores_fecha))
 if avisos or duplicadas:
     st.warning(
         f"Quedan {avisos} avisos de validación y {duplicadas} filas duplicadas. "
