@@ -15,6 +15,7 @@ from sklearn.metrics import (
 )
 from typing import Dict, List, Optional, Any, Literal
 from src.audit.logger import log_audit
+from src.modelos.evaluador import posiciones_con_curva
 from src.modelos.estilo_graficos import PALETA_COLORES, ESTILO_PLOT, configurar_estilo_plots
 
 def generar_matriz_confusion(
@@ -91,101 +92,42 @@ def generar_curva_roc(
     y_prob: np.ndarray, 
     id_sesion: str,
     usuario: str,
+    etiquetas: List,
     clases: Optional[List[str]] = None,
-    multi_clase: bool = False,
     titulo: Optional[str] = None
 ) -> Figure:
     """
-    Genera una curva ROC para un modelo de clasificación.
+    Genera la curva ROC de un modelo de clasificación.
     
     Args:
         y_true: Valores reales de las clases
-        y_prob: Probabilidades predichas por el modelo
+        y_prob: Matriz de probabilidades, una columna por clase del modelo
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
-        clases: Lista de nombres de las clases (opcional)
-        multi_clase: Si es True, genera curvas ROC para cada clase en problemas multiclase
+        etiquetas: Clases del modelo (classes_), en el orden de las columnas de y_prob
+        clases: Nombres de esas clases, para la leyenda (opcional)
         titulo: Título del gráfico
         
     Returns:
-        plt.Figure: Figura con la curva ROC
+        plt.Figure: en binario, la curva de la segunda clase; en multiclase, una por cada
+        clase que se puede trazar (contra el resto)
     """
     try:
         configurar_estilo_plots()
         fig, ax = plt.subplots(figsize=ESTILO_PLOT["figsize"])
-        
-        # Caso binario
-        if not multi_clase:
-            # Para problemas binarios, y_prob puede ser una matriz de [n_samples, 2]
-            # o un vector de [n_samples] con la probabilidad de la clase positiva
-            if len(y_prob.shape) > 1 and y_prob.shape[1] > 1:
-                y_prob = y_prob[:, 1]
-                
-            fpr, tpr, _ = roc_curve(y_true, y_prob)
+        nombres = clases or [str(e) for e in etiquetas]
+
+        for i in posiciones_con_curva(y_true, etiquetas):
+            fpr, tpr, _ = roc_curve(y_true == etiquetas[i], y_prob[:, i])
             roc_auc = auc(fpr, tpr)
-            
-            # Graficar curva ROC
-            RocCurveDisplay(fpr=fpr, tpr=tpr, roc_auc=roc_auc).plot(ax=ax, color=PALETA_COLORES["principal"])
-            
-            # Graficar línea de referencia (clasificador aleatorio)
-            ax.plot([0, 1], [0, 1], color=PALETA_COLORES["gris"], linestyle='--', label='Aleatorio (AUC = 0.5)')
-            
-        # Caso multiclase
-        else:
-            # Si no tenemos nombres de clases, usamos índices
-            if clases is None:
-                if len(y_prob.shape) > 1:
-                    n_clases = y_prob.shape[1]
-                else:
-                    n_clases = len(np.unique(y_true))
-                clases = [f"Clase {i}" for i in range(n_clases)]            # Para problemas multiclase, hacemos un enfoque más simple
-            # Calcular la curva ROC directamente para cada clase individualmente
-            if len(np.unique(y_true)) > 2:
-                clases_unicas = np.unique(y_true)
-                
-                for i, clase in enumerate(clases_unicas):
-                    try:
-                        # Crear etiquetas binarias para esta clase (1 si es la clase, 0 en caso contrario)
-                        y_true_bin = np.where(y_true == clase, 1, 0)
-                        
-                        # Si y_prob es una matriz de probabilidades para cada clase
-                        if len(y_prob.shape) > 1 and y_prob.shape[1] > 1:
-                            y_prob_clase = y_prob[:, i]
-                        else:
-                            # Si solo tenemos una columna, no podemos hacer multiclase
-                            log_audit(
-                                usuario=usuario,
-                                accion="WARNING_ROC_MULTICLASE",
-                                entidad="visualizador",
-                                id_entidad="N/A",
-                                detalles="No se pueden generar curvas ROC multiclase con una sola columna de probabilidades",
-                                id_sesion=id_sesion
-                            )
-                            break
-                            
-                        # Calcular curva ROC
-                        fpr, tpr, _ = roc_curve(y_true_bin, y_prob_clase)
-                        roc_auc = auc(fpr, tpr)
-                        
-                        # Nombre de la clase (usar el proporcionado si existe)
-                        nombre_clase = clases[i] if clases and i < len(clases) else f"Clase {clase}"
-                        ax.plot(fpr, tpr, label=f'{nombre_clase} (AUC = {roc_auc:.3f})')
-                    except Exception as e:
-                        log_audit(
-                            usuario=usuario,
-                            accion="WARNING_ROC_CLASE",
-                            entidad="visualizador",
-                            id_entidad="N/A",
-                            detalles=f"Error al calcular curva ROC para clase {clase}: {str(e)}",
-                            id_sesion=id_sesion
-                        )
-                        continue
-                    roc_auc = auc(fpr, tpr)
-                    ax.plot(fpr, tpr, label=f'{clase} (AUC = {roc_auc:.3f})')
-            
-            # Graficar línea de referencia
-            ax.plot([0, 1], [0, 1], color=PALETA_COLORES["gris"], linestyle='--', label='Aleatorio (AUC = 0.5)')
-        
+            if len(etiquetas) == 2:
+                RocCurveDisplay(fpr=fpr, tpr=tpr, roc_auc=roc_auc).plot(ax=ax, color=PALETA_COLORES["principal"])
+            else:
+                ax.plot(fpr, tpr, label=f'{nombres[i]} (AUC = {roc_auc:.3f})')
+
+        # Línea de referencia (clasificador aleatorio)
+        ax.plot([0, 1], [0, 1], color=PALETA_COLORES["gris"], linestyle='--', label='Aleatorio (AUC = 0.5)')
+
         # Personalizar gráfico
         ax.set_xlabel('Tasa de Falsos Positivos')
         ax.set_ylabel('Tasa de Verdaderos Positivos')
@@ -220,97 +162,42 @@ def generar_curva_precision_recall(
     y_prob: np.ndarray, 
     id_sesion: str,
     usuario: str,
+    etiquetas: List,
     clases: Optional[List[str]] = None,
-    multi_clase: bool = False,
     titulo: Optional[str] = None
 ) -> Figure:
     """
-    Genera una curva Precision-Recall para un modelo de clasificación.
+    Genera la curva Precision-Recall de un modelo de clasificación.
     
     Args:
         y_true: Valores reales de las clases
-        y_prob: Probabilidades predichas por el modelo
+        y_prob: Matriz de probabilidades, una columna por clase del modelo
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
-        clases: Lista de nombres de las clases (opcional)
-        multi_clase: Si es True, genera curvas PR para cada clase en problemas multiclase
+        etiquetas: Clases del modelo (classes_), en el orden de las columnas de y_prob
+        clases: Nombres de esas clases, para la leyenda (opcional)
         titulo: Título del gráfico
         
     Returns:
-        plt.Figure: Figura con la curva Precision-Recall
+        plt.Figure: en binario, la curva de la segunda clase; en multiclase, una por cada
+        clase que se puede trazar (contra el resto)
     """
     try:
         configurar_estilo_plots()
         fig, ax = plt.subplots(figsize=ESTILO_PLOT["figsize"])
-        
-        # Caso binario
-        if not multi_clase:
-            # Para problemas binarios, y_prob puede ser una matriz de [n_samples, 2]
-            # o un vector de [n_samples] con la probabilidad de la clase positiva
-            if len(y_prob.shape) > 1 and y_prob.shape[1] > 1:
-                y_prob = y_prob[:, 1]
-                
-            precision, recall, _ = precision_recall_curve(y_true, y_prob)
+        nombres = clases or [str(e) for e in etiquetas]
+
+        for i in posiciones_con_curva(y_true, etiquetas):
+            precision, recall, _ = precision_recall_curve(y_true == etiquetas[i], y_prob[:, i])
             pr_auc = auc(recall, precision)
-            
-            # Graficar curva PR
-            PrecisionRecallDisplay(precision=precision, recall=recall, average_precision=pr_auc).plot(
-                ax=ax, color=PALETA_COLORES["principal"]
-            )
-            
-        # Caso multiclase
-        else:
-            # Si no tenemos nombres de clases, usamos índices
-            if clases is None:
-                if len(y_prob.shape) > 1:
-                    n_clases = y_prob.shape[1]
-                else:
-                    n_clases = len(np.unique(y_true))
-                clases = [f"Clase {i}" for i in range(n_clases)]            # Para problemas multiclase, hacemos un enfoque más simple
-            # Calcular la curva PR directamente para cada clase individualmente
-            if len(np.unique(y_true)) > 2:
-                clases_unicas = np.unique(y_true)
-                
-                for i, clase in enumerate(clases_unicas):
-                    try:
-                        # Crear etiquetas binarias para esta clase (1 si es la clase, 0 en caso contrario)
-                        y_true_bin = np.where(y_true == clase, 1, 0)
-                        
-                        # Si y_prob es una matriz de probabilidades para cada clase
-                        if len(y_prob.shape) > 1 and y_prob.shape[1] > 1:
-                            y_prob_clase = y_prob[:, i]
-                        else:
-                            # Si solo tenemos una columna, no podemos hacer multiclase
-                            log_audit(
-                                usuario=usuario,
-                                accion="WARNING_PR_MULTICLASE",
-                                entidad="visualizador",
-                                id_entidad="N/A",
-                                detalles="No se pueden generar curvas PR multiclase con una sola columna de probabilidades",
-                                id_sesion=id_sesion
-                            )
-                            break
-                            
-                        # Calcular curva PR
-                        precision, recall, _ = precision_recall_curve(y_true_bin, y_prob_clase)
-                        pr_auc = auc(recall, precision)
-                        
-                        # Nombre de la clase (usar el proporcionado si existe)
-                        nombre_clase = clases[i] if clases and i < len(clases) else f"Clase {clase}"
-                        ax.plot(recall, precision, label=f'{nombre_clase} (AUC = {pr_auc:.3f})')
-                    except Exception as e:
-                        log_audit(
-                            usuario=usuario,
-                            accion="WARNING_PR_CLASE",
-                            entidad="visualizador",
-                            id_entidad="N/A",
-                            detalles=f"Error al calcular curva PR para clase {clase}: {str(e)}",
-                            id_sesion=id_sesion
-                        )
-                        continue
-                    pr_auc = auc(recall, precision)
-                    ax.plot(recall, precision, label=f'{clase} (AUC = {pr_auc:.3f})')
-            
+            if len(etiquetas) == 2:
+                PrecisionRecallDisplay(precision=precision, recall=recall, average_precision=pr_auc).plot(
+                    ax=ax, color=PALETA_COLORES["principal"]
+                )
+            else:
+                ax.plot(recall, precision, label=f'{nombres[i]} (AUC = {pr_auc:.3f})')
+
+        if len(etiquetas) > 2:
             ax.set_xlabel('Recall')
             ax.set_ylabel('Precision')
             ax.legend(loc="lower left")
@@ -350,7 +237,7 @@ def comparar_modelos_roc(
     titulo: Optional[str] = None
 ) -> Figure:
     """
-    Compara múltiples modelos de clasificación mediante curvas ROC.
+    Compara múltiples modelos de clasificación binaria mediante curvas ROC.
     
     Args:
         modelos: Diccionario con los modelos a comparar (nombre: modelo entrenado)
@@ -385,11 +272,8 @@ def comparar_modelos_roc(
             try:
                 y_prob = modelo.predict_proba(X_test)
                 
-                # Para problemas binarios, tomamos la probabilidad de la clase positiva
-                if y_prob.shape[1] == 2:
-                    y_prob = y_prob[:, 1]
-                    
-                fpr, tpr, _ = roc_curve(y_test, y_prob)
+                # La clase positiva es la segunda del modelo; el resto del test cuenta como negativo
+                fpr, tpr, _ = roc_curve(y_test == modelo.classes_[1], y_prob[:, 1])
                 roc_auc = auc(fpr, tpr)
                 
                 # Usar colores cíclicos

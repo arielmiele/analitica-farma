@@ -1,5 +1,4 @@
 """Gráficos de un modelo de clasificación."""
-import numpy as np
 import streamlit as st
 
 from src.modelos import evaluador, graficos_clasificacion, graficos_comparacion, interpretaciones
@@ -67,21 +66,33 @@ def _matriz(datos: dict, modelo: dict) -> None:
             st.caption("El texto usa conteos; el gráfico muestra proporciones.")
 
 
-def _sin_probabilidades(datos: dict) -> bool:
+def _sin_curva(datos: dict) -> bool:
+    """Avisa si no hay nada que trazar, o qué clases se quedan sin curva."""
     if datos["y_prob"] is None:
         st.warning("El modelo no calcula probabilidades: no se puede trazar esta curva.")
         return True
+    posiciones = evaluador.posiciones_con_curva(datos["y_test"], datos["clases"])
+    if not posiciones:
+        _avisar_una_sola_clase()
+        return True
+    if len(datos["clases"]) > 2:
+        sin_curva = [n for i, n in enumerate(datos["nombres"]) if i not in posiciones]
+        if sin_curva:
+            st.caption(f"Sin curva para {', '.join(sin_curva)}: no hay casos en los datos de prueba.")
     return False
 
 
+def _avisar_una_sola_clase() -> None:
+    st.warning("Los datos de prueba no tienen casos de las dos clases: no se puede trazar esta curva.")
+
+
 def _curva_roc(datos: dict, modelo: dict) -> None:
-    if _sin_probabilidades(datos):
+    if _sin_curva(datos):
         return
     col1, col2 = st.columns([2, 1])
     with col1:
         figura = graficos_clasificacion.generar_curva_roc(
-            datos["y_test"], datos["y_prob"], clases=datos["nombres"],
-            multi_clase=len(np.unique(datos["y_test"])) > 2,
+            datos["y_test"], datos["y_prob"], etiquetas=datos["clases"], clases=datos["nombres"],
             titulo=f"Curva ROC - {modelo['nombre']}", **_contexto(),
         )
         general.mostrar_y_descargar(figura, "Descargar curva ROC", f"curva_roc_{modelo['nombre']}.png")
@@ -92,11 +103,10 @@ def _curva_roc(datos: dict, modelo: dict) -> None:
 
 
 def _curva_precision_recall(datos: dict, modelo: dict) -> None:
-    if _sin_probabilidades(datos):
+    if _sin_curva(datos):
         return
     figura = graficos_clasificacion.generar_curva_precision_recall(
-        datos["y_test"], datos["y_prob"], clases=datos["nombres"],
-        multi_clase=len(np.unique(datos["y_test"])) > 2,
+        datos["y_test"], datos["y_prob"], etiquetas=datos["clases"], clases=datos["nombres"],
         titulo=f"Curva Precision-Recall - {modelo['nombre']}", **_contexto(),
     )
     general.mostrar_y_descargar(
@@ -105,6 +115,12 @@ def _curva_precision_recall(datos: dict, modelo: dict) -> None:
 
 
 def _comparacion(resultados: dict, datos: dict, modelo: dict) -> None:
+    if len(datos["clases"]) > 2:
+        st.info("La comparación de curvas ROC solo está disponible en clasificación binaria.")
+        return
+    if not evaluador.posiciones_con_curva(datos["y_test"], datos["clases"]):
+        _avisar_una_sola_clase()
+        return
     modelos = general.modelos_elegidos(resultados, modelo["nombre"])
     if modelos is None:
         return

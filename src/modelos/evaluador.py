@@ -202,73 +202,49 @@ def calcular_matriz_confusion_detallada(y_test, y_pred, normalize=None, etiqueta
         raise
 
 
+def posiciones_con_curva(y_test, clases) -> list[int]:
+    """
+    Qué clases del modelo admiten curva ROC y Precision-Recall, como posiciones en `clases`
+    (las columnas de predict_proba). En binario solo se traza la segunda.
+
+    Cada curva es de una clase contra el resto: necesita casos de ella y casos de otras.
+    """
+    y_test = np.asarray(y_test)
+    candidatas = [1] if len(clases) == 2 else range(len(clases))
+    return [i for i in candidatas if 0 < np.sum(y_test == clases[i]) < len(y_test)]
+
+
 def calcular_curvas_roc_completas(y_test, y_prob, clases):
     """
     Calcula curvas ROC para clasificación binaria y multiclase.
     
     Args:
         y_test: Etiquetas verdaderas
-        y_prob: Probabilidades predichas
-        clases: Lista de clases
+        y_prob: Probabilidades predichas, una columna por clase del modelo
+        clases: Clases del modelo (classes_), en el orden de esas columnas
         
     Returns:
-        dict: Diccionario con datos de curvas ROC y AUC
+        dict: Diccionario con datos de curvas ROC y AUC. El promedio es de las clases con curva
     """
     from sklearn.metrics import roc_curve, auc
-    from sklearn.preprocessing import label_binarize
-    import scipy.sparse as sp
     
     try:
-        es_multiclase = len(clases) > 2
-        
-        if es_multiclase:
-            # Para multiclase, binarizar las etiquetas
-            y_bin = label_binarize(y_test, classes=np.unique(y_test))
-            
-            # Convertir a array denso si es matriz sparse
-            if sp.issparse(y_bin):
-                y_bin = sp.csr_matrix(y_bin).toarray()
-            else:
-                y_bin = np.array(y_bin)
-            
-            # Calcular AUC para cada clase
-            aucs = []
-            curvas_roc = {}
-            
-            for i, clase in enumerate(clases):
-                fpr, tpr, _ = roc_curve(y_bin[:, i], y_prob[:, i])
-                auc_valor = auc(fpr, tpr)
-                aucs.append(auc_valor)
-                curvas_roc[str(clase)] = {
-                    'fpr': fpr.tolist(),
-                    'tpr': tpr.tolist(),
-                    'auc': auc_valor
-                }
-            
-            auc_promedio = np.mean(aucs)
-            
+        y_test = np.asarray(y_test)
+        curvas_roc = {}
+        for i in posiciones_con_curva(y_test, clases):
+            fpr, tpr, _ = roc_curve(y_test == clases[i], y_prob[:, i])
+            curvas_roc[str(clases[i])] = {'fpr': fpr.tolist(), 'tpr': tpr.tolist(), 'auc': auc(fpr, tpr)}
+        aucs = [curva['auc'] for curva in curvas_roc.values()]
+
+        if len(clases) > 2:
             return {
                 'es_multiclase': True,
-                'auc_promedio': auc_promedio,
+                'auc_promedio': np.mean(aucs),
                 'aucs_por_clase': aucs,
                 'curvas_roc': curvas_roc
             }
-        else:
-            # Para binario, usar la probabilidad de la clase positiva
-            if len(y_prob.shape) > 1 and y_prob.shape[1] > 1:
-                y_prob_pos = y_prob[:, 1]
-            else:
-                y_prob_pos = y_prob
-            
-            fpr, tpr, _ = roc_curve(y_test, y_prob_pos)
-            auc_valor = auc(fpr, tpr)
-            
-            return {
-                'es_multiclase': False,
-                'auc_valor': auc_valor,
-                'fpr': fpr.tolist(),
-                'tpr': tpr.tolist()
-            }
+        curva = curvas_roc[str(clases[1])]
+        return {'es_multiclase': False, 'auc_valor': curva['auc'], 'fpr': curva['fpr'], 'tpr': curva['tpr']}
             
     except Exception as e:
         log_audit(

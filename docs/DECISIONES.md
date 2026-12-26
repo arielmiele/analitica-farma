@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Curvas ROC y Precision-Recall por clase del modelo (PEN-12)
+- **Contexto:** las curvas tomaban las clases del test, no del modelo, y la comparación ROC no existe en multiclase: fallaba con cada modelo y auditaba un aviso en cada redibujo.
+- **Decisión:** las clases son las del modelo (`classes_`), cada una contra el resto, y solo se trazan las que tienen casos a favor y en contra en el test; las demás se nombran en pantalla. En multiclase, «Comparar Modelos» avisa que la comparación es solo para binaria.
+- **Descartado:** una curva por modelo con el promedio macro uno contra todos: más código y un promedio que explicar, para una vista que las métricas ya cubren.
+- **Consecuencias:** en multiclase la pestaña «Comparar Modelos» queda solo con el aviso. El AUC del texto es el promedio de las clases con curva.
+
 ### Progreso, avisos y matriz de confusión (ST-6, etapas P, E y F)
 - **Contexto:** al aplicar el flujo guiado quedaban tres cosas por resolver: los cálculos largos no mostraban avance, cambiar de dataset o de configuración descartaba trabajo sin avisar, y el texto de la matriz de confusión no tenía sentido con la matriz normalizada.
 - **Decisión:**

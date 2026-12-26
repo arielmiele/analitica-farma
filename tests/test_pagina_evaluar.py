@@ -130,7 +130,7 @@ def test_la_matriz_muestra_la_clase_que_el_modelo_predice_y_el_test_no_tiene():
 
     assert list(datos["etiquetas_matriz"]) == [0, 1, 2]
     assert datos["nombres_matriz"] == ["a", "b", "c"]
-    assert datos["nombres"] == ["a", "c"]  # lo que usan las curvas no cambia
+    assert datos["nombres"] == ["a", "b", "c"]  # las curvas usan las clases del modelo
 
 
 def test_el_grafico_y_el_texto_de_la_matriz_nombran_la_clase_que_solo_se_predice(ids, auditoria):
@@ -147,6 +147,46 @@ def test_el_grafico_y_el_texto_de_la_matriz_nombran_la_clase_que_solo_se_predice
     assert [t.get_text() for t in figura.axes[0].get_xticklabels()] == ["a", "b", "c"]
     assert all(f"**{nombre}**" in texto for nombre in nombres)
     assert not [r for r in auditoria if r["accion"].startswith("ERROR")]
+
+
+def _tres_clases(en_el_test):
+    """Un modelo que conoce tres clases, evaluado con un test que tiene solo las indicadas."""
+    resultados = _con_nombres(_resultados("clasificacion"), ["a", "b", "c"])
+    X = np.random.default_rng(1).normal(size=(90, 2))
+    y = np.digitize(X[:, 0], [-0.5, 0.5])
+    resultados["modelos_exitosos"][0]["modelo_objeto"] = LogisticRegression().fit(X, y)
+    filas = np.isin(y, en_el_test)
+    return {**resultados, "X_test": X[filas].tolist(), "y_test": y[filas].tolist()}
+
+
+@pytest.mark.parametrize("en_el_test, sin_curva", [([0, 1, 2], None), ([0, 2], "b"), ([0, 1], "c")])
+def test_en_multiclase_la_pagina_no_falla_ni_ensucia_la_auditoria(auditoria, en_el_test, sin_curva):
+    pagina = _pagina(_tres_clases(en_el_test))
+
+    assert not pagina.exception and not pagina.error
+    assert len(pagina.get("image")) == 4  # métricas, matriz, ROC y Precision-Recall
+    assert any("solo está disponible en clasificación binaria" in i.value for i in pagina.info)
+    notas = [c.value for c in pagina.caption if c.value.startswith("Sin curva para")]
+    assert notas == ([f"Sin curva para {sin_curva}: no hay casos en los datos de prueba."] * 2 if sin_curva else [])
+    assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]
+
+    auditoria.clear()
+    pagina.run()
+
+    assert auditoria == []
+
+
+def test_con_una_sola_clase_en_el_test_se_avisa_en_lugar_de_dibujar(auditoria):
+    resultados = _resultados("clasificacion")
+    filas = [i for i, y in enumerate(resultados["y_test"]) if y == 0]
+    resultados.update({c: [resultados[c][i] for i in filas] for c in ("X_test", "y_test")})
+
+    pagina = _pagina(resultados)
+
+    assert not pagina.exception and not pagina.error
+    assert len(pagina.get("image")) == 2  # métricas y matriz
+    assert sum("casos de las dos clases" in w.value for w in pagina.warning) == 3
+    assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]
 
 
 def test_listar_los_modelos_no_los_carga(monkeypatch, auditoria):
