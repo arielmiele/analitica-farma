@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-26 · PEN-12 · Curvas ROC y Precision-Recall
+- **Qué cambió:** las curvas usan las clases del modelo (`classes_`) y cada una su columna de probabilidad (`evaluador.posiciones_con_curva`). Si el test no tiene una clase, se nombra en pantalla; si no hay nada que trazar, se avisa en lugar del gráfico. En multiclase cada clase se dibuja una sola vez y «Comparar Modelos» avisa que solo existe en binaria. Desaparece el parámetro `multi_clase`.
+- **Por qué:** con una clase ausente del test la página fallaba o, sin avisar, mostraba curvas de la columna equivocada; en multiclase la leyenda repetía cada clase y la comparación auditaba `WARNING_ROC_MODELO` en cada redibujo.
+- **Resultado medible:** tests 320 → 338; curvas por clase en multiclase 2 → 1.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. Verificación manual en Edge sobre una copia aislada (SQLite, CSV sintéticos): multiclase con una clase de una fila ausente del test, y binario completo hasta el reporte, sin filas `ERROR_*` ni `WARNING_ROC_*`.
+- **Rompe:** `generar_curva_roc` y `generar_curva_precision_recall` piden `etiquetas`; `calcular_curvas_roc_completas` espera las etiquetas del modelo, no nombres.
+
 ### 2026-12-21 · PEN-2 · Defectos de la matriz de confusión
 - **Qué cambió:** la matriz dibuja una sola barra de color, con su etiqueta. El gráfico, los conteos del texto y los nombres usan las mismas etiquetas, que incluyen las clases que el modelo predice aunque no estén en el test (`etiquetas_matriz` y `nombres_matriz` en `services/evaluacion.datos_de_prueba`; parámetro `etiquetas` en `generar_matriz_confusion` y `calcular_matriz_confusion_detallada`).
 - **Por qué:** con una clase predicha ausente del test, el gráfico salía como figura de error, se auditaba `ERROR_MATRIZ_CONFUSION` y el texto fallaba con `IndexError`; con la ausente en el medio, los nombres habrían quedado corridos.
