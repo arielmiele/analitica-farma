@@ -57,10 +57,31 @@ def test_curva_roc_binaria_usa_la_probabilidad_de_la_segunda_clase():
 def test_curva_roc_multiclase_da_un_auc_por_clase():
     reales = [0, 1, 2, 0, 1, 2]
 
-    curvas = evaluador.calcular_curvas_roc_completas(reales, np.eye(3)[reales], ["a", "b", "c"])
+    curvas = evaluador.calcular_curvas_roc_completas(reales, np.eye(3)[reales], [0, 1, 2])
 
     assert curvas["aucs_por_clase"] == [1.0, 1.0, 1.0]
-    assert set(curvas["curvas_roc"]) == {"a", "b", "c"}
+    assert set(curvas["curvas_roc"]) == {"0", "1", "2"}
+
+
+@pytest.mark.parametrize("clases, reales, posiciones", [
+    ([0, 1], [0, 1, 1], [1]),
+    ([0, 1], [0, 0, 0], []),           # el test no tiene la clase positiva
+    ([0, 1], [1, 1, 1], []),           # ni nada contra qué compararla
+    ([0, 1], [0, 1, 2], [1]),          # la 2 no la conoce el modelo: cuenta como negativa
+    ([0, 1, 2], [0, 2, 0], [0, 2]),
+    ([0, 1, 2], [1, 1, 1], []),
+])
+def test_solo_tienen_curva_las_clases_con_casos_a_favor_y_en_contra(clases, reales, posiciones):
+    assert evaluador.posiciones_con_curva(reales, clases) == posiciones
+
+
+def test_curva_roc_con_una_clase_ausente_usa_la_columna_de_cada_clase():
+    reales = [0, 2, 3, 0, 2, 3]  # la 1 está en el modelo y no en el test
+
+    curvas = evaluador.calcular_curvas_roc_completas(reales, np.eye(4)[reales], [0, 1, 2, 3])
+
+    assert curvas["aucs_por_clase"] == [1.0, 1.0, 1.0]
+    assert set(curvas["curvas_roc"]) == {"0", "2", "3"}
 
 
 def test_la_comparacion_de_regresion_omite_el_modelo_que_no_predice(auditoria):

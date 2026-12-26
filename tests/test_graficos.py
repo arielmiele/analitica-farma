@@ -35,20 +35,49 @@ def test_graficos_de_clasificacion(clases, ids, auditoria):
     modelo = LogisticRegression().fit(X, y)
     probabilidades = modelo.predict_proba(X)
     nombres = [f"c{i}" for i in range(clases)]
-    multiclase = clases > 2
+    etiquetas = modelo.classes_
 
     for figura in (
         graficos_clasificacion.generar_matriz_confusion(y, modelo.predict(X), clases=nombres, **ids),
         graficos_clasificacion.generar_curva_roc(
-            y, probabilidades, clases=nombres, multi_clase=multiclase, **ids),
+            y, probabilidades, etiquetas=etiquetas, clases=nombres, **ids),
         graficos_clasificacion.generar_curva_precision_recall(
-            y, probabilidades, clases=nombres, multi_clase=multiclase, **ids),
+            y, probabilidades, etiquetas=etiquetas, clases=nombres, **ids),
     ):
         _sin_errores(figura, auditoria)
 
-    if not multiclase:
+    if clases == 2:
         figura = graficos_clasificacion.comparar_modelos_roc({"m": {"modelo": modelo}}, X, y, **ids)
         _sin_errores(figura, auditoria)
+
+
+@pytest.mark.parametrize("en_el_test, esperadas", [
+    ([0, 1, 2], ["a", "b", "c"]),
+    ([0, 2], ["a", "c"]),
+    ([0, 1], ["a", "b"]),
+])
+@pytest.mark.parametrize("generar", [
+    graficos_clasificacion.generar_curva_roc, graficos_clasificacion.generar_curva_precision_recall,
+])
+def test_hay_una_curva_por_clase_que_esta_en_el_test(generar, en_el_test, esperadas, ids, auditoria):
+    reales = np.array(en_el_test * 4)
+
+    figura = generar(reales, np.eye(3)[reales], etiquetas=[0, 1, 2], clases=["a", "b", "c"], **ids)
+
+    _sin_errores(figura, auditoria)
+    leyenda = [t.get_text() for t in figura.axes[0].get_legend().get_texts()]
+    assert [t.split(" (")[0] for t in leyenda if not t.startswith("Aleatorio")] == esperadas
+
+
+def test_la_comparacion_admite_en_el_test_una_clase_que_el_modelo_no_conoce(ids, auditoria):
+    X = np.random.default_rng(0).normal(size=(30, 2))
+    modelo = LogisticRegression().fit(X, np.arange(30) % 2)
+
+    figura = graficos_clasificacion.comparar_modelos_roc({"m": {"modelo": modelo}}, X, np.arange(30) % 3, **ids)
+
+    _sin_errores(figura, auditoria)
+    assert not [r for r in auditoria if r["accion"].startswith("WARNING")]
+    assert len(figura.axes[0].lines) == 2  # la del modelo y la de referencia
 
 
 @pytest.mark.parametrize("normalizar", [None, "true"])

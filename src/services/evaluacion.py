@@ -94,7 +94,9 @@ def datos_de_prueba(resultados: dict, modelo: dict) -> dict | None:
     X_test = np.asarray(resultados["X_test"])
     y_test = np.asarray(resultados["y_test"])
     estimador = modelo["modelo_objeto"]
-    clases = np.unique(y_test)
+    # Las del modelo, una por columna de predict_proba: el test puede no tenerlas todas.
+    # Un regresor no tiene classes_
+    clases = getattr(estimador, "classes_", np.unique(y_test))
     y_pred = estimador.predict(X_test)
     # La matriz de confusión tiene una fila por cada clase real o predicha: el modelo puede
     # predecir una que no está en el test, y sus nombres tienen que coincidir con las filas
