@@ -6,6 +6,7 @@ import numpy as np
 from typing import List, Tuple, Optional
 from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
+from src.datos.fechas import es_columna_fecha, leer_fechas
 from src.modelos.particion import aviso_pocas_muestras, revisar_estratificacion
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
@@ -15,19 +16,10 @@ FECHAS_CONVERTIR = "Convertir automáticamente"
 FECHAS_ELIMINAR = "Eliminar columnas de fecha"
 FECHAS_MANTENER = "Mantener como están (podría causar errores)"
 
-_PATRON_FECHA = r"\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}[-/]\d{1,2}[-/]\d{2}"
-
 
 def detectar_columnas_fecha(X: pd.DataFrame) -> List[str]:
-    """Columnas de fecha, ya sea por tipo o porque sus primeros textos lo parecen."""
-    columnas = []
-    for columna in X.columns:
-        if X[columna].dtype == "datetime64[ns]":
-            columnas.append(columna)
-        elif X[columna].dtype == "object":
-            if any(X[columna].dropna().astype(str).iloc[:5].str.match(_PATRON_FECHA)):
-                columnas.append(columna)
-    return columnas
+    """Columnas de fecha, ya sea por tipo o porque todos sus textos se leen como fecha."""
+    return [columna for columna in X.columns if es_columna_fecha(X[columna])]
 
 
 def tratar_fechas(X: pd.DataFrame, columnas: List[str], opcion: str) -> Tuple[pd.DataFrame, dict]:
@@ -47,9 +39,7 @@ def tratar_fechas(X: pd.DataFrame, columnas: List[str], opcion: str) -> Tuple[pd
     X = X.copy()
     for columna in columnas:
         try:
-            fechas = X[columna]
-            if fechas.dtype != "datetime64[ns]":
-                fechas = pd.to_datetime(fechas, errors="coerce")
+            fechas = leer_fechas(X[columna])[0]
             X[f"{columna}_año"] = fechas.dt.year
             X[f"{columna}_mes"] = fechas.dt.month
             X[f"{columna}_dia"] = fechas.dt.day
@@ -178,70 +168,23 @@ def preparar_datos_para_ml(X: pd.DataFrame, id_sesion: str, usuario: str) -> pd.
 
     # Identificar columnas de fecha y convertirlas a características numéricas
     for columna in X_preprocesado.columns:
-        # Detectar columnas de tipo datetime
-        if pd.api.types.is_datetime64_any_dtype(X_preprocesado[columna]):
-            log_audit(
-                usuario=usuario,
-                accion="PROCESAR_DATETIME",
-                entidad="entrenador",
-                id_entidad=columna,
-                detalles=f"Procesando columna datetime: {columna}",
-                id_sesion=id_sesion
-            )
-            
-            # Extraer componentes útiles de la fecha
-            X_preprocesado[f"{columna}_año"] = X_preprocesado[columna].dt.year
-            X_preprocesado[f"{columna}_mes"] = X_preprocesado[columna].dt.month
-            X_preprocesado[f"{columna}_dia"] = X_preprocesado[columna].dt.day
-            
-            # Eliminar columna original de datetime
-            X_preprocesado = X_preprocesado.drop(columns=[columna])
-            
-        # Intentar convertir columnas de texto con formato de fecha
-        elif X_preprocesado[columna].dtype == 'object':
-            # Comprobar si parece una fecha
-            try:
-                # Intentar parsear como fecha una muestra de valores
-                muestra = X_preprocesado[columna].dropna().head(5)
-                fechas_validas = True
-                
-                for valor in muestra:
-                    try:
-                        pd.to_datetime(valor)
-                    except (ValueError, TypeError, OverflowError):
-                        # Detección: un valor que no es fecha descarta la columna
-                        fechas_validas = False
-                        break
-                
-                if fechas_validas:
-                    log_audit(
-                        usuario=usuario,
-                        accion="CONVERTIR_FECHA",
-                        entidad="entrenador",
-                        id_entidad=columna,
-                        detalles=f"Convirtiendo columna con formato de fecha: {columna}",
-                        id_sesion=id_sesion
-                    )
-                    # Convertir a datetime y extraer componentes
-                    fechas = pd.to_datetime(X_preprocesado[columna], errors='coerce')
-                    
-                    # Solo procesar si se pudieron convertir la mayoría de los valores
-                    if fechas.isna().mean() < 0.3:  # Si menos del 30% son NaN
-                        X_preprocesado[f"{columna}_año"] = fechas.dt.year
-                        X_preprocesado[f"{columna}_mes"] = fechas.dt.month
-                        X_preprocesado[f"{columna}_dia"] = fechas.dt.day
-                        
-                        # Eliminar columna original
-                        X_preprocesado = X_preprocesado.drop(columns=[columna])
-            except Exception as e:
-                log_audit(
-                    usuario=usuario,
-                    accion="WARNING_CONVERTIR_FECHA",
-                    entidad="entrenador",
-                    id_entidad=columna,
-                    detalles=f"No se pudo convertir la columna {columna} a fecha: {str(e)}",
-                    id_sesion=id_sesion
-                )
+        lectura = leer_fechas(X_preprocesado[columna])
+        if lectura is None:
+            continue
+        fechas, formato = lectura
+        log_audit(
+            usuario=usuario,
+            accion="CONVERTIR_FECHA" if formato else "PROCESAR_DATETIME",
+            entidad="entrenador",
+            id_entidad=columna,
+            detalles=f"Convirtiendo columna de fecha: {columna}" + (f" (formato {formato})" if formato else ""),
+            id_sesion=id_sesion
+        )
+        # Extraer componentes útiles de la fecha
+        X_preprocesado[f"{columna}_año"] = fechas.dt.year
+        X_preprocesado[f"{columna}_mes"] = fechas.dt.month
+        X_preprocesado[f"{columna}_dia"] = fechas.dt.day
+        X_preprocesado = X_preprocesado.drop(columns=[columna])
     
     # Convertir columnas categóricas (object/category) a numéricas usando one-hot encoding
     columnas_objeto = X_preprocesado.select_dtypes(include=['object', 'category']).columns

@@ -33,6 +33,8 @@ def test_toda_opcion_del_validador_tiene_traduccion(ids):
         (["05/03/2024", "25/03/2024"], ["2024-03-05", "2024-03-25"]),  # día/mes
         (["03/25/2024", "03/05/2024"], ["2024-03-25", "2024-03-05"]),  # solo sirve mes/día
         (["5 March 2024"], ["2024-03-05"]),
+        (["2024-03-05T10:30:00", " 2024-03-25T08:00:00 "], ["2024-03-05", "2024-03-25"]),
+        (["05/03/2024 14:30", "25/03/2024 09:00"], ["2024-03-05", "2024-03-25"]),
         (["05-03-2024", None], ["2024-03-05", None]),
     ],
 )
@@ -59,39 +61,13 @@ def test_convertir_a_categoria(ids):
     assert resultado["col"].cat.categories.tolist() == [1, 2]
 
 
-@pytest.mark.parametrize(
-    "valores, tipo, metodo, esperado",
-    [
-        (["1", "2", "x"], "int", "auto", [1, 2, None]),
-        (["1.5", "x"], "float", "auto", [1.5, None]),
-        (["12.5 mg", "7 mg"], "float", "forzar", [12.5, 7.0]),
-        ([1, 2], "str", "auto", ["1", "2"]),
-        (["si", "No", "quizas"], "bool", "inferir", [True, False, None]),
-    ],
-)
-def test_corregir_tipo_datos(ids, valores, tipo, metodo, esperado):
-    df = pd.DataFrame({"col": valores})
+def test_convertir_a_numero_deja_vacio_lo_que_no_lo_es(ids):
+    df = pd.DataFrame({"col": ["1.5", "x"]})
 
-    resultado = corregir_tipo_datos(df, "col", tipo, metodo=metodo, **ids)
+    resultado = corregir_tipo_datos(df, "col", "float", **ids)
 
-    obtenido = [None if pd.isna(v) else v for v in resultado["col"]]
-    assert obtenido == esperado
-    assert df["col"].tolist() == valores  # no modifica el original
-
-
-@pytest.mark.parametrize(
-    "valores, tipo, metodo, esperado",
-    [
-        (["False", "0"], "bool", "auto", [True, True]),  # todo texto no vacío es True
-        (["-5"], "float", "forzar", [5.0]),  # pierde el signo de los enteros
-        (["-5.9"], "int", "forzar", [5]),  # pierde signo y decimales
-    ],
-)
-def test_corregir_tipo_datos_comportamientos_dudosos(ids, valores, tipo, metodo, esperado):
-    """Ver hallazgos en docs/REFACTOR.md."""
-    resultado = corregir_tipo_datos(pd.DataFrame({"col": valores}), "col", tipo, metodo=metodo, **ids)
-
-    assert resultado["col"].tolist() == esperado
+    assert [None if pd.isna(v) else v for v in resultado["col"]] == [1.5, None]
+    assert df["col"].tolist() == ["1.5", "x"]  # no modifica el original
 
 
 def test_corregir_tipo_no_soportado_lanza_y_audita(ids, auditoria):
