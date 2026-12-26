@@ -16,7 +16,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-2 | Defectos de la matriz de confusión | E2, E3 | — | no | Terminado |
 | PEN-12 | Curvas ROC y Precision-Recall con una clase ausente del test; comparación ROC en multiclase | H1, H2 | — | sí | Terminado |
 | PEN-3 | Validación cruzada correcta | B1, B2, B4, B5 | — | sí | Terminado |
-| PEN-4 | Fechas y conversión de tipos | C1 a C3, G1 | — | sí | Pendiente |
+| PEN-4 | Fechas y conversión de tipos | C1 a C3, G1 | — | sí | Terminado |
 | PEN-5 | Trazabilidad de la recomendación y del entrenamiento | D1 a D4 | — | sí | Pendiente |
 | PEN-6 | Imputación sin fuga | B3 | PEN-3 | sí | Pendiente |
 | PEN-7 | Avisos que faltan al descartar trabajo | E1 | — | sí | Pendiente |
@@ -46,6 +46,7 @@ Terminado; las decisiones están en DECISIONES.md.
 - **B5** La métrica, los folds, los puntos, la semilla y el paralelismo de la configuración no se usan. *Decisión:* que funcionen o quitarlos de la pantalla.
 
 ### PEN-4 · Fechas y conversión de tipos
+Terminado; las decisiones están en DECISIONES.md.
 - **C1** El validador, el transformador y el entrenador leen `05/03/2024` como mes/día. Ver también la decisión de #16.
 - **C2** La detección de columnas de fecha mira 5 valores al azar: el resultado cambia entre ejecuciones.
 - **C3** Falsos positivos: un número en una columna llamada `mes` se toma por fecha de 1970, `99/99/9999` pasa por posible fecha, y la sugerencia de extraer variables de una fecha válida cuenta como problema.
