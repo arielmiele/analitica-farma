@@ -136,6 +136,66 @@ def test_la_validacion_cruzada_usa_la_metrica_del_benchmarking(datos, ids, extra
     assert analisis["learning_curves"]["scoring_metric"] == esperada
 
 
+def _validar(datos, ids, benchmarking=None, **opciones):
+    X, y = datos
+    modelo = make_pipeline(StandardScaler(), LogisticRegression()).fit(X.to_numpy(), y)
+    base = {"X_test": X.to_numpy()[:20].tolist(), "y_test": y.iloc[:20].tolist(), "tipo_problema": "clasificacion"}
+    return validacion_cruzada.generar_analisis_completo_validacion_cruzada(
+        {"nombre": "m", "modelo_objeto": modelo, "metricas": {}}, {**base, **(benchmarking or {})}, **opciones, **ids
+    )
+
+
+def test_el_benchmarking_guarda_el_entrenamiento_y_la_validacion_lo_usa(datos, ids, guardado, monkeypatch):
+    X, y = datos
+    _solo_logistica(monkeypatch)
+    persistido = []
+    monkeypatch.setattr(entrenador, "insertar_benchmarking_modelos", lambda r, *_: persistido.append(r) or 7)
+
+    resultados = entrenador.ejecutar_benchmarking(X, y, **ids)
+
+    assert len(persistido[0]["X_train"]) == len(persistido[0]["y_train"]) == 80
+    assert isinstance(persistido[0]["X_train"], list)  # se guarda serializado
+    analisis = _validar(datos, ids, {"X_train": resultados["X_train"], "y_train": resultados["y_train"]})
+    assert analisis["datos_disponibles"]["origen"] == "entrenamiento"
+    assert analisis["datos_disponibles"]["filas"] == 80
+
+
+def test_un_benchmarking_anterior_se_valida_con_la_prueba(datos, ids):
+    X, y = datos
+    analisis = _validar((X, y), ids, {"X_test": X.to_numpy().tolist(), "y_test": y.tolist()})
+
+    assert analisis["datos_disponibles"]["origen"] == "prueba"
+    assert analisis["datos_disponibles"]["filas"] == 100
+
+
+def test_se_usan_los_folds_y_los_puntos_elegidos(datos, ids):
+    X, y = datos
+    analisis = _validar(datos, ids, {"X_train": X.to_numpy().tolist(), "y_train": y.tolist()}, cv_folds=4, n_puntos=6)
+
+    assert len(analisis["cv_scores"]) == 4
+    assert len(analisis["learning_curves"]["train_sizes"]) == 6
+
+
+def test_las_curvas_mezclan_las_filas_antes_de_recortar(datos, ids, auditoria):
+    X, y = datos
+    orden = np.argsort(y.to_numpy(), kind="stable")  # como un CSV agrupado por clase
+    analisis = _validar(datos, ids, {"X_train": X.to_numpy()[orden].tolist(), "y_train": y.iloc[orden].tolist()})
+
+    curvas = analisis["learning_curves"]
+    assert len(curvas["train_sizes"]) == 10
+    assert not np.isnan(curvas["validation_scores_mean"] + [curvas["max_gap"]]).any()
+
+
+@pytest.mark.parametrize("sobreajuste, reducir, aumentar", [("posible", True, False), ("improbable", False, True)])
+def test_no_se_pide_a_la_vez_reducir_y_aumentar_la_complejidad(ids, sobreajuste, reducir, aumentar):
+    textos = " ".join(validacion_cruzada.generar_recomendaciones_avanzadas(
+        {"overfitting": sobreajuste, "underfitting": "posible"}, {}, {"final_gap": 0.3}, **ids
+    ))
+
+    assert ("Reducir la complejidad" in textos) is reducir
+    assert ("Aumentar la complejidad" in textos) is aumentar
+
+
 def test_shap_explica_el_estimador_con_los_datos_escalados(datos, ids, monkeypatch, auditoria):
     X, y = datos
     modelo = make_pipeline(StandardScaler(), LogisticRegression()).fit(X.to_numpy(), y)
@@ -232,3 +292,19 @@ def test_explicar_solo_avisa_si_cambio_la_seleccion(datos, monkeypatch, seleccio
     assert not pagina.error
     assert any("Explicación generada" in mensaje.value for mensaje in pagina.success)
     assert any("difiere" in aviso.value for aviso in pagina.warning) == avisa
+
+
+@pytest.mark.parametrize("extra, avisa", [({}, True), ({"X_train": [[1.0]], "y_train": [1]}, False)])
+def test_la_pagina_avisa_cuando_solo_puede_validar_con_la_prueba(monkeypatch, extra, avisa):
+    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda **_: None)
+    resultados = {
+        "modelos_exitosos": [{"nombre": "m", "modelo_objeto": object()}], "tipo_problema": "regresion",
+        "variable_objetivo": "y", "total_filas": 10, "X_test": [[1.0]], "y_test": [1], **extra,
+    }
+
+    pagina = _pagina("07_Validacion_Cruzada.py", resultados_benchmarking=resultados)
+
+    assert not pagina.exception
+    assert any("anterior y se valida con los datos de prueba" in i.value for i in pagina.info) is avisa
+    assert [s.label for s in pagina.slider] == ["**Número de folds para CV:**", "**Puntos en curva de aprendizaje:**"]
+    assert not pagina.selectbox or all("Métrica" not in s.label for s in pagina.selectbox)

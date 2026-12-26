@@ -58,6 +58,12 @@ def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, i
             if resultados_benchmarking.get('tiene_label_encoder'):
                 st.write("**Codificación:** Aplicada (clasificación)")
     
+    if resultados_benchmarking.get('X_train') is None:
+        st.info(
+            "Este entrenamiento es anterior y se valida con los datos de prueba, que son pocos. "
+            "Entrenar de nuevo permite validar con los datos de entrenamiento."
+        )
+
     # Botón para ejecutar análisis
     if st.button("🔬 **Ejecutar Análisis Completo de Validación**", type="primary"):
         nombre = modelo.get('nombre', 'N/A')
@@ -88,7 +94,8 @@ def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_ses
             
             # Usar la función de lógica de negocio del módulo de modelos
             resultados_curvas = generar_analisis_completo_validacion_cruzada(
-                modelo, resultados_benchmarking, id_sesion, usuario, al_avanzar=al_avanzar
+                modelo, resultados_benchmarking, id_sesion, usuario, al_avanzar=al_avanzar,
+                cv_folds=config['cv_folds'], n_puntos=config['n_puntos']
             )
             
             if 'error' in resultados_curvas:

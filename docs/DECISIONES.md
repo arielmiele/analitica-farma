@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Con qué datos se valida y qué se configura (PEN-3)
+- **Contexto:** la validación cruzada y las curvas usaban solo los datos de prueba, y ninguno de los cinco controles de la página llegaba al cálculo.
+- **Decisión:** se valida con los datos de entrenamiento, que el benchmarking pasa a guardar (`X_train`, `y_train`). Funcionan los folds y los puntos de la curva; se quitan métrica, semilla y procesamiento. La métrica es la del entrenamiento.
+- **Descartado:** seguir con la prueba y avisarlo (el defecto quedaba); quitar los cinco controles; hacer funcionar los cinco (`precision`, `recall` y `roc_auc` necesitan variantes en multiclase y no aplican a regresión).
+- **Consecuencias:** cada entrenamiento guardado ocupa más, porque guarda todas las filas. Los anteriores se validan con la prueba y la página lo avisa. Los puntajes y las curvas no se comparan con los de antes.
+
 ### Curvas ROC y Precision-Recall por clase del modelo (PEN-12)
 - **Contexto:** las curvas tomaban las clases del test, no del modelo, y la comparación ROC no existe en multiclase: fallaba con cada modelo y auditaba un aviso en cada redibujo.
 - **Decisión:** las clases son las del modelo (`classes_`), cada una contra el resto, y solo se trazan las que tienen casos a favor y en contra en el test; las demás se nombran en pantalla. En multiclase, «Comparar Modelos» avisa que la comparación es solo para binaria.
