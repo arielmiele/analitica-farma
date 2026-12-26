@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-26 · PEN-3 · Validación cruzada correcta
+- **Qué cambió:** el benchmarking guarda `X_train` e `y_train`, y la validación cruzada y las curvas los usan (`validacion_cruzada.datos_para_validar`). Las curvas mezclan las filas y descartan los tamaños sin valor. Folds y puntos llegan al cálculo; se quitaron métrica, semilla y procesamiento. Con sobreajuste y subajuste a la vez solo se dan los consejos del primero. «Información de datos» muestra con qué datos se validó y su tamaño (antes, siempre `N/A`).
+- **Por qué:** el diagnóstico salía del 20 % de prueba, los tamaños chicos podían tener una sola clase, los controles no hacían nada y los consejos se contradecían.
+- **Resultado medible:** tests 338 → 346; controles sin efecto 5 → 0.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. Verificación manual en Edge sobre una copia aislada (SQLite, CSV sintético de 300 filas ordenado por clase): validación con 240 filas de entrenamiento, 5 y 7 folds, aviso con un entrenamiento sin `X_train`, reporte generado y sin filas `ERROR_*`.
+- **Rompe:** los puntajes de validación cruzada y las curvas no se comparan con los anteriores; `configurar_validacion` pide los resultados del benchmarking.
+
 ### 2026-12-26 · PEN-12 · Curvas ROC y Precision-Recall
 - **Qué cambió:** las curvas usan las clases del modelo (`classes_`) y cada una su columna de probabilidad (`evaluador.posiciones_con_curva`). Si el test no tiene una clase, se nombra en pantalla; si no hay nada que trazar, se avisa en lugar del gráfico. En multiclase cada clase se dibuja una sola vez y «Comparar Modelos» avisa que solo existe en binaria. Desaparece el parámetro `multi_clase`.
 - **Por qué:** con una clase ausente del test la página fallaba o, sin avisar, mostraba curvas de la columna equivocada; en multiclase la leyenda repetía cada clase y la comparación auditaba `WARNING_ROC_MODELO` en cada redibujo.
@@ -277,7 +284,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
 | Los valores faltantes se imputan con la media de todo el dataset antes de partirlo (#14; por lectura) | `entrenador.preparar_datos_para_ml` | Fuga menor de test y de pliegues |
-| La métrica, los folds, los puntos, la semilla y el paralelismo de la configuración no se usan (#14) | `07_Validacion_Cruzada`, `ui/validacion_cruzada` | Controles sin efecto |
 | La validación de fechas, la extracción de variables y el entrenamiento leen el texto de una fecha como mes/día (detectado en #16; sin test). Convertir antes la columna lo evita | `validador`, `transformador`, `entrenador` | Fechas día/mes mal interpretadas |
 | La detección de columnas de fecha mira 5 valores al azar (#16; por lectura) | `validador.validar_tipos_datos` | Con algunos valores inválidos, la opción de convertir aparece o no según la ejecución |
 | La sugerencia de extraer variables de una fecha válida se cuenta como problema (verificación de #16) | `validador.validar_fechas` | Cartel rojo aunque no haya errores |
@@ -293,9 +299,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Pedir la recomendación y seleccionar un modelo se auditan dos veces (`RECOMENDACION_MODELO` y `SELECCION_MODELO`, una por el servicio y otra por `recomendador`), y la elección no se guarda en la base (#10; visto de nuevo al cerrar ST-6) | `recomendador`, `services/recomendacion` | Filas duplicadas; la selección se pierde al cerrar sesión |
 | `limpiador` y `formateador` usan acciones en minúsculas, y algunas páginas ponen en `entidad` el archivo en vez del módulo (#2) | varios | Consultas de auditoría menos uniformes |
 | Un entrenamiento guardado se considera el mismo trabajo si coincide el objetivo, el tipo y las predictoras; no se compara el contenido del dataset (ST-6; el benchmarking guarda `id_dataset`, una huella que podría usarse) | `ui/entrenamiento.resultados_anteriores` | Con otro CSV de las mismas columnas se recupera un entrenamiento ajeno |
-| La validación cruzada y las curvas de aprendizaje usan solo los datos de prueba (ST-3; por lectura) | `modelos/validacion_cruzada.generar_analisis_completo_validacion_cruzada` | Diagnóstico de over/underfitting sobre una fracción de los datos (20 % por defecto) |
-| Las curvas de aprendizaje entrenan con las primeras filas sin mezclar (`random_state` se ignora sin `shuffle=True`): los tamaños chicos pueden tener una sola clase y fallar con `FitFailedWarning` (verificación de #12) | `modelos/validacion_cruzada` | Puntos de la curva sin valor |
-| Las recomendaciones de validación cruzada piden a la vez reducir y aumentar la complejidad del modelo (ST-4) | `07_Validacion_Cruzada` | Consejo contradictorio |
+| `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
 
 ## Verificación manual después de cada refactor
 

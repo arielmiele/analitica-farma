@@ -15,7 +15,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-1 | README al día y limpieza de ramas | F1, F2, F3 | — | no | Terminado |
 | PEN-2 | Defectos de la matriz de confusión | E2, E3 | — | no | Terminado |
 | PEN-12 | Curvas ROC y Precision-Recall con una clase ausente del test; comparación ROC en multiclase | H1, H2 | — | sí | Terminado |
-| PEN-3 | Validación cruzada correcta | B1, B2, B4, B5 | — | sí | Pendiente |
+| PEN-3 | Validación cruzada correcta | B1, B2, B4, B5 | — | sí | Terminado |
 | PEN-4 | Fechas y conversión de tipos | C1 a C3, G1 | — | sí | Pendiente |
 | PEN-5 | Trazabilidad de la recomendación y del entrenamiento | D1 a D4 | — | sí | Pendiente |
 | PEN-6 | Imputación sin fuga | B3 | PEN-3 | sí | Pendiente |
@@ -39,6 +39,7 @@ Cada fila de «Hallazgos» usa el código de este documento. «Dónde» y el efe
 - **E3** Una clase predicha que no está en el test hacía que el gráfico saliera como figura de error y que la interpretación lanzara `IndexError` (los nombres salían del test y la matriz, del test más las predicciones). Hecho: el gráfico, los conteos y los nombres usan las mismas etiquetas (`etiquetas_matriz`, `nombres_matriz` en `services/evaluacion.datos_de_prueba`).
 
 ### PEN-3 · Validación cruzada correcta
+Terminado; las decisiones están en DECISIONES.md.
 - **B1** La validación cruzada y las curvas usan solo los datos de prueba (20 % por defecto). *Decisión:* usar todos los datos de entrenamiento, o mantener la prueba con un aviso.
 - **B2** Las curvas de aprendizaje entrenan con las primeras filas sin mezclar; los tamaños chicos pueden tener una sola clase y fallan con `FitFailedWarning`.
 - **B4** Las recomendaciones piden a la vez reducir y aumentar la complejidad del modelo.
