@@ -18,12 +18,13 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-3 | Validación cruzada correcta | B1, B2, B4, B5 | — | sí | Terminado |
 | PEN-4 | Fechas y conversión de tipos | C1 a C3, G1 | — | sí | Terminado |
 | PEN-5 | Trazabilidad de la recomendación y del entrenamiento | D1 a D4 | — | sí | Terminado |
-| PEN-6 | Imputación sin fuga | B3 | PEN-3 | sí | Pendiente |
+| PEN-6 | Imputación sin fuga | B3 | PEN-3 | sí | Terminado |
 | PEN-7 | Avisos que faltan al descartar trabajo | E1 | — | sí | Pendiente |
 | PEN-8 | Pestañas y recálculo | E4 | — | sí | Pendiente |
 | PEN-9 | Reporte: secciones y regeneración | G2, G3 | PEN-5 | sí | Pendiente |
 | PEN-10 | Detalles de Streamlit sin fecha | E5 | — | no | Pendiente |
 | PEN-11 | Despliegue | A1 a A4 | las que se decida hacer antes | sí | Pendiente |
+| PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1, I2 | — | no | Pendiente |
 
 ## Detalle
 
@@ -62,6 +63,7 @@ Terminado; las decisiones están en DECISIONES.md.
 - *Decisión:* dónde se guarda la elección del modelo y si D3 se resuelve con `id_dataset`.
 
 ### PEN-6 · Imputación sin fuga
+Terminado; las decisiones están en DECISIONES.md.
 - **B3** Los faltantes se imputan con la media de todo el dataset antes de partirlo: fuga menor entre prueba y pliegues. Imputar dentro del `Pipeline` cambia las métricas y no se compara con lo guardado. Va después de PEN-3 porque ambos tocan la preparación de datos.
 
 ### PEN-7 · Avisos que faltan al descartar trabajo
@@ -92,6 +94,11 @@ La app no está desplegada. Antes de publicar:
 Terminado; la decisión de H2 está en DECISIONES.md. Hallados en PEN-2. Los dos rompen o ensucian la página de Evaluar con datos de clasificación comunes, por eso va antes de PEN-3.
 - **H1** Si el modelo conoce una clase que el test no tiene, la página falla en las curvas: `ValueError: y_true takes value in {0, 2} and pos_label is not specified`. Los nombres y las clases salen de `np.unique(y_test)`, pero `predict_proba` tiene una columna por clase del modelo. Pasa en la misma situación que E3 (clase rara y test chico), así que mientras no se arregle, la página entera falla en ese caso aunque la matriz ya esté bien. Es independiente de PEN-3.
 - **H2** En la pestaña «Comparar Modelos» con tres o más clases, `comparar_modelos_roc` falla con cada modelo (`multiclass format is not supported`) y audita un `WARNING_ROC_MODELO` por modelo **en cada redibujo** de la página (visto en la prueba de PEN-2: 9 filas en una sesión corta). Incumple la regla de que redibujar no duplica auditoría, y la pantalla no explica que la comparación no existe en multiclase. *Decisión:* avisar en pantalla que no está disponible, o calcular una curva por modelo (promedio uno contra todos), que sería más trabajo.
+
+### PEN-13 · Recomendar: modelo elegido y confirmación a la vista
+Vistos al probar PEN-5; agregada al cerrar PEN-6.
+- **I1** Al recuperar un entrenamiento, «Recomendar modelo» muestra el mejor del entrenamiento aunque el menú indique el modelo elegido.
+- **I2** El mensaje «seleccionado correctamente» desaparece enseguida, porque `app.py` redibuja al cambiar el menú. Otras páginas lo resuelven con `estado.guardar_aviso`.
 
 ## Fuera de este backlog
 

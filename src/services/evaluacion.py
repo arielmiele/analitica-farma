@@ -91,7 +91,7 @@ def datos_de_prueba(resultados: dict, modelo: dict) -> dict | None:
     """
     if "modelo_objeto" not in modelo:
         return None
-    X_test = np.asarray(resultados["X_test"])
+    X_test = np.asarray(resultados["X_test"], dtype=float)  # en Supabase un faltante vuelve como None
     y_test = np.asarray(resultados["y_test"])
     estimador = modelo["modelo_objeto"]
     # Las del modelo, una por columna de predict_proba: el test puede no tenerlas todas.

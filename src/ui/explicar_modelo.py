@@ -26,6 +26,7 @@ _INTERPRETACION = """
 
 - Las variables en la parte superior del gráfico son las más influyentes.
 - El summary plot muestra cómo los valores de cada variable afectan la predicción (color azul: valores bajos, rojo: altos).
+- Los puntos grises son filas donde faltaba ese valor: el modelo lo completa con la media de los datos de entrenamiento.
 - Si una variable esperada no es importante, conviene revisar la calidad de los datos o el entrenamiento.
 - Esta información sirve para validar, ajustar o comunicar el modelo.
 """

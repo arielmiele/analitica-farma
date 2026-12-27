@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-27 · PEN-6 · Imputación sin fuga
+- **Qué cambió:** los faltantes se completan dentro del `Pipeline` de cada modelo (`SimpleImputer` con la media) y ya no en `preparar_datos_para_ml`, que ahora también trata los infinitos y descarta las columnas vacías. SHAP explica con faltantes y los muestra en gris, por delante de los demás puntos (la librería los deja tapados). Si ninguna predictora tiene valores, Entrenar lo dice y no guarda nada.
+- **Por qué:** la media salía de todo el dataset, incluida la prueba y el pliegue que se evalúa. Además, los infinitos se convertían en faltantes después de completarlos: uno solo hacía fallar 6 de los 8 modelos de clasificación.
+- **Resultado medible:** ajustes de la imputación con filas de prueba o del pliegue evaluado, todos → 0; modelos que fallan con un infinito en los datos, 6 de 8 → 0; tests 353 → 362.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. Verificación manual en Edge sobre copias aisladas (SQLite, CSV sintético de 240 filas con faltantes, un infinito y una columna vacía): clasificación hasta el reporte, regresión hasta la explicación, volver a entrar y recuperar el entrenamiento, y un entrenamiento hecho con el código anterior, que se evalúa y pide volver a entrenar para explicarlo. Sin filas `ERROR_*` fuera de ese caso y del de las predictoras vacías.
+- **Rompe:** con faltantes, las métricas no se comparan con las anteriores; `preparar_datos_para_ml` devuelve los faltantes como `NaN` y `preparar_datos` ya no quita columnas.
+
 ### 2026-12-26 · PEN-5 · Trazabilidad de la recomendación y del entrenamiento
 - Qué cambió: la recomendación y la elección se auditan una sola vez, en `services/recomendacion`; la elección se guarda en `selecciones_modelo` y vuelve con el entrenamiento; las funciones de carga, análisis, evaluación y reporte que auditan reciben usuario y sesión; el entrenamiento guarda `huella_origen`; acciones en mayúsculas y `entidad="carga_datos"` en la carga.
 - Por qué: filas duplicadas o sin autor, la elección se perdía al cerrar sesión y con otro CSV se recuperaba un entrenamiento ajeno.
@@ -297,12 +304,13 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
-| Los valores faltantes se imputan con la media de todo el dataset antes de partirlo (#14; por lectura) | `entrenador.preparar_datos_para_ml` | Fuga menor de test y de pliegues |
 | Un reporte ya generado solo se puede rehacer si cambia algo de lo que muestra (#17; desde ST-5 se descarta al cambiar el modelo, el criterio o la explicación) | `10_Reporte` | No se puede volver a generar a pedido |
 | El reporte anuncia las transformaciones aplicadas, pero ninguna página las guarda (#17; por lectura) | `10_Reporte` | Sección inexistente |
 | El login no limita los intentos fallidos (#7; por lectura) | `00_Logueo` | Se puede probar contraseñas sin freno |
 | El devcontainer arranca con CORS y protección XSRF desactivados (#7; por lectura) | `.devcontainer/devcontainer.json` | Más expuesto si se publica el puerto |
 | `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
+| Al recuperar un entrenamiento, «Recomendar modelo» muestra el mejor del entrenamiento aunque el menú indique otro modelo elegido (visto en PEN-5) | `ui/recomendacion.mejor_del_benchmarking` | La página y el menú parecen contradecirse |
+| El mensaje «seleccionado correctamente» desaparece enseguida: al cambiar el menú, `app.py` redibuja la página (visto en PEN-5; ya pasaba antes) | `ui/recomendacion._seleccionar` | No se llega a leer la confirmación |
 
 ## Verificación manual después de cada refactor
 
@@ -317,4 +325,4 @@ Con un CSV sintético, nunca con datos reales. Obligatoria tras #8, #9, #10, #11
 7. Generar el reporte PDF.
 8. Volver a Entrenar: se ven los resultados y no se entrena de nuevo.
 9. En Configurar, cambiar una predictora y confirmar: el diálogo lista lo que se descarta; «Cancelar» no cambia nada. En Cargar, «Cargar un dataset diferente» pregunta antes de reemplazar. Sin trabajo hecho, ninguno de los dos pregunta.
-10. Consultar la tabla `auditoria`: hay filas de cada paso con `usuario`, `accion`, `entidad` e `id_entidad` en su columna, y ninguna repetida por haber navegado o redibujado (salvo la recomendación y la selección del modelo, ver «Hallazgos fuera de alcance»).
+10. Consultar la tabla `auditoria`: hay filas de cada paso con `usuario`, `accion`, `entidad` e `id_entidad` en su columna, y ninguna repetida por haber navegado o redibujado.

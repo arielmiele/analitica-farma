@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 import shap
 from sklearn.base import clone
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -61,6 +62,30 @@ def test_el_escalado_se_ajusta_en_cada_pliegue_solo_con_su_entrenamiento(datos, 
     # Un ajuste con todo el train (80 filas) y uno por pliegue, con las 64 de su entrenamiento
     assert [len(a) for a in ajustes] == [80, 64, 64, 64, 64, 64]
     assert all(not np.allclose(a.mean(axis=0), 0) for a in ajustes)  # reciben datos sin escalar
+
+
+def test_los_faltantes_se_completan_con_la_media_del_entrenamiento_de_cada_pliegue(datos, ids, guardado, monkeypatch):
+    X, y = datos
+    X = X.copy()
+    X.loc[::4, "presion"] = np.nan
+    _solo_logistica(monkeypatch)
+    ajustes = []
+    original = SimpleImputer.fit
+
+    def espiar(self, datos_ajuste, *args, **kwargs):
+        ajustes.append(np.array(datos_ajuste))
+        return original(self, datos_ajuste, *args, **kwargs)
+
+    monkeypatch.setattr(SimpleImputer, "fit", espiar)
+
+    resultados = entrenador.ejecutar_benchmarking(X, y, **ids)
+
+    assert [len(a) for a in ajustes] == [80, 64, 64, 64, 64, 64]
+    assert all(np.isnan(a).any() for a in ajustes)  # nadie los completó antes
+    assert np.isnan(resultados["X_test"]).any()
+    medias = resultados["mejor_modelo"]["modelo_objeto"]["imputacion"].statistics_
+    np.testing.assert_allclose(medias, np.nanmean(resultados["X_train"], axis=0))
+    assert medias[1] != pytest.approx(X["presion"].mean())  # la de todo el dataset sería una fuga
 
 
 def test_la_particion_respeta_la_proporcion_de_clases(datos, ids):

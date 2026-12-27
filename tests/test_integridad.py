@@ -4,6 +4,7 @@ Modelos guardados: no se deserializa nada cuya firma no coincida.
 joblib.load puede ejecutar código, así que cada caso comprueba que ni siquiera se llama.
 """
 import base64
+import json
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -11,11 +12,13 @@ import pandas as pd
 import pytest
 import sklearn
 from sklearn.linear_model import LinearRegression
+from sklearn.metrics import r2_score
 
 from src.database import modelos_db, sqlite_conn
+from src.database.formatos import a_json
 from src.database.init_db import _CREATE_TABLES
-from src.modelos import entrenador, modelo_serializer
-from src.services import recomendacion
+from src.modelos import entrenador, modelo_serializer, validacion_cruzada
+from src.services import evaluacion, recomendacion
 
 
 def _guardado(ids):
@@ -104,6 +107,29 @@ def test_entrenar_guardar_y_cargar_devuelve_modelos_verificados(ids):
         assert modelo["metadatos"]["parametros"]
     with sqlite_conn.conexion() as conn:
         assert conn.execute("SELECT id_dataset FROM benchmarking_modelos").fetchone()[0] == huella
+
+
+@pytest.mark.parametrize("como_supabase", [False, True])
+def test_los_faltantes_sobreviven_a_guardar_y_recuperar(ids, monkeypatch, como_supabase):
+    guardados = []
+    monkeypatch.setattr(entrenador, "insertar_benchmarking_modelos", lambda r, *_: guardados.append(r) or 1)
+    monkeypatch.setattr(entrenador, "insertar_historial_ejecucion", lambda **_: 1)
+    x = np.arange(60.0)
+    X, y = pd.DataFrame({"x": x, "z": np.where(x % 4 == 0, np.nan, x)}), pd.Series(2 * x + 1, name="y")
+
+    entrenador.ejecutar_benchmarking(X, y, tipo_problema="regresion", **ids)
+    # Supabase guarda los NaN como null; SQLite los conserva
+    vuelta = a_json(guardados[0]) if como_supabase else json.loads(json.dumps(guardados[0], default=str))
+    recuperado = modelo_serializer.deserializar_modelos_benchmarking(vuelta, **ids)
+    modelo = recuperado["modelos_exitosos"][0]
+    datos = evaluacion.datos_de_prueba(recuperado, modelo)
+    X_validar, y_validar, _ = validacion_cruzada.datos_para_validar(recuperado)
+
+    assert np.isnan(datos["X_test"]).any() and np.isnan(X_validar).any()
+    assert r2_score(datos["y_test"], datos["y_pred"]) == pytest.approx(modelo["metricas"]["r2"])
+    assert "error" not in validacion_cruzada.ejecutar_validacion_cruzada_completa(
+        modelo["modelo_objeto"], X_validar, y_validar, "regresion", **ids
+    )
 
 
 def test_la_eleccion_guardada_vuelve_con_su_entrenamiento(ids):

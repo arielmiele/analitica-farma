@@ -16,6 +16,11 @@ def _resumen(valores, shap_values):
     shap.summary_plot(
         valores, shap_values.data, feature_names=shap_values.feature_names, show=False, rng=SEMILLA
     )
+    # SHAP dibuja en gris los valores faltantes, pero detrás de los demás puntos y quedan tapados.
+    # Son los únicos sin escala de colores
+    for puntos in figura.axes[0].collections:
+        if puntos.get_array() is None:
+            puntos.set_zorder(4)
     mostrar_figura(figura)
     plt.close(figura)
 

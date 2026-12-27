@@ -6,13 +6,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import shap
 from sklearn.base import clone
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from streamlit.testing.v1 import AppTest
 
 from src.modelos import entrenador, explicador
+from src.ui import explicacion
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Machine Learning" / "09_Explicar_Modelo.py")
 
@@ -85,3 +88,39 @@ def test_las_clases_numericas_se_toman_del_modelo():
     modelo = make_pipeline(StandardScaler(), LogisticRegression()).fit(X.to_numpy(), numeros)
 
     assert explicador.clases_explicadas(modelo, numeros) == (["3", "7"], 1)
+
+
+def test_los_faltantes_se_explican_y_llegan_al_grafico_como_faltantes(ids):
+    X, y = _datos(2)
+    X.loc[::3, "presion"] = np.nan
+    modelo = make_pipeline(SimpleImputer(), StandardScaler(), LogisticRegression()).fit(X.to_numpy(), y)
+
+    _, valores = explicador.obtener_importancias_shap(modelo, X, **ids)
+
+    assert not np.isnan(valores.values).any()
+    assert np.isnan(valores.data[:, 0]).sum() == 30
+
+
+def test_un_modelo_sin_imputacion_solo_se_explica_si_no_hay_faltantes(ids):
+    X, y = _datos(2)
+    modelo = _entrenar(LogisticRegression(), X, y)
+
+    explicador.obtener_importancias_shap(modelo, X, **ids)
+    X.loc[0, "presion"] = np.nan
+    with pytest.raises(ValueError, match="Volver a entrenar"):
+        explicador.obtener_importancias_shap(modelo, X, **ids)
+
+
+def test_los_puntos_grises_de_los_faltantes_quedan_a_la_vista(monkeypatch):
+    dibujadas = []
+    monkeypatch.setattr(explicacion, "mostrar_figura", dibujadas.append)
+    valores = np.random.default_rng(0).normal(size=(40, 1))
+    datos = valores.copy()
+    datos[:10] = np.nan
+
+    explicacion._resumen(valores, shap.Explanation(valores, data=datos, feature_names=["presion"]))
+
+    puntos = [c for c in dibujadas[0].axes[0].collections if len(c.get_offsets())]
+    grises, de_color = sorted(puntos, key=lambda c: len(c.get_offsets()))
+    assert (len(grises.get_offsets()), len(de_color.get_offsets())) == (10, 30)
+    assert grises.get_zorder() > de_color.get_zorder()

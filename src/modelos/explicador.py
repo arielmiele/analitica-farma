@@ -75,15 +75,16 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15, al_
     """
     Calcula los valores SHAP y la importancia de cada feature para el modelo dado.
     Args:
-        modelo: Pipeline de escalado y modelo, como lo arma el benchmarking
-        X: DataFrame de features sin escalar
+        modelo: Pipeline de imputación, escalado y modelo, como lo arma el benchmarking
+        X: DataFrame de features sin imputar ni escalar
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
         max_display: Máximo de features a mostrar
         al_avanzar: opcional, al_avanzar(filas_hechas, filas_totales, texto) tras cada lote de filas
     Returns:
         importancias: DataFrame con importancia media de cada feature
-        shap_values: Valores SHAP calculados, con las filas explicadas (sin escalar) en .data.
+        shap_values: Valores SHAP calculados, con las filas explicadas en .data, sin escalar y con
+            sus faltantes como NaN.
             En clasificación tienen una tercera dimensión: la clase.
     """
     try:
@@ -100,12 +101,6 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15, al_
             raise ValueError(
                 "Este modelo se entrenó antes de que el escalado se guardara con él. "
                 "Volver a entrenar para poder explicarlo."
-            )
-
-        # Validar que X no tenga NaN
-        if X.isnull().any().any():
-            raise ValueError(
-                "El dataset contiene valores NaN. Limpiá o imputá los valores faltantes antes de generar la explicación SHAP."
             )
 
         # Validar que X no tenga columnas no numéricas
@@ -131,8 +126,13 @@ def obtener_importancias_shap(modelo, X, id_sesion, usuario, max_display=15, al_
             )
 
         # SHAP explica el estimador final, así que necesita los datos tal como él los ve:
-        # escalados y sin nombres de columna, igual que en el entrenamiento
+        # completos, escalados y sin nombres de columna, igual que en el entrenamiento
         datos_shap = modelo[:-1].transform(X_shap.to_numpy(dtype=float))
+        if np.isnan(datos_shap).any():
+            raise ValueError(
+                "El dataset tiene valores faltantes y este modelo se entrenó antes de que la forma "
+                "de completarlos se guardara con él. Volver a entrenar para poder explicarlo."
+            )
         modelo = modelo[-1]
 
         # Se explica una función y no el objeto: así sirve para cualquier algoritmo

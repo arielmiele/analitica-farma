@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Los faltantes se completan dentro de cada modelo (PEN-6)
+- **Contexto:** los faltantes se completaban con la media de todo el dataset antes de partirlo, así que la prueba y cada pliegue influían en los datos de entrenamiento. Es la misma fuga que #14 cerró para el escalado.
+- **Decisión:** el `Pipeline` guardado es imputación (media), escalado y modelo. Los infinitos cuentan como faltantes y una columna sin ningún valor no entra. Los entrenamientos guardados antes se conservan, sin aviso. En el gráfico SHAP los faltantes salen en gris, con una línea que lo explica.
+- **Descartado:** completar tras partir con la media del entrenamiento (la fuga seguía entre pliegues); solo documentarlo; avisar en Evaluar que un entrenamiento es anterior; pintar los faltantes con el color de la media, que no distingue un valor medido de uno completado.
+- **Consecuencias:** si hay faltantes, las métricas cambian y no se comparan con las anteriores (en pruebas sintéticas, hasta unos 0,03 y en las dos direcciones). Los modelos anteriores se evalúan y se validan igual, pero con faltantes hay que volver a entrenar para explicarlos. `X_train` y `X_test` se guardan con sus faltantes. Las 10 categorías más frecuentes de cada columna se siguen eligiendo con todo el dataset; no miran el objetivo.
+
 ### Una sola lectura de fechas (PEN-4)
 - **Contexto:** la validación, la corrección de tipos y el entrenamiento leían fechas cada uno a su manera: fuera de «Convertir a fecha», un día/mes se leía como mes/día o quedaba vacío. La detección miraba 5 valores al azar.
 - **Decisión:** todo pasa por `src/datos/fechas.py`. Una columna de texto es de fechas si un mismo formato lee todos sus valores; los números nunca. Las ambiguas se leen como día/mes y Validar datos lo dice. Las conversiones que ninguna pantalla usaba (entero, texto, sí/no y modo «forzar») se borran.
