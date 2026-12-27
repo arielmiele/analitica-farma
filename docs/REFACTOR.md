@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-27 · PEN-11 · Despliegue
+- Qué cambió: se borra `.devcontainer/`; CI y `ruff` solo con Python 3.13; `schema_supabase.sql` activa RLS en las 9 tablas; los textos nombran la clave `sb_secret_...`; el login ya no dice que valida contra la base local; el README explica cómo publicar. En el proyecto de Supabase se creó `selecciones_modelo`, que faltaba.
+- Por qué: el código nuevo no se había probado con el servidor real y sin esa tabla no se podía guardar el modelo elegido (A1 a A4).
+- Resultado medible: tests 385 → 386.
+- Riesgo y verificación: `ruff` y `pytest`; recorrido del desarrollador en una copia aislada contra el Supabase real, con dos CSV sintéticos (300 × 6 y 1000 × 163). Revisado en la base y en los logs: datasets, entrenamiento, elección, recuperación tras volver a entrar y reportes se guardaron, sin `ERROR_*` en auditoría ni rechazos del servidor durante el recorrido.
+
 ### 2026-12-27 · PEN-10 · Detalles de Streamlit sin fecha
 - Qué cambió: los selectores de análisis se conservan al cambiar de página; `init_db` corre una vez por proceso; tablas, gráficos e imágenes llevan `alt=`; la pestaña del navegador toma el título de la página; iconos Material, `st.segmented_control` para el orden del ranking, tablas sin índice donde no dice nada y curvas de aprendizaje con la paleta de los demás gráficos.
 - Por qué: quedaban de ST-3 (hallazgos 10, 13, 15 y 16).
@@ -328,8 +334,9 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
-| El login no limita los intentos fallidos (#7; por lectura) | `00_Logueo` | Se puede probar contraseñas sin freno |
-| El devcontainer arranca con CORS y protección XSRF desactivados (#7; por lectura) | `.devcontainer/devcontainer.json` | Más expuesto si se publica el puerto |
+| Con Supabase, guardar un entrenamiento grande se acerca al corte de 8 s por consulta: 5,4 MB (1000 filas × 163 columnas) tardaron 5,5 s (medido en PEN-11) | `modelos_db._insertar_benchmarking_supabase` | Con un dataset mayor, el guardado puede fallar |
+| Los reportes se guardan sin `id_benchmarking`, y el historial de ejecuciones con duración 0 y el nombre del objetivo en lugar del dataset (visto en PEN-11; igual en SQLite) | `reportes/generador`, `entrenador` | No se sabe a qué entrenamiento corresponde cada reporte |
+| `GUARDAR_BENCHMARKING` dice «guardados en SQLite» también con Supabase (visto en PEN-11) | `entrenador` | Detalle de auditoría inexacto |
 | `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
 | Al recuperar un entrenamiento, «Recomendar modelo» muestra el mejor del entrenamiento aunque el menú indique otro modelo elegido (visto en PEN-5) | `ui/recomendacion.mejor_del_benchmarking` | La página y el menú parecen contradecirse |
 | El mensaje «seleccionado correctamente» desaparece enseguida: al cambiar el menú, `app.py` redibuja la página (visto en PEN-5; ya pasaba antes) | `ui/recomendacion._seleccionar` | No se llega a leer la confirmación |

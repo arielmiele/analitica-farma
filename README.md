@@ -122,7 +122,7 @@ Seguimiento de experimentos, versionado de modelos y auditoría avanzada. Planif
   - Clave de sesión (obligatoria): `[auth] cookie_key` en `.streamlit/secrets.toml` o la variable `AUTH_COOKIE_KEY`. Generarla con `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
   - Firma de los modelos guardados (obligatoria): `[auth] model_key` o `AUTH_MODEL_KEY`, generada igual y distinta de la anterior. Si se cambia, hay que volver a entrenar.
   - Primera ejecución sobre una base sin usuarios: `[auth] admin_password` o `AUTH_ADMIN_PASSWORD`, la contraseña de `admin@analitica-farma.com`.
-  - Cloud (Streamlit Community Cloud): configurar Supabase con `DB_BACKEND=supabase`, `SUPABASE_URL` y `SUPABASE_KEY`.
+  - Cloud (Streamlit Community Cloud): usa Supabase; ver «Publicar en Streamlit Community Cloud».
 
 5. **Ejecutar la aplicación**
 
@@ -132,6 +132,19 @@ Seguimiento de experimentos, versionado de modelos y auditoría avanzada. Planif
 
 6. **Acceso**
    - Abrir el navegador en la URL que indica Streamlit (por defecto <http://localhost:8501>)
+
+---
+
+## Publicar en Streamlit Community Cloud
+
+El disco de Community Cloud no es permanente, así que allí los datos van a Supabase.
+
+1. **Supabase:** ejecutar `src/database/schema_supabase.sql` en el SQL Editor y crear el bucket privado `datasets` (la última línea del archivo). Sobre un proyecto existente se puede repetir: solo crea lo que falta.
+2. **Crear la app** en <https://share.streamlit.io> con la rama `main` y `app.py`. En «Advanced settings» elegir Python 3.13: después no se puede cambiar sin borrar la app.
+3. **Secretos:** pegar en «Secrets» las mismas secciones de `.streamlit/secrets.toml.example`, con `DB_BACKEND = "supabase"`, la URL del proyecto y su clave secreta (`sb_secret_...`). `cookie_key` y `model_key` se generan de nuevo, distintas entre sí. `admin_password` solo hace falta si la tabla `usuarios` está vacía.
+4. **Acceso:** en «Sharing», limitar la app a personas invitadas. El login no frena los intentos fallidos.
+
+Cada push a `main` actualiza la app publicada. En el plan gratuito, Supabase pausa un proyecto tras unos 7 días sin uso y hay que reactivarlo desde su panel.
 
 ---
 
@@ -155,7 +168,7 @@ pytest          # tests, con datos sintéticos
 ruff check .    # lint
 ```
 
-La CI corre ambos en cada push con Python 3.11 y 3.13.
+La CI corre ambos en cada push con Python 3.13.
 
 ---
 
@@ -535,6 +548,7 @@ La capa de datos mantiene la misma estructura funcional en ambos backends:
 - `datasets`: metadatos de datasets cargados.
 - `configuraciones_modelo`: configuración de target/predictores/parámetros.
 - `benchmarking_modelos`: resultados de entrenamiento y benchmarking.
+- `selecciones_modelo`: modelo elegido para cada entrenamiento.
 - `reportes`: metadatos de reportes generados.
 - `historial_ejecuciones`: resumen de ejecuciones para análisis posterior.
 

@@ -23,9 +23,10 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-8 | Pestañas y recálculo | E4 | — | sí | Terminado |
 | PEN-9 | Reporte: secciones y regeneración | G2, G3 | PEN-5 | sí | Terminado |
 | PEN-10 | Detalles de Streamlit sin fecha | E5 | — | sí | Terminado |
-| PEN-11 | Despliegue | A1 a A4 | las que se decida hacer antes | sí | Pendiente |
+| PEN-11 | Despliegue | A1 a A4 | las que se decida hacer antes | sí | Terminado |
 | PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1 a I3 | — | no | Pendiente |
 | PEN-14 | Configuración a medio editar | J1 | — | sí | Pendiente |
+| PEN-15 | Guardado de entrenamientos y reportes | K1 a K3 | — | sí | Pendiente |
 
 ## Detalle
 
@@ -88,7 +89,7 @@ Terminado; las decisiones están en DECISIONES.md. Hallazgos de ST-3 que no se h
 - **E5d** (16) `st.segmented_control`, `hide_index`, iconos Material y colores fijos en las curvas. Hay tests que buscan widgets por tipo y texto.
 
 ### PEN-11 · Despliegue
-La app no está desplegada. Antes de publicar:
+Terminado; las decisiones están en DECISIONES.md y los pasos para publicar, en el README. Lo que había que resolver antes de publicar:
 - **A1** Configurar `AUTH_COOKIE_KEY` y `AUTH_MODEL_KEY` nuevas (el `cookie_key` anterior se considera comprometido) y `AUTH_ADMIN_PASSWORD` si la base está vacía.
 - **A2** Revisar Supabase: qué clave usa el despliegue (hoy el código documenta la `service_role`) y probar con el servidor real, que nunca se probó.
 - **A3** El devcontainer arranca con CORS y XSRF desactivados, y el login no limita los intentos fallidos. *Decisión:* limitar intentos sería funcionalidad nueva.
@@ -108,6 +109,12 @@ Vistos al probar PEN-5; agregada al cerrar PEN-6.
 ### PEN-14 · Configuración a medio editar
 Visto al planificar PEN-7, por lectura del código; falta probarlo.
 - **J1** «Configurar datos» escribe el tipo, el objetivo y las predictoras en la sesión antes de confirmar. Si se sale tras «Cambiar tipo de problema», Entrenar sigue habilitado con tipo «Sin definir» y las predictoras sin confirmar.
+
+### PEN-15 · Guardado de entrenamientos y reportes
+Vistos al probar PEN-11 con el Supabase real.
+- **K1** Guardar un entrenamiento de 5,4 MB (1000 filas × 163 columnas) tarda 5,5 s y Supabase corta cada consulta a los 8 s: con un dataset mayor puede fallar. *Decisión:* guardar menos, subir el límite en el servidor o avisar del tamaño.
+- **K2** Los reportes se guardan sin `id_benchmarking`, y el historial de ejecuciones con duración 0 y el nombre del objetivo en lugar del dataset. Pasa también en SQLite.
+- **K3** `GUARDAR_BENCHMARKING` dice «guardados en SQLite» también con Supabase.
 
 ## Fuera de este backlog
 

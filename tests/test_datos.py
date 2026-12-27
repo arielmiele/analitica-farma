@@ -63,6 +63,13 @@ def test_los_dos_esquemas_tienen_las_mismas_tablas_y_columnas():
     assert _esquema_supabase() == _esquema_sqlite()
 
 
+def test_todas_las_tablas_de_supabase_tienen_rls():
+    sql = (RAIZ / "src" / "database" / "schema_supabase.sql").read_text(encoding="utf-8")
+    con_rls = set(re.findall(r"^ALTER TABLE (\w+) ENABLE ROW LEVEL SECURITY;", sql, re.M))
+
+    assert con_rls == set(_esquema_supabase())
+
+
 # ── Doble de Supabase ────────────────────────────────────────────────────────
 
 class _Consulta:

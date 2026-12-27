@@ -4,7 +4,7 @@ Se activa cuando DB_BACKEND=supabase.
 
 Las credenciales salen de src/config/ajustes.py:
 - SUPABASE_URL
-- SUPABASE_KEY (service_role key para acceso sin RLS)
+- SUPABASE_KEY (clave secreta, sb_secret_...: no pasa por RLS, así que nunca sale del servidor)
 """
 from functools import lru_cache
 
