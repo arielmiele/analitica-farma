@@ -178,3 +178,69 @@ def test_otra_configuracion_confirmada_descarta_y_audita_una_vez(auditoria):
     assert pagina.session_state["paso_configuracion"] == 2
     assert "resultados_benchmarking" not in pagina.session_state
     assert [r["accion"] for r in auditoria].count("INVALIDAR_BENCHMARKING") == 1
+
+
+# --- Modificar los datos en Validar (PEN-7) ------------------------------------------------------
+
+VALIDAR = "Datos/02_Validar_Datos.py"
+CODIGOS = pd.DataFrame({"codigo": [1, 2, 3] * 40})  # entero con pocos valores: ofrece «categórica»
+FECHAS = pd.DataFrame({"fecha": ["2024-01-01", "2024-01-01", "2024-02-01", "2024-02-01"] * 3})
+
+# (datos, botón que pide la acción, botón del diálogo, evento que audita la acción)
+CAMBIOS_DE_DATOS = [
+    pytest.param(CODIGOS, "Aplicar correcciones", "confirmar_aplicar_correcciones", "CORRECCION_TIPO", id="correcciones"),
+    pytest.param(FECHAS, "Extraer variables", "confirmar_extraer_variables", "EXTRACCION_FECHA_UI", id="extraccion"),
+]
+
+
+def _pedir_cambio(df, boton, **claves):
+    pagina = _pagina(VALIDAR, df=df.copy(), filename="x.csv", **claves)
+    _boton(pagina, boton).click().run()
+    assert not pagina.exception
+    return pagina
+
+
+def _claves(pagina):
+    return [b.key for b in pagina.button]
+
+
+@pytest.mark.parametrize("df, boton, confirmar, evento", CAMBIOS_DE_DATOS)
+def test_modificar_los_datos_sin_trabajo_hecho_no_pregunta(auditoria, df, boton, confirmar, evento):
+    pagina = _pedir_cambio(df, boton)
+
+    assert confirmar not in _claves(pagina)
+    assert [r["accion"] for r in auditoria].count(evento) == 1
+
+
+@pytest.mark.parametrize("df, boton, confirmar, evento", CAMBIOS_DE_DATOS)
+def test_modificar_los_datos_dice_que_se_pierde_y_cancelar_no_cambia_nada(auditoria, df, boton, confirmar, evento):
+    pagina = _pedir_cambio(df, boton, **ENTRENADO)
+
+    assert "descarta lo que se hizo después: entrenar modelos" in " ".join(m.value for m in pagina.markdown)
+    pagina.button(key=confirmar.replace("confirmar_", "cancelar_")).click().run()
+
+    pd.testing.assert_frame_equal(pagina.session_state["df"], df)
+    assert "resultados_benchmarking" in pagina.session_state
+    assert confirmar not in _claves(pagina)
+    assert evento not in [r["accion"] for r in auditoria]
+
+
+@pytest.mark.parametrize("df, boton, confirmar, evento", CAMBIOS_DE_DATOS)
+def test_al_confirmar_se_modifican_los_datos_y_se_descarta_una_vez(auditoria, df, boton, confirmar, evento):
+    pagina = _pedir_cambio(df, boton, **ENTRENADO)
+
+    pagina.button(key=confirmar).click().run()
+
+    assert not pagina.exception
+    assert not pagina.session_state["df"].dtypes.equals(df.dtypes)  # otro tipo u otras columnas
+    assert "resultados_benchmarking" not in pagina.session_state
+    assert [r["accion"] for r in auditoria].count(evento) == 1
+
+
+@pytest.mark.parametrize("trabajo, avisa", [({}, False), (ENTRENADO, True)])
+def test_eliminar_duplicados_dice_tambien_que_trabajo_se_pierde(trabajo, avisa):
+    pagina = _pedir_cambio(CODIGOS, "Eliminar duplicados", **trabajo)
+
+    texto = " ".join(m.value for m in pagina.markdown)
+    assert "filas** repetidas" in texto
+    assert ("Además, eliminar duplicados descarta lo que se hizo después: entrenar modelos" in texto) is avisa

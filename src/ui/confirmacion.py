@@ -1,14 +1,25 @@
-"""Botón para acciones que borran: primero abre un diálogo que dice qué se va a borrar."""
+"""Acciones que borran: primero abren un diálogo que dice qué se va a borrar."""
 import streamlit as st
 
 
 def boton_con_confirmacion(etiqueta, *, key, titulo, mensaje, confirmar, al_confirmar, pedir=True, **opciones):
+    """Un st.button (las **opciones son suyas) cuya acción pasa por `confirmar_accion`."""
+    confirmar_accion(
+        st.button(etiqueta, key=key, **opciones),
+        key=key, titulo=titulo, mensaje=mensaje, confirmar=confirmar, al_confirmar=al_confirmar, pedir=pedir,
+    )
+
+
+def confirmar_accion(pulsado, *, key, titulo, mensaje, confirmar, al_confirmar, pedir=True):
     """
+    Separada del botón para los st.form, que solo admiten st.form_submit_button. Hay que
+    llamarla en cada ejecución, se haya pulsado o no: si no, el diálogo se pierde.
+
     Args:
+        pulsado (bool): lo que devolvió el botón que pide la acción
         pedir (bool): con False no hay nada que perder y la acción corre directo, sin diálogo
         al_confirmar (callable): la acción. Después se redibuja la página, así que sus
             mensajes tienen que quedar con estado.guardar_aviso
-        **opciones: se pasan a st.button
     """
     # El pedido queda en la sesión para que el diálogo siga abierto al pulsar sus botones
     pendiente = f"pendiente_{key}"
@@ -16,7 +27,7 @@ def boton_con_confirmacion(etiqueta, *, key, titulo, mensaje, confirmar, al_conf
     def cerrar():
         st.session_state.pop(pendiente, None)
 
-    if st.button(etiqueta, key=key, **opciones):
+    if pulsado:
         if not pedir:
             al_confirmar()
             st.rerun()
