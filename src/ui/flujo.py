@@ -37,7 +37,7 @@ def abrir_paso(id_paso, si_falta=None):
     st.title(datos.titulo)
     falta = flujo.faltante(id_paso)
     if falta:
-        st.info(f"🔒 Primero hay que {_QUE_FALTA[falta.id]}.")
+        st.info(f"Primero hay que {_QUE_FALTA[falta.id]}.", icon=":material/lock:")
         if st.button(f"Ir a {_etiqueta(falta)} →", key="ir_al_paso_previo", type="primary"):
             st.switch_page(falta.pagina)
         if si_falta:

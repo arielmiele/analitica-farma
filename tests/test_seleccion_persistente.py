@@ -94,7 +94,7 @@ def test_modificar_la_configuracion_conserva_la_seleccion():
         variable_objetivo="peso", variables_predictoras=["nivel"],
     )
 
-    pagina = _pulsar(pagina, "✏️ Modificar configuración")
+    pagina = _pulsar(pagina, "Modificar configuración")
 
     assert _selector(pagina, "predecir").value == "peso"
     assert pagina.multiselect[0].value == ["nivel"]
@@ -118,7 +118,7 @@ def test_al_elegir_la_objetivo_por_primera_vez_vienen_todas_las_predictoras():
 
 def _recomendar(**claves):
     pagina = _pagina(RECOMENDAR, resultados_benchmarking=RESULTADOS, **claves)
-    return _pulsar(pagina, "🔍 Obtener recomendación")
+    return _pulsar(pagina, "Obtener recomendación")
 
 
 def _nombre_final(pagina):
@@ -145,7 +145,7 @@ def test_seleccionar_el_mismo_recomendado_no_descarta_nada():
     pagina.session_state["interpretabilidad"] = {"modelo_id": "Ridge"}
     pagina.session_state["reporte_generado"] = True
 
-    pagina = _pulsar(pagina, "✅ Usar este modelo")
+    pagina = _pulsar(pagina, "Usar este modelo")
 
     assert _nombre_final(pagina) == ("Ridge", "r2")
     assert "interpretabilidad" in pagina.session_state
@@ -154,12 +154,12 @@ def test_seleccionar_el_mismo_recomendado_no_descarta_nada():
 
 def test_una_recomendacion_con_otro_criterio_descarta_el_reporte_y_la_eleccion():
     pagina = _recomendar()
-    pagina = _pulsar(pagina, "✅ Usar este modelo")
+    pagina = _pulsar(pagina, "Usar este modelo")
     pagina.session_state["interpretabilidad"] = {"modelo_id": "Ridge"}
     pagina.session_state["reporte_generado"] = True
 
     pagina.radio[0].set_value("rmse")
-    pagina = _pulsar(pagina, "🔍 Obtener recomendación")
+    pagina = _pulsar(pagina, "Obtener recomendación")
 
     assert pagina.session_state["modelo_elegido"] is None
     assert "interpretabilidad" in pagina.session_state  # sigue siendo el mismo modelo

@@ -40,7 +40,7 @@ _OPCIONES_FECHA = [
 def estadisticas() -> None:
     if not estado.resultados_benchmarking:
         return
-    with st.expander("📈 Estadísticas de entrenamiento", expanded=False):
+    with st.expander("Estadísticas de entrenamiento", icon=":material/monitoring:", expanded=False):
         col1, col2 = st.columns(2)
         with col1:
             st.write(f"**Total de entrenamientos:** {estado.total_entrenamientos}")
@@ -51,7 +51,7 @@ def estadisticas() -> None:
 
 
 def ayuda() -> None:
-    with st.expander("ℹ️ Acerca de esta página", expanded=False):
+    with st.expander("Acerca de esta página", icon=":material/info:", expanded=False):
         st.markdown(_AYUDA)
 
 
@@ -65,18 +65,18 @@ def configuracion(df):
     objetivo, tipo = estado.variable_objetivo, estado.tipo_problema
     col1, col2 = st.columns(2)
     with col1:
-        st.subheader("📊 Información del dataset")
+        st.subheader(":material/dataset: Información del dataset")
         st.write(f"**Filas:** {df.shape[0]}")
         st.write(f"**Columnas:** {df.shape[1]}")
         if st.checkbox("Ver primeras filas del dataset", value=False):
-            st.dataframe(df.head())
+            st.dataframe(df.head(), hide_index=True, alt="Primeras filas del dataset")
     with col2:
-        st.subheader("🎯 Configuración del modelo")
+        st.subheader(":material/tune: Configuración del modelo")
         st.write(f"**Variable objetivo:** `{objetivo}`")
         st.write(f"**Tipo de problema:** {etiquetas.problema(tipo)}")
         st.write(f"**Variables predictoras:** {len(estado.variables_predictoras)}")
         _distribucion(df[objetivo], objetivo, tipo)
-        if st.button("✏️ Cambiar la configuración"):
+        if st.button("Cambiar la configuración", icon=":material/edit:"):
             st.switch_page(flujo.paso("configurar").pagina)
     return objetivo, tipo
 
@@ -85,11 +85,15 @@ def _distribucion(y, objetivo: str, tipo: str) -> None:
     if tipo == "clasificacion":
         st.write(f"**Clases únicas:** {len(y.unique())}")
         if st.checkbox("Ver distribución de clases", value=False):
-            mostrar_figura(graficos_comparacion.grafico_clases(y, objetivo))
+            mostrar_figura(
+                graficos_comparacion.grafico_clases(y, objetivo), alt=f"Cuántos casos hay de cada clase de {objetivo}"
+            )
     else:
         st.write(f"**Rango de valores:** {y.min()} a {y.max()}")
         if st.checkbox("Ver distribución de valores", value=False):
-            mostrar_figura(graficos_comparacion.grafico_valores(y, objetivo))
+            mostrar_figura(
+                graficos_comparacion.grafico_valores(y, objetivo), alt=f"Cómo se distribuyen los valores de {objetivo}"
+            )
 
 
 def opciones_avanzadas():
@@ -97,8 +101,8 @@ def opciones_avanzadas():
     Returns:
         tuple: (proporción de test, métrica de validación cruzada)
     """
-    st.subheader("🚀 Entrenar y comparar modelos")
-    st.info("📌 **Nota:** el entrenamiento solo corre al pulsar «Iniciar entrenamiento». "
+    st.subheader(":material/model_training: Entrenar y comparar modelos")
+    st.info("**Nota:** el entrenamiento solo corre al pulsar «Iniciar entrenamiento». "
             "Al volver a esta página se muestran los resultados del último entrenamiento, sin volver a entrenar.")
     with st.expander("Opciones avanzadas"):
         test_size = st.slider(
@@ -128,21 +132,21 @@ def aviso_predictoras_cambiadas() -> None:
     actuales = set(estado.variables_predictoras)
     if entrenadas and entrenadas != actuales:
         st.warning(
-            f"⚠️ **La selección de predictores cambió desde el último entrenamiento.** "
+            f"**La selección de predictores cambió desde el último entrenamiento.** "
             f"El modelo entrenado usó {len(entrenadas)} variables; la configuración actual tiene {len(actuales)}. "
             "**Reentrenar los modelos** para que sean consistentes con la nueva selección antes de evaluar o explicar.",
-            icon="🔄",
+            icon=":material/sync:",
         )
 
 
 def boton_iniciar(df, objetivo, tipo, test_size, metrica_cv) -> None:
-    if not st.button("▶️ Iniciar entrenamiento", type="primary"):
+    if not st.button("Iniciar entrenamiento", icon=":material/play_arrow:", type="primary"):
         return
     if not objetivo:
-        st.error("⚠️ Hay que seleccionar una variable objetivo.")
+        st.error("Hay que seleccionar una variable objetivo.")
         return
     if not estado.variables_predictoras:
-        st.info("ℹ️ No se encontró una selección de predictores previa. Se usarán todas las columnas disponibles.")
+        st.info("No se encontró una selección de predictores previa. Se usarán todas las columnas disponibles.")
 
     plan = entrenamiento.plan_de_entrenamiento(
         df, estado.variables_predictoras, objetivo, tipo, test_size, metrica_cv
@@ -156,21 +160,24 @@ def boton_iniciar(df, objetivo, tipo, test_size, metrica_cv) -> None:
 # ── Pasos del entrenamiento ──────────────────────────────────────────────────
 
 def configurar_fechas(df, plan: dict) -> None:
-    st.subheader("🗓️ Configuración de columnas de fecha")
+    st.subheader(":material/calendar_month: Configuración de columnas de fecha")
     st.write("Elegir cómo tratar las columnas de fecha detectadas antes de entrenar.")
     st.caption(f"Columnas detectadas: {', '.join(plan['columnas_fecha'])}")
-    opcion = st.radio("¿Cómo tratar las columnas de fecha?", _OPCIONES_FECHA, index=0)
+    opcion = st.radio(
+        "¿Cómo tratar las columnas de fecha?", _OPCIONES_FECHA, index=0,
+        key="opcion_fechas", persist_state="session",
+    )
 
     X = df[plan["config"]["variables_predictoras"]]
     vista, hecho = preprocesamiento.tratar_fechas(X, plan["columnas_fecha"], opcion)
     for columna, motivo in hecho["errores"].items():
         st.warning(f"No se pudo previsualizar la conversión de '{columna}': {motivo}")
-    with st.expander("👁️ Vista previa de datos procesados", expanded=False):
-        st.dataframe(vista.head())
+    with st.expander("Vista previa de datos procesados", icon=":material/visibility:", expanded=False):
+        st.dataframe(vista.head(), hide_index=True, alt="Primeras filas después de tratar las fechas")
         st.write(f"Columnas originales: {X.shape[1]}")
         st.write(f"Columnas después del procesamiento: {vista.shape[1]}")
 
-    if st.button("✅ Confirmar y continuar con el entrenamiento", type="primary"):
+    if st.button("Confirmar y continuar con el entrenamiento", icon=":material/check:", type="primary"):
         estado.datos_pre_entrenamiento = {**plan, "opcion_fecha": opcion}
         estado.paso_entrenamiento = "ejecutar_entrenamiento"
         st.rerun()
@@ -188,11 +195,11 @@ def ejecutar(df, plan: dict) -> None:
             )
     except Exception as e:  # el servicio ya lo auditó
         estado.paso_entrenamiento = None  # si no, cada recarga reintentaría
-        st.error(f"❌ Error al ejecutar el benchmarking: {e}")
+        st.error(f"Error al ejecutar el benchmarking: {e}")
         return
     estado.registrar_resultados(resultados, plan["config"])
     _avisar_fechas(fechas)
-    st.success("✅ Entrenamiento completado. Resultados a continuación.")
+    st.success("Entrenamiento completado. Resultados a continuación.")
     resumen(resultados)
 
 
@@ -211,7 +218,7 @@ def resultados_anteriores() -> None:
         # Los de la base se recuperan y app.py redibuja la página (cambió el progreso): este es el
         # mensaje que queda, así que dice de cuándo son en lugar de si son de esta sesión o de antes
         fecha = estado.resultados_benchmarking.get("timestamp")
-        st.success(f"🔍 Resultados del entrenamiento del {fecha}." if fecha else "🔍 Resultados del último entrenamiento.")
+        st.success(f"Resultados del entrenamiento del {fecha}." if fecha else "Resultados del último entrenamiento.")
         st.markdown("---")
         resumen(estado.resultados_benchmarking)
         return
@@ -229,7 +236,7 @@ def resultados_anteriores() -> None:
         ultimo, estado.df, estado.variable_objetivo, estado.tipo_problema, estado.variables_predictoras
     ):
         st.info(
-            f"🔍 Entrenamiento anterior ({ultimo.get('timestamp', 'sin fecha')}) con esta misma configuración. "
+            f"Entrenamiento anterior ({ultimo.get('timestamp', 'sin fecha')}) con esta misma configuración. "
             "Se puede usar o entrenar de nuevo."
         )
         estado.resultados_benchmarking = ultimo
@@ -255,10 +262,10 @@ def resumen(resultados: dict) -> None:
     if not resultados:
         st.warning("No hay resultados disponibles.")
         return
-    st.subheader("📊 Resumen de resultados")
+    st.subheader(":material/assessment: Resumen de resultados")
     mostrar_modelos_con_error(resultados)
     for aviso in resultados.get("avisos", []):
-        st.warning(f"⚠️ {aviso}")
+        st.warning(f"{aviso}")
 
     col1, col2, col3 = st.columns(3)
     col1.metric("Total de modelos evaluados", f"{resultados['total_modelos']}")
@@ -268,18 +275,18 @@ def resumen(resultados: dict) -> None:
     if resultados["mejor_modelo"]:
         _mejor_modelo(resultados)
 
-    st.subheader("📋 Comparación de modelos")
+    st.subheader(":material/table_view: Comparación de modelos")
     if resultados["modelos_exitosos"]:
         _comparacion(resultados)
 
     if resultados["modelos_fallidos"]:
-        with st.expander("⚠️ Modelos con errores"):
+        with st.expander("Modelos con errores", icon=":material/warning:"):
             for modelo in resultados["modelos_fallidos"]:
                 st.warning(f"**{modelo['nombre']}**: {modelo['error']}")
 
 
 def _mejor_modelo(resultados: dict) -> None:
-    st.subheader("🏆 Mejor modelo")
+    st.subheader(":material/trophy: Mejor modelo")
     mejor = resultados["mejor_modelo"]
     col1, col2 = st.columns(2)
     with col1:
@@ -299,9 +306,11 @@ def _comparacion(resultados: dict) -> None:
     metrica_cv = resultados.get("metrica_cv")
     if metrica_cv:
         st.caption(f"CV Score: {METRICAS_CV_CLASIFICACION.get(metrica_cv, 'R²')}")
-    st.dataframe(tablas.tabla_benchmarking(resultados))
+    st.dataframe(
+        tablas.tabla_benchmarking(resultados), hide_index=True, alt="Métricas y tiempo de cada modelo entrenado"
+    )
 
-    st.subheader("📈 Visualización de resultados")
+    st.subheader(":material/bar_chart: Visualización de resultados")
     etiquetas = tablas.metricas_de(resultados["tipo_problema"])
     col1, col2 = st.columns(2)
     with col1:
@@ -313,11 +322,17 @@ def _comparacion(resultados: dict) -> None:
             persist_state="session",
         )
     with col2:
-        orden = st.radio(
+        orden = st.segmented_control(
             "Orden:",
             options=["Descendente", "Ascendente"],
-            index=0 if metrica in ["accuracy", "f1", "r2"] else 1,
+            default="Descendente" if metrica in ["accuracy", "f1", "r2"] else "Ascendente",
+            required=True,
+            key=f"ranking_orden_{metrica}",  # cada métrica arranca con el orden que le corresponde
+            persist_state="session",
         )
-    mostrar_figura(graficos_comparacion.grafico_ranking(
-        resultados["modelos_exitosos"], metrica, etiquetas[metrica], orden == "Descendente"
-    ))
+    mostrar_figura(
+        graficos_comparacion.grafico_ranking(
+            resultados["modelos_exitosos"], metrica, etiquetas[metrica], orden == "Descendente"
+        ),
+        alt=f"{etiquetas[metrica]} de cada modelo, para compararlos",
+    )

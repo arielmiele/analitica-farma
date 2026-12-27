@@ -7,17 +7,22 @@ from src.state.session_manager import SessionManager
 from src.state import flujo
 from src.ui import bienvenida, menu
 
-# Configuración global de la app (título e ícono en la pestaña)
-st.set_page_config(page_title="Analitica Farma", page_icon=":pill:", layout="wide")
+# Configuración global de la app. Sin page_title: cada pestaña del navegador toma el título de su página
+st.set_page_config(page_icon=":pill:", layout="wide")
 
 # Antes de tocar la base: define qué backend se usa
 cargar_configuracion()
 
-# Inicializar la base de datos (idempotente: solo crea si no existe)
+@st.cache_resource(show_spinner=False)
+def _preparar_base():
+    """Crea lo que falte, una vez por proceso: con Supabase cada llamada es una consulta."""
+    init_db(lambda: leer_secreto("auth", "admin_password", "AUTH_ADMIN_PASSWORD"))
+
+
 try:
     # Sin ella no se puede firmar ni verificar ningún modelo: mejor saberlo antes de entrenar
     leer_secreto("auth", "model_key", "AUTH_MODEL_KEY")
-    init_db(lambda: leer_secreto("auth", "admin_password", "AUTH_ADMIN_PASSWORD"))
+    _preparar_base()
 except SecretoFaltante as e:
     st.error(str(e))
     st.stop()

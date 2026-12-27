@@ -17,10 +17,10 @@ def main():
     vistas.ayuda()
     mostrar_avisos("seleccion")
     criterio = vistas.elegir_criterio(resultados["tipo_problema"])
-    if st.button("🔍 Obtener recomendación", type="primary"):
+    if st.button("Obtener recomendación", icon=":material/search:", type="primary"):
         vistas.pedir(criterio, resultados)
     elif estado.modelo_recomendado:
-        st.info("🔍 Mostrando la última recomendación realizada.")
+        st.info("Mostrando la última recomendación realizada.")
         vistas.mostrar(estado.modelo_recomendado, resultados)
     else:
         vistas.mejor_del_benchmarking(resultados)

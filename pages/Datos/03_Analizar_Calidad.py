@@ -27,7 +27,7 @@ if not estado.validacion_completa:
         estado.validacion_completa = True
     errores_tipo, errores_fecha = problemas(errores_tipo), problemas(errores_fecha)
     if errores_tipo or errores_fecha:
-        estado.guardar_aviso('calidad', 'warning', f"⚠️ Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Se pueden corregir en «Validar datos».")
+        estado.guardar_aviso('calidad', 'warning', f"Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Se pueden corregir en «Validar datos».")
     st.rerun()
 else:
     df = estado.df
@@ -55,6 +55,6 @@ else:
         except ErrorDeOperacion as e:
             estado.error_calidad = str(e)
     if estado.error_calidad:
-        st.error(f"❌ {estado.error_calidad}. El reporte no incluirá el resumen de calidad.")
+        st.error(f"{estado.error_calidad}. El reporte no incluirá el resumen de calidad.")
 
 cerrar_paso("analizar")

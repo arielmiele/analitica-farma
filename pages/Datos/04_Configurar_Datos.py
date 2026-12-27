@@ -42,7 +42,7 @@ def confirmar_seleccion():
         id_sesion=estado.sesion
     )
     if not estructura_valida:
-        estado.guardar_aviso('configuracion', 'error', f"❌ {mensaje_estructura}")
+        estado.guardar_aviso('configuracion', 'error', f"{mensaje_estructura}")
         return
 
     # Los modelos entrenados con otra configuración dejan de valer
@@ -94,14 +94,14 @@ if estado.paso_configuracion == 0:
     
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("🔢 Regresión", width="stretch"):
+        if st.button("Regresión", icon=":material/show_chart:", width="stretch"):
             estado.tipo_problema = "regresion"
             estado.paso_configuracion = 1
             log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=estado.filename, detalles="Usuario seleccionó problema de regresión", id_sesion=estado.sesion)
             st.rerun()
             
     with col2:
-        if st.button("🏷️ Clasificación", width="stretch"):
+        if st.button("Clasificación", icon=":material/category:", width="stretch"):
             estado.tipo_problema = "clasificacion"
             estado.paso_configuracion = 1
             log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=estado.filename, detalles="Usuario seleccionó problema de clasificación", id_sesion=estado.sesion)
@@ -114,16 +114,16 @@ elif estado.paso_configuracion == 1:
     
     # Información específica según el tipo de problema
     if estado.tipo_problema == "regresion":
-        st.info("ℹ️ Seleccionar una variable numérica continua como objetivo del modelo de regresión.")
+        st.info("Seleccionar una variable numérica continua como objetivo del modelo de regresión.")
         # Filtrar solo columnas numéricas para regresión
         columnas_candidatas = estado.df.select_dtypes(include=['number']).columns.tolist()
         if not columnas_candidatas:
-            st.error("❌ No se encontraron columnas numéricas en el dataset. Una regresión requiere una variable objetivo numérica.")
-            if st.button("⬅️ Volver atrás", width="stretch"):
+            st.error("No se encontraron columnas numéricas en el dataset. Una regresión requiere una variable objetivo numérica.")
+            if st.button("Volver atrás", icon=":material/arrow_back:", width="stretch"):
                 estado.paso_configuracion = 0
                 st.rerun()
     else:  # clasificación
-        st.info("ℹ️ Seleccionar una variable categórica como objetivo del modelo de clasificación.")
+        st.info("Seleccionar una variable categórica como objetivo del modelo de clasificación.")
         # Para clasificación permitimos cualquier tipo de columna
         columnas_candidatas = estado.df.columns.tolist()
     
@@ -176,7 +176,7 @@ elif estado.paso_configuracion == 1:
         # Botones de navegación
         col1, col2 = st.columns([1, 2])
         with col1:
-            if st.button("⬅️ Cambiar tipo de problema", width="stretch"):
+            if st.button("Cambiar tipo de problema", icon=":material/arrow_back:", width="stretch"):
                 estado.paso_configuracion = 0
                 estado.tipo_problema = None
                 st.rerun()
@@ -184,7 +184,7 @@ elif estado.paso_configuracion == 1:
         with col2:
             # Validación antes de continuar
             if len(variables_seleccionadas) == 0:
-                st.error("❌ Hay que seleccionar al menos una variable predictora.")
+                st.error("Hay que seleccionar al menos una variable predictora.")
             else:
                 # Validar configuración
                 es_valida, mensaje = validar_variable_objetivo(
@@ -196,11 +196,11 @@ elif estado.paso_configuracion == 1:
                 )
                 
                 if not es_valida:
-                    st.error(f"❌ {mensaje}")
+                    st.error(f"{mensaje}")
                 else:
                     perdido = flujo.trabajo_hecho_desde("configurar") if estado.cambia_la_configuracion() else []
                     boton_con_confirmacion(
-                        "✅ Confirmar selección",
+                        "Confirmar selección", icon=":material/check:",
                         key="confirmar_configuracion",
                         titulo="Cambiar la configuración",
                         mensaje=mensaje_de_descarte("Esta configuración es distinta de la anterior y", perdido) if perdido else "",
@@ -210,11 +210,11 @@ elif estado.paso_configuracion == 1:
                         width="stretch",
                     )
     else:
-        st.warning("⚠️ Hay que seleccionar una variable objetivo para continuar.")
+        st.warning("Hay que seleccionar una variable objetivo para continuar.")
         
 elif estado.paso_configuracion == 2:
     # Resumen de configuración y próximos pasos
-    st.write("### ✅ Configuración completada correctamente")
+    st.write("### :material/check_circle: Configuración completada correctamente")
       # Mostrar resumen de configuración
     st.write("#### Resumen de configuración:")
     
@@ -245,7 +245,7 @@ elif estado.paso_configuracion == 2:
     else:
         st.write(", ".join(estado.variables_predictoras))
       
-    if st.button("✏️ Modificar configuración"):
+    if st.button("Modificar configuración", icon=":material/edit:"):
         estado.paso_configuracion = 1
         estado.configuracion_validada = False
         st.rerun()

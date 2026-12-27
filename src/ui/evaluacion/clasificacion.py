@@ -16,7 +16,10 @@ _NORMALIZACIONES = {
 
 
 def mostrar(resultados: dict, modelo: dict) -> None:
-    mostrar_figura(graficos_comparacion.grafico_metricas(modelo["metricas"], "clasificacion"))
+    mostrar_figura(
+        graficos_comparacion.grafico_metricas(modelo["metricas"], "clasificacion"),
+        alt=f"Métricas principales de {modelo['nombre']}",
+    )
     general.requisitos(resultados, modelo)
     datos = general.datos_para_graficar(resultados, modelo)
     if datos is None:
@@ -52,7 +55,8 @@ def _matriz(datos: dict, modelo: dict) -> None:
             etiquetas=etiquetas, titulo=f"Matriz de Confusión - {modelo['nombre']}", **_contexto(),
         )
         general.mostrar_y_descargar(
-            figura, "Descargar matriz de confusión", f"matriz_confusion_{modelo['nombre']}.png"
+            figura, "Descargar matriz de confusión", f"matriz_confusion_{modelo['nombre']}.png",
+            alt=f"Aciertos y errores de {modelo['nombre']} en cada clase",
         )
     with col2:
         # El texto habla de aciertos, errores, precisión y recall: solo tienen sentido con conteos,
@@ -94,7 +98,10 @@ def _curva_roc(datos: dict, modelo: dict) -> None:
             datos["y_test"], datos["y_prob"], etiquetas=datos["clases"], clases=datos["nombres"],
             titulo=f"Curva ROC - {modelo['nombre']}", **_contexto(),
         )
-        general.mostrar_y_descargar(figura, "Descargar curva ROC", f"curva_roc_{modelo['nombre']}.png")
+        general.mostrar_y_descargar(
+            figura, "Descargar curva ROC", f"curva_roc_{modelo['nombre']}.png",
+            alt=f"Cuánto separa {modelo['nombre']} las clases según el umbral",
+        )
     with col2:
         curvas = evaluador.calcular_curvas_roc_completas(
             datos["y_test"], datos["y_prob"], datos["clases"], **_contexto()
@@ -111,7 +118,8 @@ def _curva_precision_recall(datos: dict, modelo: dict) -> None:
         titulo=f"Curva Precision-Recall - {modelo['nombre']}", **_contexto(),
     )
     general.mostrar_y_descargar(
-        figura, "Descargar curva Precision-Recall", f"curva_pr_{modelo['nombre']}.png"
+        figura, "Descargar curva Precision-Recall", f"curva_pr_{modelo['nombre']}.png",
+        alt=f"Precisión de {modelo['nombre']} a medida que detecta más casos",
     )
 
 
@@ -129,4 +137,7 @@ def _comparacion(resultados: dict, datos: dict, modelo: dict) -> None:
         modelos, datos["X_test"], datos["y_test"],
         titulo="Comparación de Modelos - Curva ROC", **_contexto(),
     )
-    general.mostrar_y_descargar(figura, "Descargar comparación", "comparacion_modelos_roc.png")
+    general.mostrar_y_descargar(
+        figura, "Descargar comparación", "comparacion_modelos_roc.png",
+        alt="Cuánto separa las clases cada modelo elegido",
+    )

@@ -50,7 +50,7 @@ def _acciones(auditoria):
 def test_recomendar_ordena_por_el_criterio_y_audita_una_vez(auditoria):
     pagina = _pagina()
     next(r for r in pagina.radio).set_value("rmse")
-    pagina = _pulsar(pagina, "🔍 Obtener recomendación")
+    pagina = _pulsar(pagina, "Obtener recomendación")
     pagina.run()
 
     assert not pagina.exception
@@ -60,8 +60,8 @@ def test_recomendar_ordena_por_el_criterio_y_audita_una_vez(auditoria):
 
 
 def test_seleccionar_el_recomendado_y_uno_alternativo(auditoria, seleccion):
-    pagina = _pulsar(_pagina(), "🔍 Obtener recomendación")
-    pagina = _pulsar(pagina, "✅ Usar este modelo")
+    pagina = _pulsar(_pagina(), "Obtener recomendación")
+    pagina = _pulsar(pagina, "Usar este modelo")
     next(s for s in pagina.selectbox).set_value("SVR")
     next(t for t in pagina.text_area).set_value("más simple")
     pagina = _pulsar(pagina, "Usar el modelo alternativo")
@@ -72,14 +72,14 @@ def test_seleccionar_el_recomendado_y_uno_alternativo(auditoria, seleccion):
 
 
 def test_se_puede_seleccionar_el_mejor_sin_pedir_recomendacion(auditoria, seleccion):
-    _pulsar(_pagina(), "✅ Usar este modelo")
+    _pulsar(_pagina(), "Usar este modelo")
 
     assert [nombre for nombre, _ in seleccion] == ["Ridge"]
     assert _acciones(auditoria) == ["SELECCION_MODELO"]
 
 
 def test_recomendar_y_elegir_dejan_una_sola_fila_cada_uno(auditoria, seleccion):
-    _pulsar(_pulsar(_pagina(), "🔍 Obtener recomendación"), "✅ Usar este modelo")
+    _pulsar(_pulsar(_pagina(), "Obtener recomendación"), "Usar este modelo")
 
     filas = [r for r in auditoria if r["accion"] in ("RECOMENDACION_MODELO", "SELECCION_MODELO")]
     assert [(r["accion"], r["id_entidad"], r["usuario"], r["id_sesion"]) for r in filas] == [
@@ -93,7 +93,7 @@ def test_si_la_eleccion_no_se_puede_guardar_vale_para_la_sesion(monkeypatch, aud
 
     monkeypatch.setattr(modelos_db, "guardar_seleccion_modelo", fallar)
 
-    pagina = _pulsar(_pagina(), "✅ Usar este modelo")
+    pagina = _pulsar(_pagina(), "Usar este modelo")
 
     assert not pagina.exception
     assert pagina.session_state["modelo_elegido"]["modelo_recomendado"]["nombre"] == "Ridge"

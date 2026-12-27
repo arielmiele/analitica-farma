@@ -11,11 +11,11 @@ from src.ui import etiquetas, pestanas
 def mostrar(df: pd.DataFrame) -> None:
     pestanas.mostrar(
         {
-            "📋 Vista general": lambda: _vista_general(df),
-            "📊 Estadísticas": lambda: _estadisticas(df),
-            "🔍 Nulos y Duplicados": lambda: _nulos_y_duplicados(df),
-            "📈 Distribuciones": lambda: _distribuciones(df),
-            "🎯 vs Objetivo": lambda: _contra_objetivo(df),
+            ":material/table_view: Vista general": lambda: _vista_general(df),
+            ":material/functions: Estadísticas": lambda: _estadisticas(df),
+            ":material/search: Nulos y Duplicados": lambda: _nulos_y_duplicados(df),
+            ":material/bar_chart: Distribuciones": lambda: _distribuciones(df),
+            ":material/target: vs Objetivo": lambda: _contra_objetivo(df),
         },
         clave="pestana_calidad",
     )
@@ -34,10 +34,10 @@ def _vista_general(df: pd.DataFrame) -> None:
     st.markdown("""
     **Objetivo:** Observar las primeras filas y los tipos de variables para familiarizarse con la estructura y el contenido del dataset.
     """)
-    st.dataframe(df.head(), width="stretch")
+    st.dataframe(df.head(), width="stretch", hide_index=True, alt="Primeras filas del dataset")
     st.write("**Tipos de variables:**")
     tipos = pd.DataFrame({"Columna": df.columns, "Tipo": [etiquetas.tipo_de_dato(t) for t in df.dtypes]})
-    st.dataframe(tipos, width="stretch", height=300)
+    st.dataframe(tipos, width="stretch", height=300, hide_index=True, alt="Tipo de dato de cada columna")
     st.caption("Variables numéricas permiten análisis estadístico y visualizaciones como histogramas y boxplots. Las categóricas son útiles para análisis de frecuencia y segmentación.")
 
 
@@ -47,12 +47,15 @@ def _estadisticas(df: pd.DataFrame) -> None:
     **Objetivo:** Resumir la tendencia central, dispersión y valores extremos de las variables. Permite detectar posibles errores, outliers y rangos inesperados.
     """)
     st.write("**Variables numéricas:**")
-    st.dataframe(df.describe().T, width="stretch", height=300)
+    st.dataframe(df.describe().T, width="stretch", height=300, alt="Resumen estadístico de las variables numéricas")
     st.caption("Valores atípicos en mínimo/máximo o una desviación estándar muy alta pueden indicar outliers o errores de carga.")
     st.write("**Variables categóricas:**")
     categoricas = _categoricas(df)
     if categoricas:
-        st.dataframe(df[categoricas].describe().T, width="stretch", height=300)
+        st.dataframe(
+            df[categoricas].describe().T, width="stretch", height=300,
+            alt="Valores distintos y más frecuente de cada variable categórica",
+        )
         st.caption("Categorías con muy baja frecuencia pueden ser errores, valores nulos o categorías poco informativas.")
     else:
         st.info("No hay variables categóricas.")
@@ -67,7 +70,7 @@ def _nulos_y_duplicados(df: pd.DataFrame) -> None:
     tabla = pd.DataFrame({"Nulos": nulos, "%": (nulos / len(df) * 100).round(2)})
     con_nulos = tabla[tabla["Nulos"] > 0]
     if not con_nulos.empty:
-        st.dataframe(con_nulos, width="stretch")
+        st.dataframe(con_nulos, width="stretch", alt="Columnas con valores faltantes y su porcentaje")
         st.caption("Columnas con alto porcentaje de nulos pueden requerir imputación, eliminación o revisión de la fuente de datos.")
     else:
         st.success("No se detectaron valores nulos en ninguna columna.")
@@ -86,19 +89,31 @@ def _distribuciones(df: pd.DataFrame) -> None:
     """)
     numericas, categoricas = _numericas(df), _categoricas(df)
     if numericas:
-        columna = st.selectbox("Variable numérica", numericas, key="distribucion_num", persist_state="page")
-        st.plotly_chart(px.histogram(df, x=columna, nbins=30, title=f"Histograma de {columna}"), width="stretch")
+        columna = st.selectbox("Variable numérica", numericas, key="distribucion_num", persist_state="session")
+        st.plotly_chart(
+            px.histogram(df, x=columna, nbins=30, title=f"Histograma de {columna}"), width="stretch",
+            alt=f"Cómo se distribuye {columna}",
+        )
         st.caption("Distribuciones sesgadas o multimodales pueden requerir transformaciones o segmentación adicional.")
-        st.plotly_chart(px.density_contour(df, x=columna, title=f"Densidad de {columna}"), width="stretch")
+        st.plotly_chart(
+            px.density_contour(df, x=columna, title=f"Densidad de {columna}"), width="stretch",
+            alt=f"Dónde se concentran los valores de {columna}",
+        )
     else:
         st.info("No hay variables numéricas.")
     if categoricas:
-        columna = st.selectbox("Variable categórica", categoricas, key="distribucion_cat", persist_state="page")
+        columna = st.selectbox("Variable categórica", categoricas, key="distribucion_cat", persist_state="session")
         frecuencias = df[columna].value_counts().reset_index()
         frecuencias.columns = [columna, "count"]
-        st.plotly_chart(px.bar(frecuencias, x=columna, y="count", title=f"Frecuencia de {columna}"), width="stretch")
+        st.plotly_chart(
+            px.bar(frecuencias, x=columna, y="count", title=f"Frecuencia de {columna}"), width="stretch",
+            alt=f"Frecuencia de cada categoría de {columna}",
+        )
         st.caption("Categorías dominantes pueden indicar desbalance o necesidad de agrupar valores poco frecuentes.")
-        st.plotly_chart(px.pie(df, names=columna, title=f"Distribución de {columna}"), width="stretch")
+        st.plotly_chart(
+            px.pie(df, names=columna, title=f"Distribución de {columna}"), width="stretch",
+            alt=f"Proporción de cada categoría de {columna}",
+        )
 
 
 def _contra_objetivo(df: pd.DataFrame) -> None:
@@ -143,12 +158,12 @@ def _elegir_explicativas(df: pd.DataFrame, objetivo: str) -> list:
         with izquierda:
             st.caption(f"Variables numéricas disponibles: {len(numericas)}")
             elegidas_num = st.multiselect(
-                "Variables numéricas", numericas, default=[], key="explicativas_num_selector", persist_state="page"
+                "Variables numéricas", numericas, default=[], key="explicativas_num_selector", persist_state="session"
             )
         with derecha:
             st.caption(f"Variables categóricas disponibles: {len(categoricas)}")
             elegidas_cat = st.multiselect(
-                "Variables categóricas", categoricas, default=[], key="explicativas_cat_selector", persist_state="page"
+                "Variables categóricas", categoricas, default=[], key="explicativas_cat_selector", persist_state="session"
             )
     return list(elegidas_num) + list(elegidas_cat)
 
@@ -169,11 +184,14 @@ def _comparar_con_clases(df: pd.DataFrame, objetivo: str, numericas: list, categ
     st.markdown("### Boxplot de variables numéricas por clase de la variable objetivo")
     for columna in numericas:
         figura = px.box(df, x=objetivo, y=columna, points="outliers", title=f"Boxplot de {columna} según {objetivo}")
-        st.plotly_chart(figura, width="stretch")
+        st.plotly_chart(figura, width="stretch", alt=f"Cómo cambia {columna} según {objetivo}")
     st.markdown("### Distribución de variables categóricas vs objetivo")
     for columna in categoricas:
         cruce = pd.crosstab(df[columna], df[objetivo])
-        st.plotly_chart(px.bar(cruce, barmode="group", title=f"{columna} vs {objetivo}"), width="stretch")
+        st.plotly_chart(
+            px.bar(cruce, barmode="group", title=f"{columna} vs {objetivo}"), width="stretch",
+            alt=f"Casos de cada clase de {objetivo} en cada categoría de {columna}",
+        )
 
 
 def _comparar_con_valores(df: pd.DataFrame, objetivo: str, numericas: list, categoricas: list) -> None:
@@ -182,13 +200,13 @@ def _comparar_con_valores(df: pd.DataFrame, objetivo: str, numericas: list, cate
         columnas = st.columns(2)
         for i, columna in enumerate(numericas):
             figura = px.scatter(df, x=columna, y=objetivo, color=objetivo, title=f"{columna} vs {objetivo}")
-            columnas[i % 2].plotly_chart(figura, width="stretch")
+            columnas[i % 2].plotly_chart(figura, width="stretch", alt=f"Relación entre {columna} y {objetivo}")
     st.markdown("### Boxplot de la variable objetivo por categorías")
     if not categoricas:
         st.info("No hay variables categóricas seleccionadas para comparar con la variable objetivo.")
     for columna in categoricas:
         figura = px.box(df, x=columna, y=objetivo, points="outliers", title=f"Boxplot de {objetivo} según {columna}")
-        st.plotly_chart(figura, width="stretch")
+        st.plotly_chart(figura, width="stretch", alt=f"Cómo cambia {objetivo} según {columna}")
 
 
 def _recomendaciones(df: pd.DataFrame) -> None:

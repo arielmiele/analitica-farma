@@ -31,10 +31,10 @@ def eliminar_duplicados():
         filas_eliminadas = len(estado.df) - len(df_sin_duplicados)
         resultado = persistir_dataframe(df_sin_duplicados, st.session_state, usuario=estado.usuario, id_sesion=estado.sesion)
         if not resultado['success']:
-            estado.guardar_aviso('duplicados', 'error', f"❌ Error al actualizar el DataFrame tras eliminar duplicados: {resultado['message']}")
+            estado.guardar_aviso('duplicados', 'error', f"Error al actualizar el DataFrame tras eliminar duplicados: {resultado['message']}")
             return
         estado.invalidar("datos")
-        estado.guardar_aviso('duplicados', 'success', f"✅ Se eliminaron {filas_eliminadas} filas duplicadas. Quedan {len(df_sin_duplicados)}.")
+        estado.guardar_aviso('duplicados', 'success', f"Se eliminaron {filas_eliminadas} filas duplicadas. Quedan {len(df_sin_duplicados)}.")
         log_audit(
             usuario=estado.usuario,
             accion="ELIMINACION_DUPLICADOS",
@@ -81,9 +81,9 @@ def aplicar_correcciones(seleccion):
         resultado = persistir_dataframe(df_corregido, st.session_state, usuario=estado.usuario, id_sesion=estado.sesion)
         if resultado['success']:
             estado.invalidar("datos")
-            estado.guardar_aviso('correcciones', 'success', f"✅ Se aplicaron {len(correcciones_aplicadas)} correcciones con éxito. {resultado['message']}")
+            estado.guardar_aviso('correcciones', 'success', f"Se aplicaron {len(correcciones_aplicadas)} correcciones con éxito. {resultado['message']}")
         else:
-            estado.guardar_aviso('correcciones', 'error', f"❌ Error al actualizar el DataFrame: {resultado['message']}")
+            estado.guardar_aviso('correcciones', 'error', f"Error al actualizar el DataFrame: {resultado['message']}")
         estado.validacion_realizada = False
 
 
@@ -96,11 +96,11 @@ def extraer_variables(columna, variables):
             )
             resultado = persistir_dataframe(df_nuevo, st.session_state, usuario=estado.usuario, id_sesion=estado.sesion)
             if not resultado['success']:
-                estado.guardar_aviso('extraccion', 'error', f"❌ Error al actualizar el DataFrame: {resultado['message']}")
+                estado.guardar_aviso('extraccion', 'error', f"Error al actualizar el DataFrame: {resultado['message']}")
                 return
             estado.invalidar("datos")
             columnas_extraidas = [f"{columna}_{v}" for v in variables]
-            estado.guardar_aviso('extraccion', 'success', f"✅ Columnas extraídas: {', '.join(columnas_extraidas)}. El dataset tiene ahora {df_nuevo.shape[1]} columnas.")
+            estado.guardar_aviso('extraccion', 'success', f"Columnas extraídas: {', '.join(columnas_extraidas)}. El dataset tiene ahora {df_nuevo.shape[1]} columnas.")
             log_audit(
                 usuario=estado.usuario,
                 accion="EXTRACCION_FECHA_UI",
@@ -157,10 +157,10 @@ if estado.validacion_realizada:
     mostrar_avisos('correcciones')
     total_errores = len(problemas(estado.errores_tipo + estado.errores_fecha))
     if total_errores == 0:
-        st.success("✅ No se detectaron problemas en la estructura de los datos. La validación es correcta.")
+        st.success("No se detectaron problemas en la estructura de los datos. La validación es correcta.")
         estado.validacion_completa = True
     else:
-        st.error(f"❌ Se detectaron {total_errores} problemas que requieren atención.")
+        st.error(f"Se detectaron {total_errores} problemas que requieren atención.")
     # Mostrar detalles de errores por tipo
     with st.expander("Problemas de tipos de datos", expanded=len(estado.errores_tipo) > 0):
         if len(estado.errores_tipo) == 0:
@@ -217,9 +217,9 @@ if estado.validacion_realizada:
             st.write("#### Aplicar correcciones")
             col1, col2 = st.columns(2)
             with col1:
-                cancelar = st.form_submit_button("❌ Cancelar", width="stretch")
+                cancelar = st.form_submit_button("Cancelar", icon=":material/close:", width="stretch")
             with col2:
-                aplicar = st.form_submit_button("✅ Aplicar correcciones seleccionadas", width="stretch")
+                aplicar = st.form_submit_button("Aplicar correcciones seleccionadas", icon=":material/check:", width="stretch")
         # Procesar resultados del formulario
         if cancelar:
             estado.validacion_realizada = False
@@ -269,7 +269,7 @@ if info is not None and 'error' in info and info['error']:
 else:
     st.write("#### Resumen de duplicados encontrados")
     if info is not None and info.get('cantidad', 0) == 0:
-        st.success("✅ No se detectaron registros duplicados en el dataset.")
+        st.success("No se detectaron registros duplicados en el dataset.")
     else:
         col1, col2 = st.columns(2)
         with col1:
@@ -281,13 +281,13 @@ else:
         if info is not None and 'grupos_duplicados' in info and info['grupos_duplicados'] is not None and not info['grupos_duplicados'].empty:
             st.write("#### Grupos de registros duplicados")
             st.write(f"Se encontraron {len(info['grupos_duplicados'])} grupos con registros duplicados:")
-            st.dataframe(info['grupos_duplicados'])
+            st.dataframe(info['grupos_duplicados'], hide_index=True, alt="Valores repetidos y cuántas veces aparece cada grupo")
         st.write("#### Ejemplos de registros duplicados")
         if info is not None and 'indices' in info and info['indices'] is not None and len(info['indices']) > 0:
             muestra_indices = info['indices'][:min(5, len(info['indices']))]
             df_duplicados = estado.df.loc[muestra_indices]
             st.write(f"Mostrando {len(df_duplicados)} ejemplos de registros duplicados:")
-            st.dataframe(df_duplicados)
+            st.dataframe(df_duplicados, alt="Ejemplos de filas duplicadas, con su número de fila")
         repetidas = int(estado.df.duplicated().sum())
         mensaje = (
             f"Se van a eliminar **{repetidas} filas** repetidas de **{estado.filename}**: queda una de "
@@ -330,7 +330,7 @@ if columnas_fecha_validas:
         default=['anio', 'mes', 'dia', 'dia_semana']
     )
     boton_con_confirmacion(
-        "➕ Extraer variables derivadas",
+        "Extraer variables derivadas", icon=":material/add:",
         key="extraer_variables",
         titulo="Extraer variables derivadas",
         mensaje=mensaje_de_descarte("Extraer variables", perdido) if perdido else "",
