@@ -4,6 +4,17 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Dónde corre la app y cómo se protege (PEN-11)
+- **Contexto:** la app corre en la máquina del desarrollador y en Streamlit Community Cloud, donde quedaba una versión anterior. El disco de Community Cloud no es permanente, el login no limita los intentos y el devcontainer, sin uso, desactivaba CORS y XSRF.
+- **Decisión:**
+  - Python 3.13 en los dos lados; CI y `ruff` usan solo esa versión. Se borra `.devcontainer/`.
+  - En la nube, Supabase con la clave secreta (`sb_secret_...`); en local sigue SQLite.
+  - La app publicada es privada: solo entran las personas invitadas, antes de llegar al login.
+  - `schema_supabase.sql` activa RLS en todas las tablas y un test lo exige.
+  - El Parquet local se conserva y el historial no se purga: su contenido es idéntico al que produce el generador de datos sintéticos.
+- **Descartado:** SQLite en la nube (usuarios, auditoría y modelos se pueden perder en un reinicio); limitar los intentos en el código (funcionalidad nueva, y permitiría bloquear a otro usuario a propósito); un proyecto de Supabase aparte para probar (no prueba el que se publica).
+- **Consecuencias:** Community Cloud admite una sola app privada por cuenta. Si se hace pública, los intentos de contraseña quedan sin freno. El plan gratuito de Supabase pausa el proyecto tras unos 7 días sin uso. La prueba dejó filas de auditoría que no se pueden borrar.
+
 ### Qué se conserva al cambiar de página y dónde van los iconos (PEN-10)
 - **Contexto:** quedaban cuatro detalles de ST-3. Varios selectores se olvidaban al cambiar de página y la interfaz mezclaba emojis con iconos Material.
 - **Decisión:** se conservan los selectores de análisis (tratamiento de fechas, orden del ranking, modelo en Evaluar y en Validación cruzada, variables de Calidad y modelos a comparar). Iconos Material en botones, desplegables, pestañas, títulos y menú; en los avisos se quita el emoji repetido. La base se prepara una vez por proceso y cada pestaña del navegador lleva el título de su página.
