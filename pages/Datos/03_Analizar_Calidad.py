@@ -51,7 +51,7 @@ else:
     # Una vez por dataset, también si falló: cambiar los datos descarta las dos claves
     if estado.calidad_datos is None and estado.error_calidad is None:
         try:
-            estado.calidad_datos = resumir(df, usuario_id, estado.sesion)
+            estado.registrar_calidad(resumir(df, usuario_id, estado.sesion))
         except ErrorDeOperacion as e:
             estado.error_calidad = str(e)
     if estado.error_calidad:

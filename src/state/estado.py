@@ -176,6 +176,11 @@ class Estado:
         self.total_entrenamientos += 1
         self.ultimo_entrenamiento = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
 
+    def registrar_calidad(self, resumen):
+        """Guarda el resumen de calidad. Un reporte generado antes salió sin él."""
+        self.invalidar("explicacion")  # lo que viene después de explicar es el reporte
+        self.calidad_datos = resumen
+
     def registrar_recomendacion(self, recomendacion):
         """Una recomendación nueva reemplaza a la elección anterior."""
         anterior = _modelo_y_criterio(self.modelo_final)
