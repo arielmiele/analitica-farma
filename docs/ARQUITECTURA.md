@@ -17,7 +17,7 @@ Aplicación Streamlit. El usuario inicia sesión, carga un CSV, lo valida y conf
 Las dependencias solo van hacia abajo. No se renombran carpetas: cada una se asigna a una capa.
 
 | Capa | Contenido | Carpetas | Puede importar |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | UI | Páginas, componentes, estado de sesión, autenticación | `app.py`, `pages/`, `src/ui/`, `src/state/` | Servicios, dominio |
 | Servicios | Casos de uso que orquestan dominio y persistencia y emiten la auditoría | `src/services/`, `src/reportes/` | Dominio, persistencia |
 | Dominio | Funciones puras sobre DataFrames y modelos: validar, limpiar, transformar, métricas, entrenamiento | `src/datos/`, `src/modelos/` (cálculo) | Solo el propio dominio |
@@ -27,6 +27,7 @@ Las dependencias solo van hacia abajo. No se renombran carpetas: cada una se asi
 Todas las capas pueden importar la base.
 
 Reglas:
+
 - `import streamlit` solo existe en la capa UI. `st.secrets` se lee solo en `src/state/secretos.py`.
 - La configuración de la base de datos se carga al arrancar: `app.py` la pasa de `st.secrets` a `src/config/ajustes.py`, y lo que no esté allí sale de las variables de entorno.
 - El dominio no importa persistencia ni auditoría: audita el servicio.
@@ -36,7 +37,7 @@ Reglas:
 
 1. `01_Cargar_Datos` lee el CSV y deja el DataFrame en el estado de sesión.
 2. `02`, `03` y `04` validan, analizan y configuran. La configuración se guarda en `configuraciones_modelo`.
-3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar entrenamiento» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64) y la huella de los datos: solo se recupera con los mismos datos y configuración.
+3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar entrenamiento» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64; cada uno es un `Pipeline` de imputación, escalado y estimador) y la huella de los datos: solo se recupera con los mismos datos y configuración.
 4. `06` a `09` leen esos resultados. El modelo que se elige en `08` se guarda en `selecciones_modelo` y vuelve con su entrenamiento. `10_Reporte` genera el PDF.
 5. La auditoría atraviesa todos los pasos. Los datasets persistidos se guardan como parquet con nombre UUID en `data/datasets/`.
 
@@ -47,25 +48,32 @@ Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_a
 `app.py` registra todas las páginas con `st.navigation(..., position="hidden")` y dibuja un menú propio (`src/ui/menu.py`) antes de ejecutar la página. Si no hay sesión, las direcciones internas llevan al login.
 
 | Pieza | Qué hace |
-|---|---|
+| --- | --- |
 | `src/state/flujo.py` | Los 10 pasos, qué paso necesita a cuál, cuáles son opcionales y qué cuenta como hecho (`hecho`, `faltante`, `siguiente`, `trabajo_hecho_desde`). Es la única fuente: la usan el menú, el encabezado y los avisos de descarte |
 | `src/ui/menu.py` | Menú con el progreso, los pasos bloqueados y el botón «Continuar» siempre a la vista |
 | `src/ui/flujo.py` | `abrir_paso` (título, posición y bloqueo si falta el paso previo) y `cerrar_paso` (pie con «← anterior», «siguiente →» y «Omitir lo opcional») en cada página |
 | `src/ui/progreso.py`, `src/ui/confirmacion.py` | Barra de progreso de los cálculos largos y diálogo antes de borrar o descartar |
 | `src/state/estado.py` | Claves de la sesión con nombre (`estado.df`, `estado.variables_predictoras`, …). `invalidar(desde)` descarta lo que dependía de lo que cambió |
 
-Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenamiento` → `modelo` → `explicacion`; cada nivel borra lo suyo y lo de los siguientes. Claves que sostienen que los resultados sobrevivan a navegar: `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría.
+Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenamiento` → `modelo` → `explicacion`; cada nivel borra lo suyo y lo de los siguientes.
+
+Claves que sostienen que los resultados sobrevivan a navegar: `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría.
 
 ## Persistencia
 
-Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` implementa ambos con los mismos argumentos, y solo `backend.elegir` decide cuál se usa. SQLite es el principal; Supabase se prueba con un doble y se revisa antes de desplegar. El esquema está definido dos veces (`init_db.py` y `schema_supabase.sql`) con las mismas 9 tablas: `usuarios`, `sesiones`, `datasets`, `configuraciones_modelo`, `benchmarking_modelos`, `selecciones_modelo`, `reportes`, `auditoria`, `historial_ejecuciones`. Diferencias conocidas: `auditoria.fecha` (texto en SQLite, `TIMESTAMPTZ` en Supabase; ambas reciben UTC) y `resultados_completos` (`TEXT` frente a `JSONB`). Un test verifica que las tablas y columnas no diverjan.
+Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` implementa ambos con los mismos argumentos,
+y solo `backend.elegir` decide cuál se usa. SQLite es el principal; Supabase se prueba con un doble y se revisa antes de desplegar.
+El esquema está definido dos veces (`init_db.py` y `schema_supabase.sql`) con las mismas 9 tablas: `usuarios`, `sesiones`,
+`datasets`, `configuraciones_modelo`, `benchmarking_modelos`, `selecciones_modelo`, `reportes`, `auditoria`,
+`historial_ejecuciones`. Diferencias conocidas: `auditoria.fecha` (texto en SQLite, `TIMESTAMPTZ` en Supabase; ambas reciben UTC)
+y `resultados_completos` (`TEXT` frente a `JSONB`). Un test verifica que las tablas y columnas no diverjan.
 
 ## Contrato de auditoría
 
 `log_audit(*, usuario, accion, entidad, id_entidad, detalles, id_sesion=None)`. Solo admite argumentos por nombre: una llamada posicional falla con `TypeError`.
 
 | Campo | Significado |
-|---|---|
+| --- | --- |
 | `usuario` | Id del usuario (antes del login, `anonimo`) |
 | `accion` | Evento con guiones bajos, en mayúsculas (las filas anteriores a PEN-5 de `limpiador` y `formateador` están en minúsculas); los fallos suelen empezar con `ERROR_` |
 | `entidad` | Módulo que emite el evento (ver excepciones abajo) |
@@ -81,7 +89,7 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 ### Quién emite cada acción
 
 | Emisor | Acciones |
-|---|---|
+| --- | --- |
 | `00_Logueo` | `LOGIN_*` |
 | `01_Cargar_Datos`, `cargador` | `CARGA_*`, `VALIDACION_*`, `GUARDAR_DATASET`, `ELIMINAR_DATASET` |
 | `02_Validar_Datos`, `validador`, `transformador`, `limpiador`, `formateador` (las fechas las lee `datos/fechas`, que no audita) | validación, corrección de tipos, fechas y duplicados |
