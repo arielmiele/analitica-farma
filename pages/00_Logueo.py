@@ -62,7 +62,7 @@ if st.session_state.get("authentication_status") is False:
 col1, col2, col3 = st.columns([1, 2, 1])
 with col2:
     st.subheader("Acceso con correo y contraseña", divider="rainbow")
-    st.write("Valida contra la base de datos local. Solo usuarios autorizados pueden acceder.")
+    st.write("Solo usuarios autorizados pueden acceder.")
     authenticator.login(
         location="main",
         fields={"Form name": "Iniciar sesión", "Username": "Correo electrónico", "Password": "Contraseña", "Login": "Ingresar"},

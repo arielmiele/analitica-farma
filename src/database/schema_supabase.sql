@@ -132,5 +132,17 @@ CREATE TABLE IF NOT EXISTS historial_ejecuciones (
     timestamp           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- RLS sin políticas: la clave pública no lee ni escribe nada. La app usa la clave secreta, que no pasa por RLS.
+-- Una tabla nueva tiene que sumarse acá: sin RLS, cualquiera con la clave pública podría leerla.
+ALTER TABLE usuarios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sesiones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE datasets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE configuraciones_modelo ENABLE ROW LEVEL SECURITY;
+ALTER TABLE benchmarking_modelos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE selecciones_modelo ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reportes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auditoria ENABLE ROW LEVEL SECURITY;
+ALTER TABLE historial_ejecuciones ENABLE ROW LEVEL SECURITY;
+
 -- Crear bucket de Storage para datasets (ejecutar aparte si es necesario)
 -- INSERT INTO storage.buckets (id, name, public) VALUES ('datasets', 'datasets', false);
