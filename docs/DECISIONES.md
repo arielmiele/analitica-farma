@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Avisos al descartar trabajo en Validar (PEN-7)
+- **Contexto:** ST-6 dejó sin aviso las correcciones de Validar y «Cambiar tipo de problema». Al revisarlo, ese botón no descarta nada: lo entrenado se borra al confirmar otra configuración, que ya pregunta. En Validar descartan trabajo las correcciones, la extracción de variables y eliminar duplicados.
+- **Decisión:** las tres avisan qué se pierde, solo si hay algo hecho después de validar. Las correcciones siguen en el `st.form` y el diálogo se abre al enviar. «Cambiar tipo de problema» queda sin aviso. Reemplaza, para Validar, lo dicho en ST-6.
+- **Descartado:** quitar el formulario (redibuja con cada casilla), un aviso fijo sin diálogo y confirmar dos veces el cambio de tipo.
+- **Consecuencias:** `confirmar_accion` sirve para cualquier botón, incluido el de un formulario. La validación se repite sola, así que no cuenta como trabajo perdido.
+
 ### Los faltantes se completan dentro de cada modelo (PEN-6)
 - **Contexto:** los faltantes se completaban con la media de todo el dataset antes de partirlo, así que la prueba y cada pliegue influían en los datos de entrenamiento. Es la misma fuga que #14 cerró para el escalado.
 - **Decisión:** el `Pipeline` guardado es imputación (media), escalado y modelo. Los infinitos cuentan como faltantes y una columna sin ningún valor no entra. Los entrenamientos guardados antes se conservan, sin aviso. En el gráfico SHAP los faltantes salen en gris, con una línea que lo explica.

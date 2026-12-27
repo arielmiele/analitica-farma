@@ -19,12 +19,13 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-4 | Fechas y conversión de tipos | C1 a C3, G1 | — | sí | Terminado |
 | PEN-5 | Trazabilidad de la recomendación y del entrenamiento | D1 a D4 | — | sí | Terminado |
 | PEN-6 | Imputación sin fuga | B3 | PEN-3 | sí | Terminado |
-| PEN-7 | Avisos que faltan al descartar trabajo | E1 | — | sí | Pendiente |
+| PEN-7 | Avisos que faltan al descartar trabajo | E1 | — | sí | Terminado |
 | PEN-8 | Pestañas y recálculo | E4 | — | sí | Pendiente |
 | PEN-9 | Reporte: secciones y regeneración | G2, G3 | PEN-5 | sí | Pendiente |
 | PEN-10 | Detalles de Streamlit sin fecha | E5 | — | no | Pendiente |
 | PEN-11 | Despliegue | A1 a A4 | las que se decida hacer antes | sí | Pendiente |
-| PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1, I2 | — | no | Pendiente |
+| PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1 a I3 | — | no | Pendiente |
+| PEN-14 | Configuración a medio editar | J1 | — | sí | Pendiente |
 
 ## Detalle
 
@@ -67,6 +68,7 @@ Terminado; las decisiones están en DECISIONES.md.
 - **B3** Los faltantes se imputan con la media de todo el dataset antes de partirlo: fuga menor entre prueba y pliegues. Imputar dentro del `Pipeline` cambia las métricas y no se compara con lo guardado. Va después de PEN-3 porque ambos tocan la preparación de datos.
 
 ### PEN-7 · Avisos que faltan al descartar trabajo
+Terminado; las decisiones están en DECISIONES.md.
 - **E1** Las correcciones de Validar y «Cambiar tipo de problema» descartan trabajo sin avisar. En ST-6 se dejó así a propósito (ver DECISIONES.md); esta tarea reabre esa decisión.
 
 ### PEN-8 · Pestañas y recálculo
@@ -99,6 +101,11 @@ Terminado; la decisión de H2 está en DECISIONES.md. Hallados en PEN-2. Los dos
 Vistos al probar PEN-5; agregada al cerrar PEN-6.
 - **I1** Al recuperar un entrenamiento, «Recomendar modelo» muestra el mejor del entrenamiento aunque el menú indique el modelo elegido.
 - **I2** El mensaje «seleccionado correctamente» desaparece enseguida, porque `app.py` redibuja al cambiar el menú. Otras páginas lo resuelven con `estado.guardar_aviso`.
+- **I3** (visto en PEN-7) En Validar datos los mensajes de éxito tampoco se ven, aunque usan `guardar_aviso`: el redibujo de `app.py` llega después de mostrarlos.
+
+### PEN-14 · Configuración a medio editar
+Visto al planificar PEN-7, por lectura del código; falta probarlo.
+- **J1** «Configurar datos» escribe el tipo, el objetivo y las predictoras en la sesión antes de confirmar. Si se sale tras «Cambiar tipo de problema», Entrenar sigue habilitado con tipo «Sin definir» y las predictoras sin confirmar.
 
 ## Fuera de este backlog
 
