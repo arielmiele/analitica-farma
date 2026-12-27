@@ -52,12 +52,13 @@ Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_a
 | `src/state/flujo.py` | Los 10 pasos, qué paso necesita a cuál, cuáles son opcionales y qué cuenta como hecho (`hecho`, `faltante`, `siguiente`, `trabajo_hecho_desde`). Es la única fuente: la usan el menú, el encabezado y los avisos de descarte |
 | `src/ui/menu.py` | Menú con el progreso, los pasos bloqueados y el botón «Continuar» siempre a la vista |
 | `src/ui/flujo.py` | `abrir_paso` (título, posición y bloqueo si falta el paso previo) y `cerrar_paso` (pie con «← anterior», «siguiente →» y «Omitir lo opcional») en cada página |
+| `src/ui/pestanas.py` | Pestañas que dibujan solo la visible. Un control dentro de una necesita `key` y `persist_state` para conservar su valor al cambiar de pestaña |
 | `src/ui/progreso.py`, `src/ui/confirmacion.py` | Barra de progreso de los cálculos largos y diálogo antes de borrar o descartar |
 | `src/state/estado.py` | Claves de la sesión con nombre (`estado.df`, `estado.variables_predictoras`, …). `invalidar(desde)` descarta lo que dependía de lo que cambió |
 
 Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenamiento` → `modelo` → `explicacion`; cada nivel borra lo suyo y lo de los siguientes.
 
-Claves que sostienen que los resultados sobrevivan a navegar: `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría.
+Claves que sostienen que los resultados sobrevivan a navegar: `calidad_datos` (resumen para el reporte, una vez por dataset), `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría.
 
 ## Persistencia
 
