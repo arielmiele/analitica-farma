@@ -9,6 +9,7 @@ import pytest
 from sklearn.base import clone
 from sklearn.linear_model import LinearRegression, LogisticRegression
 
+from src.errores import ErrorDeOperacion
 from src.modelos import entrenador, preprocesamiento
 
 METRICAS_CLASIFICACION = {"accuracy", "precision", "recall", "f1", "cv_score_media", "cv_score_std"}
@@ -80,13 +81,12 @@ def test_preparar_datos_codifica_etiquetas_de_texto(datos, ids):
     assert set(y_train) == {0, 1}
 
 
-def test_preparar_datos_quita_columnas_vacias_o_infinitas(datos, auditoria, ids):
-    X, y_reg, _ = datos
-    X = X.assign(vacia=np.nan, infinita=np.inf)
+def test_preprocesar_quita_columnas_vacias_o_infinitas(datos, auditoria, ids):
+    X = datos[0].assign(vacia=np.nan, infinita=np.inf)
 
-    X_train, *_ = preprocesamiento.preparar_datos(X, y_reg, "regresion", **ids)
+    resultado = preprocesamiento.preparar_datos_para_ml(X, **ids)
 
-    assert X_train.shape[1] == 2
+    assert resultado.columns.tolist() == ["temperatura", "presion"]
     assert [r["accion"] for r in auditoria] == ["COLUMNAS_ALL_NAN_ELIMINADAS"]
 
 
@@ -104,10 +104,11 @@ def test_preprocesar_descompone_fechas(ids):
     assert resultado["baja_mes"].tolist() == [5, 7]
 
 
-def test_preprocesar_imputa_la_media(ids):
-    X = pd.DataFrame({"peso": [1.0, np.nan, 3.0]})
+def test_preprocesar_no_completa_los_faltantes_ni_los_infinitos(ids):
+    X = pd.DataFrame({"peso": [1.0, np.nan, np.inf, 3.0]})
 
-    assert preprocesamiento.preparar_datos_para_ml(X, **ids)["peso"].tolist() == [1.0, 2.0, 3.0]
+    # Los completa cada modelo: aquí todavía no se sabe qué filas son de entrenamiento
+    np.testing.assert_array_equal(preprocesamiento.preparar_datos_para_ml(X, **ids)["peso"], [1.0, np.nan, np.nan, 3.0])
 
 
 @pytest.mark.parametrize("tipo", ["object", "category"])
@@ -127,13 +128,13 @@ def test_preprocesar_codifica_las_categoricas_como_numeros(ids, auditoria, tipo)
     "valores, tipo, esperado",
     [
         ([True, False, True], "bool", [1.0, 0.0, 1.0]),
-        ([True, False, None], "boolean", [1.0, 0.0, 0.5]),  # el nulo se imputa con la media
+        ([True, False, None], "boolean", [1.0, 0.0, np.nan]),  # el nulo lo completa el modelo
     ],
 )
 def test_preprocesar_conserva_las_booleanas(ids, valores, tipo, esperado):
     X = pd.DataFrame({"piloto": pd.Series(valores, dtype=tipo)})
 
-    assert preprocesamiento.preparar_datos_para_ml(X, **ids)["piloto"].tolist() == esperado
+    np.testing.assert_array_equal(preprocesamiento.preparar_datos_para_ml(X, **ids)["piloto"], esperado)
 
 
 def test_benchmarking_solo_con_categoricas_entrena(ids, persistencia):
@@ -228,3 +229,25 @@ def test_un_texto_que_casi_es_fecha_queda_como_categoria(ids):
     resultado = preprocesamiento.preparar_datos_para_ml(X, **ids)
 
     assert "alta_año" not in resultado and any(c.startswith("alta_") for c in resultado)
+
+
+@pytest.mark.parametrize("tipo_problema", ["clasificacion", "regresion"])
+def test_con_faltantes_infinitos_y_columnas_vacias_entrenan_todos_los_modelos(datos, ids, persistencia, tipo_problema):
+    X, y_reg, y_clf = datos
+    X = X.assign(vacia=np.nan, linea=["norte", None, "sur"] * 20)
+    X.loc[3, "temperatura"], X.loc[5, "presion"] = np.nan, np.inf
+
+    resultados = entrenador.ejecutar_benchmarking(X, y_reg if tipo_problema == "regresion" else y_clf, **ids)
+
+    assert resultados["modelos_fallidos"] == []
+    assert "vacia" not in resultados["columnas_entrenamiento"]
+    assert resultados["X_train"].shape[1] == len(resultados["columnas_entrenamiento"])
+
+
+def test_sin_ninguna_predictora_con_valores_no_se_entrena_ni_se_guarda(ids, persistencia):
+    X = pd.DataFrame({"a": [np.nan] * 20, "b": [np.inf] * 20})
+
+    with pytest.raises(ErrorDeOperacion, match="Ninguna de las variables predictoras tiene valores"):
+        entrenador.ejecutar_benchmarking(X, pd.Series(["si", "no"] * 10, name="y"), **ids)
+
+    assert persistencia == []

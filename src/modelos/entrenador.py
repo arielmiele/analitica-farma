@@ -15,6 +15,7 @@ from src.modelos.preprocesamiento import detectar_tipo_problema, preparar_datos,
 from src.modelos.particion import PLIEGUES_CV
 from src.errores import ErrorDeOperacion
 from sklearn.base import clone
+from sklearn.impute import SimpleImputer
 from sklearn.model_selection import cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -246,9 +247,15 @@ def ejecutar_benchmarking(
     
     # Seleccionar los modelos según el tipo de problema
     catalogo = CLASSIFICATION_MODELS if tipo_problema == 'clasificacion' else REGRESSION_MODELS
-    # Copias nuevas en cada ejecución; el escalador viaja con el modelo y se guarda con él
+    # Copias nuevas en cada ejecución. Las medias que completan los faltantes y el escalador viajan
+    # con el modelo: se ajustan solo con las filas de cada entrenamiento, también en cada pliegue.
+    # keep_empty_features: una columna vacía en un pliegue se completa con 0 en lugar de desaparecer
     modelos = {
-        nombre: Pipeline([('escalado', StandardScaler()), ('modelo', clone(estimador))])
+        nombre: Pipeline([
+            ('imputacion', SimpleImputer(strategy='mean', keep_empty_features=True)),
+            ('escalado', StandardScaler()),
+            ('modelo', clone(estimador)),
+        ])
         for nombre, estimador in catalogo.items()
     }
     if tipo_problema != 'clasificacion':

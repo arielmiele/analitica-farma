@@ -7,6 +7,7 @@ from typing import List, Tuple, Optional
 from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
 from src.datos.fechas import es_columna_fecha, leer_fechas
+from src.errores import ErrorDeOperacion
 from src.modelos.particion import aviso_pocas_muestras, revisar_estratificacion
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
@@ -85,11 +86,11 @@ def preparar_datos(
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[LabelEncoder], List[str]]:
     """
     Divide en train/test (estratificado en clasificación, si las clases lo permiten)
-    y codifica las etiquetas. No escala: el escalado va dentro de cada modelo, para que
-    se ajuste solo con los datos con que ese modelo entrena.
+    y codifica las etiquetas. No imputa ni escala: las dos cosas van dentro de cada modelo,
+    para que se ajusten solo con los datos con que ese modelo entrena.
     
     Args:
-        X (pd.DataFrame): Variables predictoras
+        X (pd.DataFrame): Variables predictoras, como las deja `preparar_datos_para_ml`
         y (pd.Series): Variable objetivo
         tipo_problema (str): 'clasificacion' o 'regresion'
         test_size (float): Tamaño del conjunto de prueba (por defecto 0.2)
@@ -99,22 +100,6 @@ def preparar_datos(
     Returns:
         Tuple: X_train, X_test, y_train, y_test, le (LabelEncoder si es clasificación), avisos
     """
-    # Reemplazar valores infinitos por NaN para evitar errores en sklearn
-    X = X.replace([np.inf, -np.inf], np.nan)
-    
-    # Eliminar columnas completamente NaN (no aportan información)
-    cols_all_nan = X.columns[X.isnull().all()].tolist()
-    if cols_all_nan:
-        X = X.drop(columns=cols_all_nan)
-        log_audit(
-            usuario=usuario,
-            accion="COLUMNAS_ALL_NAN_ELIMINADAS",
-            entidad="entrenador",
-            id_entidad="preparar_datos",
-            detalles=f"Columnas eliminadas por ser completamente NaN: {cols_all_nan}",
-            id_sesion=id_sesion
-        )
-
     # Dividir datos en entrenamiento y prueba
     estratificar, avisos = False, []
     if tipo_problema == 'clasificacion':
@@ -156,6 +141,8 @@ def preparar_datos_para_ml(X: pd.DataFrame, id_sesion: str, usuario: str) -> pd.
     Preprocesa el DataFrame para hacerlo compatible con los algoritmos de ML y SHAP,
     detectando y transformando columnas de fecha, texto y categóricas.
     Asegura que el resultado final sea completamente numérico.
+    Los valores faltantes quedan como NaN: los completa cada modelo con la media de los datos
+    con que entrena (ver `entrenador.ejecutar_benchmarking`).
     
     Args:
         X (pd.DataFrame): DataFrame con variables predictoras
@@ -164,6 +151,8 @@ def preparar_datos_para_ml(X: pd.DataFrame, id_sesion: str, usuario: str) -> pd.
         
     Returns:
         pd.DataFrame: DataFrame preprocesado listo para ML y SHAP
+    Raises:
+        ErrorDeOperacion: si no queda ninguna columna con valores
     """
     X_preprocesado = X.copy()
 
@@ -239,8 +228,25 @@ def preparar_datos_para_ml(X: pd.DataFrame, id_sesion: str, usuario: str) -> pd.
         )
         X_preprocesado = X_preprocesado.drop(columns=columnas_no_numericas)
 
-    # Manejar valores faltantes (NaN)
-    X_preprocesado = X_preprocesado.fillna(X_preprocesado.mean(numeric_only=True))
-    X_preprocesado = X_preprocesado.fillna(0)
+    # Un infinito no se puede promediar ni escalar: cuenta como faltante
+    X_preprocesado = X_preprocesado.replace([np.inf, -np.inf], np.nan)
+
+    # Eliminar columnas completamente vacías (no aportan información)
+    columnas_vacias = X_preprocesado.columns[X_preprocesado.isnull().all()].tolist()
+    if columnas_vacias:
+        log_audit(
+            usuario=usuario,
+            accion="COLUMNAS_ALL_NAN_ELIMINADAS",
+            entidad="entrenador",
+            id_entidad="preparar_datos_para_ml",
+            detalles=f"Columnas eliminadas por ser completamente NaN: {columnas_vacias}",
+            id_sesion=id_sesion
+        )
+        X_preprocesado = X_preprocesado.drop(columns=columnas_vacias)
+    if X_preprocesado.columns.empty:
+        raise ErrorDeOperacion(
+            "Ninguna de las variables predictoras tiene valores para entrenar. "
+            "Elegir otras en «Configurar datos»."
+        )
 
     return X_preprocesado

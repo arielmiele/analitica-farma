@@ -105,7 +105,8 @@ def datos_para_validar(resultados_benchmarking: dict):
         sufijo, origen = 'train', 'entrenamiento'
     else:
         sufijo, origen = 'test', 'prueba'
-    return (np.array(resultados_benchmarking[f'X_{sufijo}']),
+    # dtype: en Supabase un faltante vuelve como None
+    return (np.array(resultados_benchmarking[f'X_{sufijo}'], dtype=float),
             np.array(resultados_benchmarking[f'y_{sufijo}']), origen)
 
 

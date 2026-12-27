@@ -22,7 +22,7 @@ from src.errores import ErrorDeOperacion
 
 
 def nombre_estimador(modelo: Any) -> str:
-    """Algoritmo del modelo, para la auditoría: lo guardado es un Pipeline que incluye el escalado."""
+    """Algoritmo del modelo, para la auditoría: lo guardado es un Pipeline que incluye la imputación y el escalado."""
     if isinstance(modelo, Pipeline):
         modelo = modelo[-1]
     return type(modelo).__name__
