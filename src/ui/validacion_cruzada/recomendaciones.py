@@ -8,20 +8,20 @@ import streamlit as st
 
 def mostrar_recomendaciones_mejora(recomendaciones_completas):
     """Muestra las recomendaciones para mejorar el modelo, ya generadas (y auditadas) al analizar."""
-    st.subheader("💡 Recomendaciones para Mejora")
+    st.subheader(":material/lightbulb: Recomendaciones para Mejora")
 
     # Verificar si hay error
     if 'error' in recomendaciones_completas:
-        st.error(f"❌ {recomendaciones_completas['error']}")
+        st.error(f"{recomendaciones_completas['error']}")
         return
     
     tipo_diag = recomendaciones_completas.get('tipo_diagnostico', 'balanceado')
     if tipo_diag == 'overfitting':
-        st.markdown("### 🔥 Estrategias para Reducir Overfitting")
+        st.markdown("### :material/trending_down: Estrategias para Reducir Overfitting")
     elif tipo_diag == 'underfitting':
-        st.markdown("### 📈 Estrategias para Reducir Underfitting")
+        st.markdown("### :material/trending_up: Estrategias para Reducir Underfitting")
     else:
-        st.markdown("### ✨ Estrategias para Optimización Adicional")
+        st.markdown("### :material/auto_awesome: Estrategias para Optimización Adicional")
     
     # Mostrar recomendaciones específicas (todas juntas)
     recomendaciones_especificas = recomendaciones_completas.get('recomendaciones_especificas', [])
@@ -48,7 +48,7 @@ def mostrar_recomendaciones_industria_ui(recomendaciones_completas):
     recomendaciones_industria = recomendaciones_completas.get('recomendaciones_industria', {})
     tipo_diag = recomendaciones_completas.get('tipo_diagnostico', 'general')
     
-    with st.expander("🏭 Consideraciones para la Industria Farmacéutica", expanded=False):
+    with st.expander("Consideraciones para la Industria Farmacéutica", icon=":material/factory:", expanded=False):
         st.markdown("### Aplicación en Procesos Biotecnológicos")
         
         # Mostrar recomendaciones específicas del tipo de diagnóstico

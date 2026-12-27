@@ -8,9 +8,9 @@ import streamlit as st
 PULGADAS_DE_ANCHO_COMPLETO = 12
 
 
-def mostrar_figura(figura) -> None:
+def mostrar_figura(figura, *, alt: str) -> None:
     imagen = io.BytesIO()
     figura.savefig(imagen, format="png", dpi=200, bbox_inches="tight")
     fraccion = min(figura.get_figwidth() / PULGADAS_DE_ANCHO_COMPLETO, 0.99)
     columna, _ = st.columns([fraccion, 1 - fraccion])
-    columna.image(imagen.getvalue(), width="stretch")
+    columna.image(imagen.getvalue(), width="stretch", alt=alt)

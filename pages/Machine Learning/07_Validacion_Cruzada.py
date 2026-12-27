@@ -68,7 +68,7 @@ def main():
         st.markdown("---")
         
         # Explicación sobre la configuración de validación cruzada
-        with st.expander("ℹ️ ¿Cómo configurar la validación cruzada?", expanded=False):
+        with st.expander("¿Cómo configurar la validación cruzada?", icon=":material/info:", expanded=False):
             st.markdown("""
             **¿Qué es la validación cruzada?**
             

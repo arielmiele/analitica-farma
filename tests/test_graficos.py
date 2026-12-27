@@ -117,14 +117,14 @@ def test_en_pantalla_la_figura_toma_una_fraccion_del_ancho(monkeypatch):
     columnas, mostradas = [], []
 
     class Columna:
-        def image(self, imagen, width):
+        def image(self, imagen, width, alt):
             mostradas.append(imagen[:4])
 
     monkeypatch.setattr(graficos.st, "columns", lambda partes: columnas.append(partes) or (Columna(), None))
 
     ancho = graficos.PULGADAS_DE_ANCHO_COMPLETO / 2
 
-    graficos.mostrar_figura(plt.figure(figsize=(ancho, 4)))
+    graficos.mostrar_figura(plt.figure(figsize=(ancho, 4)), alt="x")
 
     assert columnas == [[0.5, 0.5]]
     assert mostradas == [b"\x89PNG"]

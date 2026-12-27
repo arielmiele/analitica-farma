@@ -8,7 +8,7 @@ import streamlit as st
 
 def mostrar_introduccion():
     """Muestra la introducción teórica sobre validación cruzada y overfitting."""
-    with st.expander("🎯 ¿Qué son el overfitting y el underfitting?", expanded=False):
+    with st.expander("¿Qué son el overfitting y el underfitting?", icon=":material/help:", expanded=False):
         _teoria()
 
 
@@ -49,7 +49,7 @@ def _teoria():
 
 def mostrar_importancia_validacion():
     """Explica por qué es importante la validación cruzada."""
-    with st.expander("🔬 ¿Por qué es importante este análisis?", expanded=False):
+    with st.expander("¿Por qué es importante este análisis?", icon=":material/help:", expanded=False):
         st.markdown("""
         ### Importancia en la Industria Farmacéutica
         

@@ -10,7 +10,7 @@ def mostrar(paginas):
     Args:
         paginas (dict): st.Page de cada paso, por id
     """
-    st.title(f"🧪 Analítica Farma · {estado.usuario_nombre}")
+    st.title(f":material/science: Analítica Farma · {estado.usuario_nombre}")
     st.write(
         "Análisis de datos de procesos farmacéuticos: cargar y validar datos, "
         "entrenar y comparar modelos de machine learning, explicarlos y exportar un reporte en PDF."
@@ -18,7 +18,7 @@ def mostrar(paginas):
     st.write("El menú de la izquierda muestra los pasos y por cuál se sigue. Los marcados como opcionales se pueden omitir.")
     pendiente = flujo.primero_pendiente()
     if estado.df is None:
-        etiqueta = "📊 Cargar datos"
+        etiqueta = ":material/database_upload: Cargar datos"
     else:
         etiqueta = f"Continuar: {pendiente.titulo.lower()}"
     if st.button(etiqueta, type="primary"):

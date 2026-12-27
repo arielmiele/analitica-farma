@@ -16,10 +16,10 @@ def seleccionar_modelo():
     resultados_benchmarking = estado.resultados_benchmarking
     
     if not resultados_benchmarking or not resultados_benchmarking.get('modelos_exitosos'):
-        st.warning("⚠️ No hay modelos entrenados disponibles para análisis.")
+        st.warning("No hay modelos entrenados disponibles para análisis.")
         st.info("Primero hay que entrenar los modelos (paso «Entrenar modelos»).")
         
-        with st.expander("📋 Requisitos para usar esta página", expanded=True):
+        with st.expander("Requisitos para usar esta página", icon=":material/checklist:", expanded=True):
             st.markdown("""
             ### Para utilizar esta funcionalidad necesita:
             
@@ -42,7 +42,7 @@ def seleccionar_modelo():
     col1, col2 = st.columns([2, 1])
     
     with col1:
-        st.subheader("📋 Selección de Modelo para Análisis")
+        st.subheader(":material/checklist: Selección de Modelo para Análisis")
         
         modelos_disponibles = resultados_benchmarking['modelos_exitosos']
         nombres_modelos = [modelo['nombre'] for modelo in modelos_disponibles]
@@ -50,7 +50,8 @@ def seleccionar_modelo():
         modelo_seleccionado = st.selectbox(
             "**Modelo a analizar:**",
             options=nombres_modelos,
-            help="Elija el modelo que desea analizar en profundidad"
+            help="Elija el modelo que desea analizar en profundidad",
+            key="modelo_a_analizar", persist_state="session",
         )
         
         # Encontrar el modelo completo
@@ -61,7 +62,7 @@ def seleccionar_modelo():
                 break
     
     with col2:
-        st.subheader("ℹ️ Información del Benchmarking")
+        st.subheader(":material/info: Información del Benchmarking")
         st.write(f"**Tipo de problema:** {etiquetas.problema(resultados_benchmarking.get('tipo_problema'))}")
         st.write(f"**Variable objetivo:** {resultados_benchmarking.get('variable_objetivo', 'N/A')}")
         st.write(f"**Modelos exitosos:** {len(modelos_disponibles)}")
@@ -72,7 +73,7 @@ def seleccionar_modelo():
 
 def configurar_validacion(resultados_benchmarking: dict) -> dict:
     """Configura los parámetros para la validación cruzada."""
-    st.subheader("⚙️ Configuración de Validación Cruzada")
+    st.subheader(":material/settings: Configuración de Validación Cruzada")
     
     col1, col2 = st.columns(2)
     

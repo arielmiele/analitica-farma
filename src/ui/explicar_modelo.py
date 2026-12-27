@@ -55,7 +55,7 @@ def calcular(modelo_id, X, y):
             modelo_id, id_usuario=estado.usuario_id, usuario=estado.usuario, id_sesion=estado.sesion
         )
     except ErrorDeOperacion as e:
-        st.error(f"❌ {e}")
+        st.error(f"{e}")
         return False
     if X is None or X.empty:
         st.error("No se pudieron cargar los datos de entrada. Verificar el dataset y volver a intentar.")
@@ -81,7 +81,7 @@ def _calcular_y_guardar(modelo_id, modelo, X, y):
     vars_sesion = estado.variables_predictoras
     if usadas and vars_sesion and set(usadas) != set(vars_sesion):
         avisos.append(
-            f"⚠️ La selección actual de predictores **difiere** de la que usó el modelo "
+            f"La selección actual de predictores **difiere** de la que usó el modelo "
             f"(`{'`, `'.join(usadas)}`). La explicación se calcula con las del entrenamiento. "
             "Para explicar la nueva selección, **volver a entrenar**."
         )
@@ -98,9 +98,9 @@ def _calcular_y_guardar(modelo_id, modelo, X, y):
     muestra = tamano_muestra(modelo, len(X_pre))
     if muestra:
         st.info(
-            f"⏳ El dataset tiene {len(X_pre):,} filas. SHAP utilizará una muestra de {muestra:,} "
+            f"El dataset tiene {len(X_pre):,} filas. SHAP utilizará una muestra de {muestra:,} "
             "para el cálculo. Esto puede tardar 1-3 minutos.",
-            icon="⚠️",
+            icon=":material/warning:",
         )
     with barra_de_progreso("Preparando el cálculo SHAP...", con_tiempo_restante=True) as al_avanzar:
         importancias, shap_values = obtener_importancias_shap(
@@ -154,4 +154,4 @@ def mostrar(modelo_id):
         vista["importancias"], vista["shap_values"], vista["clases"], vista["minoritaria"]
     )
     st.success("Explicación generada correctamente.")
-    st.info(_INTERPRETACION, icon="🔍")
+    st.info(_INTERPRETACION, icon=":material/search:")

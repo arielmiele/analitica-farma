@@ -12,11 +12,11 @@ from src.ui import explicacion
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Datos" / "03_Analizar_Calidad.py")
 PESTANAS = {
-    "📋 Vista general": "Vista general",
-    "📊 Estadísticas": "Estadísticas descriptivas",
-    "🔍 Nulos y Duplicados": "Valores nulos y duplicados",
-    "📈 Distribuciones": "Distribución de variables",
-    "🎯 vs Objetivo": "Comparativa con la variable objetivo",
+    ":material/table_view: Vista general": "Vista general",
+    ":material/functions: Estadísticas": "Estadísticas descriptivas",
+    ":material/search: Nulos y Duplicados": "Valores nulos y duplicados",
+    ":material/bar_chart: Distribuciones": "Distribución de variables",
+    ":material/target: vs Objetivo": "Comparativa con la variable objetivo",
 }
 BOTON = "Mostrar análisis comparativo y avanzado"
 DF = pd.DataFrame({
@@ -95,9 +95,9 @@ def test_cada_pestana_se_dibuja_sola(columnas):
 
 
 def test_lo_elegido_y_el_comparativo_siguen_al_volver_a_la_pestana():
-    pagina = _ir_a(_pagina(), "📈 Distribuciones")
+    pagina = _ir_a(_pagina(), ":material/bar_chart: Distribuciones")
     pagina.selectbox(key="distribucion_num").select("temperatura")
-    _ir_a(pagina, "🎯 vs Objetivo")
+    _ir_a(pagina, ":material/target: vs Objetivo")
     pagina.selectbox(key="target_selector").select("estado")
     _correr(pagina)
     _elegir(pagina, "explicativas_num_selector", "ph")
@@ -106,9 +106,9 @@ def test_lo_elegido_y_el_comparativo_siguen_al_volver_a_la_pestana():
     _pedir_comparativo(pagina)
     assert _graficos(pagina) == 2
 
-    _ir_a(pagina, "📈 Distribuciones")
+    _ir_a(pagina, ":material/bar_chart: Distribuciones")
     assert pagina.selectbox(key="distribucion_num").value == "temperatura"
-    _ir_a(pagina, "🎯 vs Objetivo")
+    _ir_a(pagina, ":material/target: vs Objetivo")
 
     assert pagina.selectbox(key="target_selector").value == "estado"
     assert pagina.multiselect(key="explicativas_num_selector").value == ["ph"]
@@ -116,7 +116,7 @@ def test_lo_elegido_y_el_comparativo_siguen_al_volver_a_la_pestana():
 
 
 def test_al_cambiar_la_seleccion_hay_que_pedir_de_nuevo_el_comparativo():
-    pagina = _ir_a(_pagina(), "🎯 vs Objetivo")
+    pagina = _ir_a(_pagina(), ":material/target: vs Objetivo")
     _elegir(pagina, "explicativas_num_selector", "temperatura")
     _pedir_comparativo(pagina)
     assert _graficos(pagina) == 1
@@ -126,22 +126,22 @@ def test_al_cambiar_la_seleccion_hay_que_pedir_de_nuevo_el_comparativo():
 
 
 def test_con_otro_dataset_lo_elegido_antes_no_estorba():
-    pagina = _ir_a(_pagina(), "📈 Distribuciones")
+    pagina = _ir_a(_pagina(), ":material/bar_chart: Distribuciones")
     pagina.selectbox(key="distribucion_num").select("temperatura")
-    _ir_a(pagina, "🎯 vs Objetivo")
+    _ir_a(pagina, ":material/target: vs Objetivo")
     _elegir(pagina, "explicativas_num_selector", "temperatura")
 
     pagina.session_state["df"] = pd.DataFrame({"peso": [1.0, 2.0, 3.0], "turno": ["m", "t", "n"]})
     _correr(pagina)
 
     assert pagina.multiselect(key="explicativas_num_selector").value == []
-    _ir_a(pagina, "📈 Distribuciones")
+    _ir_a(pagina, ":material/bar_chart: Distribuciones")
     assert pagina.selectbox(key="distribucion_num").value == "peso"
 
 
 def test_explicar_dibuja_solo_la_clase_que_se_ve(monkeypatch):
     dibujadas = []
-    monkeypatch.setattr(explicacion, "_resumen", lambda valores, _: dibujadas.append(float(valores[0, 0])))
+    monkeypatch.setattr(explicacion, "_resumen", lambda valores, *_: dibujadas.append(float(valores[0, 0])))
     valores = np.zeros((5, 2, 3)) + np.arange(3)  # cada clase, su número
 
     def vista(valores):

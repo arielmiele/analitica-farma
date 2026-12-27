@@ -58,12 +58,12 @@ _JUSTIFICACIONES = {
 
 
 def ayuda() -> None:
-    with st.expander("ℹ️ Acerca de esta página", expanded=False):
+    with st.expander("Acerca de esta página", icon=":material/info:", expanded=False):
         st.markdown(_AYUDA)
 
 
 def elegir_criterio(tipo_problema: str) -> str:
-    st.subheader("🎯 Criterios de recomendación")
+    st.subheader(":material/target: Criterios de recomendación")
     tipo = "clasificacion" if tipo_problema == "clasificacion" else "regresion"
     opciones = _CRITERIOS[tipo]
     return st.radio(
@@ -81,10 +81,10 @@ def pedir(criterio: str, resultados: dict) -> None:
         try:
             recomendacion = servicio.recomendar(criterio, resultados, estado.usuario, estado.sesion)
         except Exception as e:  # el servicio ya lo auditó
-            st.error(f"❌ Error al obtener recomendación: {e}")
+            st.error(f"Error al obtener recomendación: {e}")
             return
     estado.registrar_recomendacion(recomendacion)
-    st.success("✅ Recomendación completada con éxito.")
+    st.success("Recomendación completada con éxito.")
     mostrar(recomendacion, resultados)
 
 
@@ -106,10 +106,10 @@ def _seleccionar(
             id_usuario=estado.usuario_id or 1, id_sesion=estado.sesion, alternativo=alternativo,
         )
     except Exception as e:  # el servicio ya lo auditó
-        st.error(f"❌ Error al seleccionar modelo: {e}")
+        st.error(f"Error al seleccionar modelo: {e}")
         return
     estado.elegir_modelo(resultado["eleccion"])
-    st.success(f"✅ {resultado['mensaje']}")
+    st.success(resultado['mensaje'])
     if resultado["aviso"]:
         # app.py redibuja al cambiar el menú y borraría la advertencia: queda para el dibujo siguiente
         estado.guardar_aviso("seleccion", "warning", resultado["aviso"])
@@ -118,11 +118,11 @@ def _seleccionar(
 
 def mejor_del_benchmarking(resultados: dict) -> None:
     """Lo que se muestra mientras no se pidió una recomendación."""
-    st.info("ℹ️ Obtener la recomendación según un criterio, o usar directamente el mejor modelo del entrenamiento.")
+    st.info("Obtener la recomendación según un criterio, o usar directamente el mejor modelo del entrenamiento.")
     mejor = resultados.get("mejor_modelo")
     if not mejor:
         return
-    st.subheader("🏆 Mejor modelo del benchmarking")
+    st.subheader(":material/trophy: Mejor modelo del benchmarking")
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Modelo:** {mejor['nombre']}")
@@ -132,7 +132,7 @@ def mejor_del_benchmarking(resultados: dict) -> None:
         _metricas_principales(resultados["tipo_problema"], mejor["metricas"])
     if not estado.modelo_final:
         st.caption("Para continuar hay que obtener una recomendación o usar este modelo.")
-    if st.button("✅ Usar este modelo"):
+    if st.button("Usar este modelo", icon=":material/check:"):
         _seleccionar(
             mejor["nombre"], "Seleccionado automáticamente como mejor modelo del benchmarking.", resultados,
             "mejor del benchmarking",
@@ -141,22 +141,25 @@ def mejor_del_benchmarking(resultados: dict) -> None:
 
 def mostrar(recomendacion: dict, resultados: dict) -> None:
     if recomendacion.get("error"):
-        st.error(f"❌ Error: {recomendacion['error']}")
+        st.error(f"Error: {recomendacion['error']}")
         return
     modelo = recomendacion["modelo_recomendado"]
     _ficha(recomendacion, modelo)
 
-    st.subheader("📊 Comparación con otros modelos")
+    st.subheader(":material/table_view: Comparación con otros modelos")
     tabla = tablas.tabla_recomendacion(recomendacion, resultados)
-    st.dataframe(tabla)
-    st.subheader("📈 Visualización")
-    mostrar_figura(graficos_comparacion.grafico_por_modelo(tabla, recomendacion["tipo_problema"]))
+    st.dataframe(tabla, hide_index=True, alt="Métricas de todos los modelos, ordenados por el criterio elegido")
+    st.subheader(":material/bar_chart: Visualización")
+    mostrar_figura(
+        graficos_comparacion.grafico_por_modelo(tabla, recomendacion["tipo_problema"]),
+        alt="Métricas de cada modelo, para compararlos",
+    )
 
     _acciones(recomendacion, modelo, tabla["Modelo"].tolist(), resultados)
 
 
 def _ficha(recomendacion: dict, modelo: dict) -> None:
-    st.subheader("🏆 Modelo recomendado")
+    st.subheader(":material/trophy: Modelo recomendado")
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Modelo:** {modelo['nombre']}")
@@ -165,18 +168,18 @@ def _ficha(recomendacion: dict, modelo: dict) -> None:
         st.write(f"**Criterio usado:** {recomendacion['criterio_usado']}")
     with col2:
         _metricas_principales(recomendacion["tipo_problema"], modelo["metricas"])
-    st.subheader("📝 Justificación")
+    st.subheader(":material/notes: Justificación")
     justificacion = _JUSTIFICACIONES.get(recomendacion["criterio_usado"])
     if justificacion:
         st.write(_MOTIVO + justificacion)
 
 
 def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict) -> None:
-    st.subheader("⚙️ Acciones")
+    st.subheader(":material/settings: Acciones")
     st.caption("Si no se elige ninguno, la explicación y el reporte usan el modelo recomendado.")
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("✅ Usar este modelo", type="primary"):
+        if st.button("Usar este modelo", icon=":material/check:", type="primary"):
             _seleccionar(
                 modelo["nombre"], f"Seleccionado con criterio: {recomendacion['criterio_usado']}", resultados,
                 recomendacion["criterio_usado"],

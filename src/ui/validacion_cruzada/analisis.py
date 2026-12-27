@@ -27,7 +27,7 @@ def verificar_datos_disponibles(resultados_benchmarking, id_sesion: str, usuario
 
 def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, id_sesion: str, usuario: str):
     """Ejecuta el análisis completo de validación cruzada."""
-    st.subheader("🚀 Análisis de Validación Cruzada")
+    st.subheader(":material/science: Análisis de Validación Cruzada")
     
     # Verificar datos básicos necesarios
     # Se redibuja con cada interacción: la comprobación no audita, salvo la primera falla
@@ -35,18 +35,18 @@ def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, i
     if not datos_disponibles['datos_ok']:
         if estado.primera_vez("VALIDACION_CRUZADA:datos_no_disponibles"):
             verificar_datos_disponibles(resultados_benchmarking, id_sesion, usuario)
-        st.error(f"❌ {datos_disponibles['mensaje']}")
-        st.info("💡 " + datos_disponibles['solucion'])
+        st.error(f"{datos_disponibles['mensaje']}")
+        st.info(datos_disponibles['solucion'])
         return
     
     # Verificar modelo objeto
     if 'modelo_objeto' not in modelo:
-        st.error("❌ Objeto del modelo no disponible para re-entrenamiento")
-        st.info("💡 Entrenar de nuevo, o cargar un entrenamiento con modelos guardados.")
+        st.error("Objeto del modelo no disponible para re-entrenamiento")
+        st.info("Entrenar de nuevo, o cargar un entrenamiento con modelos guardados.")
         return
     
     # Mostrar información de datos disponibles
-    with st.expander("📊 Información de datos disponibles", expanded=False):
+    with st.expander("Información de datos disponibles", icon=":material/dataset:", expanded=False):
         col1, col2 = st.columns(2)
         with col1:
             st.write(f"**Variable objetivo:** {resultados_benchmarking.get('variable_objetivo', 'N/A')}")
@@ -65,7 +65,7 @@ def ejecutar_analisis_completo(modelo, configuracion, resultados_benchmarking, i
         )
 
     # Botón para ejecutar análisis
-    if st.button("🔬 **Ejecutar Análisis Completo de Validación**", type="primary"):
+    if st.button("**Ejecutar Análisis Completo de Validación**", icon=":material/science:", type="primary"):
         nombre = modelo.get('nombre', 'N/A')
         log_audit(
             usuario=usuario,
@@ -99,9 +99,9 @@ def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_ses
             )
             
             if 'error' in resultados_curvas:
-                st.error(f"❌ Error al generar curvas de aprendizaje: {resultados_curvas['error']}")
+                st.error(f"Error al generar curvas de aprendizaje: {resultados_curvas['error']}")
                 if 'solucion' in resultados_curvas:
-                    st.info(f"💡 **Sugerencia:** {resultados_curvas['solucion']}")
+                    st.info(f"**Sugerencia:** {resultados_curvas['solucion']}")
                 return
             
             # Agregar las recomendaciones al contexto del modelo para que estén disponibles
@@ -116,7 +116,7 @@ def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_ses
                 usuario,
             )
             if 'error' in recomendaciones:
-                st.error(f"❌ {recomendaciones['error']}")
+                st.error(f"{recomendaciones['error']}")
                 return
 
             # Se descarta con el entrenamiento: estos resultados son de esos modelos
@@ -130,7 +130,7 @@ def realizar_analisis_validacion(modelo, config, resultados_benchmarking, id_ses
             }
 
     except Exception as e:
-        st.error(f"❌ Error durante el análisis: {str(e)}")
+        st.error(f"Error durante el análisis: {str(e)}")
         log_audit(
             usuario=usuario,
             accion="ERROR_VALIDACION_CRUZADA",

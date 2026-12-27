@@ -1,7 +1,9 @@
 """
 Los pasos del flujo: qué necesita cada uno, cuándo está hecho y cómo se ve en el menú.
 """
+from importlib import import_module
 from pathlib import Path
+from unittest.mock import MagicMock
 from types import SimpleNamespace
 
 import pandas as pd
@@ -123,11 +125,11 @@ def test_el_menu_bloquea_lo_que_falta_y_marca_el_paso_que_sigue(app):
 
     assert not app.exception
     menu = _menu(app)
-    assert menu["1. Cargar datos"] == ("✅", False)
-    assert menu["2. Validar datos"] == ("▶️", False)
-    assert menu["4. Configurar datos"] == ("🔒", True)  # espera a validar
+    assert menu["1. Cargar datos"] == (":material/check_circle:", False)
+    assert menu["2. Validar datos"] == (":material/play_circle:", False)
+    assert menu["4. Configurar datos"] == (":material/lock:", True)  # espera a validar
     assert menu["3. Analizar calidad (opcional)"][1] is True
-    assert menu["10. Generar reporte"] == ("🔒", True)
+    assert menu["10. Generar reporte"] == (":material/lock:", True)
     assert any("x.csv" in c.value for c in app.sidebar.caption)
 
 
@@ -135,9 +137,9 @@ def test_el_menu_se_actualiza_con_lo_que_hizo_la_pagina(app):
     _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv", validacion_realizada=True)
 
     menu = _menu(app)
-    assert menu["2. Validar datos"] == ("✅", False)
-    assert menu["4. Configurar datos"] == ("▶️", False)
-    assert menu["5. Entrenar modelos"] == ("🔒", True)
+    assert menu["2. Validar datos"] == (":material/check_circle:", False)
+    assert menu["4. Configurar datos"] == (":material/play_circle:", False)
+    assert menu["5. Entrenar modelos"] == (":material/lock:", True)
 
 
 def test_una_pagina_que_se_detiene_igual_deja_el_menu(app):
@@ -152,12 +154,12 @@ def test_una_pagina_que_se_detiene_igual_deja_el_menu(app):
 
 def test_el_menu_se_redibuja_si_la_pagina_hizo_un_paso(app):
     _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv")
-    assert _menu(app)["2. Validar datos"][0] == "▶️"
+    assert _menu(app)["2. Validar datos"][0] == ":material/play_circle:"
 
     app.switch_page("pages/Datos/02_Validar_Datos.py").run()
 
     assert not app.exception
-    assert _menu(app)["2. Validar datos"][0] == "✅"  # la página validó durante esta corrida
+    assert _menu(app)["2. Validar datos"][0] == ":material/check_circle:"  # la página validó durante esta corrida
 
 
 def _botones(app):
@@ -204,3 +206,16 @@ def test_el_siguiente_espera_a_que_el_paso_este_hecho(app):
     assert botones["6. Evaluar modelos (opcional) →"].disabled is True
     assert not any(b.startswith("Omitir") for b in botones)
     assert any("falta entrenar los modelos" in c.value for c in app.caption)
+
+
+def test_la_base_se_prepara_una_vez_y_no_en_cada_redibujo(app, monkeypatch):
+    # import_module: en src.database el nombre init_db es la función, no el módulo
+    modulo = import_module("src.database.init_db")
+    preparar = MagicMock(side_effect=modulo.init_db)
+    monkeypatch.setattr(modulo, "init_db", preparar)
+
+    app.run()
+    app.run()
+
+    assert not app.exception
+    assert preparar.call_count == 1

@@ -40,13 +40,13 @@ try:
         listar=True, id_usuario=estado.usuario_id, usuario=estado.usuario, id_sesion=estado.sesion
     )
 except ErrorDeOperacion as e:
-    st.error(f"❌ {e}")
+    st.error(f"{e}")
     st.stop()
 if not modelos_disponibles or modelo_id not in modelos_disponibles:
     st.warning("El modelo elegido no está disponible entre los modelos entrenados. Hay que volver a entrenar o a recomendar un modelo.")
     st.stop()
 
-st.info(f"Modelo a explicar: **{modelo_id}**", icon="🤖")
+st.info(f"Modelo a explicar: **{modelo_id}**", icon=":material/smart_toy:")
 
 # Obtener la columna objetivo persistida desde la configuración de datos
 columna_objetivo = estado.variable_objetivo
@@ -79,7 +79,7 @@ if info:
         st.json(info['Tipos de datos'])
     if X is not None:
         with st.expander("Primeras 10 filas del dataset de entrada", expanded=False):
-            st.dataframe(X.head(10))
+            st.dataframe(X.head(10), hide_index=True, alt="Primeras filas de las variables predictoras")
     if y is not None:
         st.success(f"Columna objetivo detectada: **{columna_objetivo if columna_objetivo else (y.name if hasattr(y, 'name') else str(y))}**")
     else:
@@ -88,7 +88,7 @@ else:
     st.warning("No se pudo mostrar información del dataset. Verifique la carga de datos.")
 
 # Mensaje de importancia del análisis en un expander
-with st.expander("ℹ️ ¿Por qué es importante este análisis?", expanded=False):
+with st.expander("¿Por qué es importante este análisis?", icon=":material/info:", expanded=False):
     st.markdown("""
     La explicación de modelos mediante SHAP permite identificar qué variables tienen mayor influencia en las predicciones del modelo. Esto ayuda a:
     - Validar que el modelo utiliza información relevante y no sesgada.
@@ -113,7 +113,7 @@ cerrar_paso("explicar")
 # Si ocurre un error crítico en la carga, mostrar depuración y detener ejecución
 if X is None or (hasattr(X, 'empty') and X.empty):
     st.warning("No se pudo cargar el dataset o está vacío. Ver la información de depuración abajo.")
-    with st.expander("🔧 Depuración (siempre visible si hay error de carga)", expanded=True):
+    with st.expander("Depuración (siempre visible si hay error de carga)", icon=":material/build:", expanded=True):
         st.markdown("**Depuración de estado de sesión y dataset**")
         debug_data = [
             ("variable_objetivo en sesión", estado.variable_objetivo),
@@ -124,7 +124,7 @@ if X is None or (hasattr(X, 'empty') and X.empty):
             ("y shape", y.shape if y is not None else None),
             ("Modelo recomendado", modelo_id),
         ]
-        st.table([[k, v if v not in [None, [], ''] else ':red[None o vacío]'] for k, v in debug_data])
+        st.table([[k, v if v not in [None, [], ''] else ':red[None o vacío]'] for k, v in debug_data], alt="Datos de la sesión para depurar la carga")
         st.markdown("**Estado de sesión relevante:**")
         st.json({k: getattr(estado, k) for k in ['df', 'filename', 'variable_objetivo', 'metodo_carga', 'upload_timestamp']})
         st.info("Si 'variable_objetivo' es None o las columnas están vacías, revisa la configuración de datos y asegúrate de completar el paso de configuración antes de explicar el modelo.")

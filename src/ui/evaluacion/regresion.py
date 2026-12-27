@@ -9,7 +9,10 @@ from src.ui.graficos import mostrar_figura
 
 
 def mostrar(resultados: dict, modelo: dict) -> None:
-    mostrar_figura(graficos_comparacion.grafico_metricas(modelo["metricas"], "regresion"))
+    mostrar_figura(
+        graficos_comparacion.grafico_metricas(modelo["metricas"], "regresion"),
+        alt=f"Métricas principales de {modelo['nombre']}",
+    )
     general.requisitos(resultados, modelo)
     datos = general.datos_para_graficar(resultados, modelo)
     if datos is None:
@@ -35,7 +38,10 @@ def _residuos(datos: dict, modelo: dict) -> None:
             datos["y_test"], datos["y_pred"],
             titulo=f"Análisis de Residuos - {modelo['nombre']}", **_contexto(),
         )
-        general.mostrar_y_descargar(figura, "Descargar gráfico de residuos", f"residuos_{modelo['nombre']}.png")
+        general.mostrar_y_descargar(
+            figura, "Descargar gráfico de residuos", f"residuos_{modelo['nombre']}.png",
+            alt=f"Errores de {modelo['nombre']}: diferencia entre lo real y lo predicho",
+        )
     with col2:
         try:
             st.markdown(interpretaciones.generar_interpretacion_residuos(datos["y_test"] - datos["y_pred"]))
@@ -50,7 +56,8 @@ def _distribuciones(datos: dict, modelo: dict) -> None:
             titulo=f"Comparación de Distribuciones - {modelo['nombre']}", **_contexto(),
         )
         general.mostrar_y_descargar(
-            figura, "Descargar comparación de distribuciones", f"distribuciones_{modelo['nombre']}.png"
+            figura, "Descargar comparación de distribuciones", f"distribuciones_{modelo['nombre']}.png",
+            alt=f"Valores reales frente a los predichos por {modelo['nombre']}",
         )
     except Exception as e:
         general.informar_error(
@@ -69,10 +76,12 @@ def _comparacion(resultados: dict, datos: dict, modelo: dict) -> None:
         general.mostrar_y_descargar(
             graficos_comparacion.grafico_predicciones(comparacion),
             "Descargar comparación", "comparacion_modelos_regresion.png",
+            alt="Qué tan cerca de los valores reales predice cada modelo elegido",
         )
         st.subheader("Métricas comparativas")
-        st.dataframe(evaluador.comparar_metricas_regresion(
-            modelos, datos["X_test"], datos["y_test"], **_contexto()
-        ))
+        st.dataframe(
+            evaluador.comparar_metricas_regresion(modelos, datos["X_test"], datos["y_test"], **_contexto()),
+            alt="Errores y R² de cada modelo elegido",
+        )
     except Exception as e:
         general.informar_error("ERROR_COMPARACION_MODELOS", modelo, "Error al comparar modelos", e)

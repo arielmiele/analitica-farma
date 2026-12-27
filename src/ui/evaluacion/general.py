@@ -27,58 +27,60 @@ Elegir un modelo de la lista para ver su evaluación.
 
 
 def ayuda() -> None:
-    with st.expander("ℹ️ Acerca de esta página", expanded=False):
+    with st.expander("Acerca de esta página", icon=":material/info:", expanded=False):
         st.markdown(_AYUDA)
 
 
 def elegir_modelo(resultados: dict) -> dict:
     modelos = {m["nombre"]: m for m in resultados["modelos_exitosos"]}
     # Vienen ordenados: el primero es el mejor
-    nombre = st.selectbox("Modelo a evaluar:", options=list(modelos), index=0)
+    nombre = st.selectbox(
+        "Modelo a evaluar:", options=list(modelos), index=0, key="modelo_a_evaluar", persist_state="session"
+    )
     return modelos[nombre]
 
 
 def informacion(resultados: dict, modelo: dict) -> None:
-    st.subheader(f"📝 Información general: {modelo['nombre']}")
+    st.subheader(f":material/description: Información general: {modelo['nombre']}")
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Tipo de problema:** {etiquetas.problema(resultados['tipo_problema'])}")
         st.write(f"**Variable objetivo:** {resultados['variable_objetivo']}")
         if resultados.get("mejor_modelo") and modelo["nombre"] == resultados["mejor_modelo"]["nombre"]:
-            st.success("✅ Este es el mejor modelo según la evaluación.")
+            st.success("Este es el mejor modelo según la evaluación.")
     with col2:
         st.write(f"**Tiempo de entrenamiento:** {modelo['tiempo_entrenamiento']:.4f} segundos")
         st.write(f"**Fecha de evaluación:** {resultados['timestamp']}")
 
 
 def metricas(resultados: dict, modelo: dict) -> None:
-    st.subheader("📊 Métricas de rendimiento")
+    st.subheader(":material/speed: Métricas de rendimiento")
     etiquetas = tablas.metricas_de(resultados["tipo_problema"])
     for columna, (clave, etiqueta) in zip(st.columns(4), etiquetas.items(), strict=True):
         columna.metric(etiqueta, f"{modelo['metricas'].get(clave, 0):.4f}")
-    st.subheader("🔄 Validación cruzada")
+    st.subheader(":material/sync: Validación cruzada")
     st.write(f"**Validación cruzada (media):** {modelo['metricas'].get('cv_score_media', 0):.4f}")
     st.write(f"**Validación cruzada (desviación estándar):** {modelo['metricas'].get('cv_score_std', 0):.4f}")
 
 
 def requisitos(resultados: dict, modelo: dict) -> None:
-    st.subheader("📈 Visualizaciones avanzadas")
+    st.subheader(":material/bar_chart: Visualizaciones avanzadas")
     diagnostico = diagnosticar_visualizaciones(resultados, modelo)
     col1, col2 = st.columns([1, 2])
     with col1:
         if diagnostico["puede_visualizar"]:
-            st.success("✅ Todos los requisitos para visualizaciones avanzadas están disponibles")
+            st.success("Todos los requisitos para visualizaciones avanzadas están disponibles")
         else:
-            st.warning("⚠️ Hay limitaciones para las visualizaciones avanzadas")
+            st.warning("Hay limitaciones para las visualizaciones avanzadas")
     with col2:
         for clave, si, no in [
             ("datos_prueba", "Datos de prueba disponibles", "Datos de prueba no disponibles"),
             ("modelo_objeto", "Objeto del modelo disponible", "Objeto del modelo no disponible"),
             ("metricas", "Métricas completas disponibles", "Métricas incompletas"),
         ]:
-            st.write(f"✅ {si}" if diagnostico["requisitos"].get(clave) else f"❌ {no}")
+            st.write(f":material/check: {si}" if diagnostico["requisitos"].get(clave) else f":material/close: {no}")
     if diagnostico["recomendaciones"]:
-        with st.expander("📋 Recomendaciones para mejorar visualizaciones", expanded=True):
+        with st.expander("Recomendaciones para mejorar visualizaciones", icon=":material/checklist:", expanded=True):
             for recomendacion in diagnostico["recomendaciones"]:
                 st.info(recomendacion)
 
@@ -87,7 +89,7 @@ def datos_para_graficar(resultados: dict, modelo: dict) -> dict | None:
     """Predicciones del modelo sobre los datos de prueba; si no se pueden tener, avisa por qué."""
     if "X_test" not in resultados or "y_test" not in resultados:
         st.info(
-            "⚠️ No hay datos suficientes para generar visualizaciones avanzadas. Probablemente el modelo viene de "
+            "No hay datos suficientes para generar visualizaciones avanzadas. Probablemente el modelo viene de "
             "un entrenamiento anterior que no guardó todo lo necesario: entrenar de nuevo permite usar todas las funciones."
         )
         return None
@@ -108,8 +110,8 @@ def informar_error(accion: str, modelo: dict, mensaje: str, error: Exception) ->
     )
 
 
-def mostrar_y_descargar(figura, etiqueta: str, archivo: str) -> None:
-    mostrar_figura(figura)
+def mostrar_y_descargar(figura, etiqueta: str, archivo: str, *, alt: str) -> None:
+    mostrar_figura(figura, alt=alt)
     imagen = io.BytesIO()
     figura.savefig(imagen, format="png", dpi=120)
     st.download_button(label=etiqueta, data=imagen.getvalue(), file_name=archivo, mime="image/png")
@@ -122,7 +124,7 @@ def modelos_elegidos(resultados: dict, actual: str) -> dict | None:
         options=[m["nombre"] for m in resultados["modelos_exitosos"]],
         default=[actual],
         key=f"modelos_a_comparar_{actual}",  # al evaluar otro modelo, vuelve a proponer ese
-        persist_state="page",
+        persist_state="session",
     )
     if not nombres:
         st.info("Seleccionar al menos un modelo para comparar.")
@@ -136,13 +138,16 @@ def modelos_elegidos(resultados: dict, actual: str) -> dict | None:
 
 def historial() -> None:
     st.markdown("---")
-    with st.expander("📜 Historial de ejecuciones", expanded=False):
+    with st.expander("Historial de ejecuciones", icon=":material/history:", expanded=False):
         try:
             filas = evaluacion.historial_ejecuciones(estado.usuario_id)
         except Exception as e:  # es información secundaria: el resto de la página sirve igual
             st.warning(f"No se pudo cargar el historial: {e}")
             return
         if filas:
-            st.dataframe(tablas.tabla_historial(filas), width="stretch", hide_index=True)
+            st.dataframe(
+                tablas.tabla_historial(filas), width="stretch", hide_index=True,
+                alt="Entrenamientos anteriores y su mejor modelo",
+            )
         else:
             st.info("No hay ejecuciones registradas aún.")

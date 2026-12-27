@@ -22,7 +22,7 @@ id_sesion = estado.id_sesion
 
 # Título y descripción de la página
 def informar_fallo(accion, objeto, error):
-    st.error(f"❌ {error}")
+    st.error(str(error))
     auditar_fallo(accion, objeto, error)
 
 
@@ -41,7 +41,7 @@ def borrar_dataset(ds):
     try:
         ok = eliminar_dataset(ds['id_dataset'])
     except ErrorDeOperacion as e:
-        estado.guardar_aviso('datasets', 'error', f"❌ {e}")
+        estado.guardar_aviso('datasets', 'error', str(e))
         auditar_fallo("ERROR_ELIMINAR_DATASET", ds['id_dataset'], e)
         return
     if not ok:
@@ -85,7 +85,7 @@ def cargar_guardado(seleccion, dataset_id):
     try:
         df = cargar_dataset_fisico(dataset_id)
     except ErrorDeOperacion as e:
-        estado.guardar_aviso('carga', 'error', f"❌ {e}")
+        estado.guardar_aviso('carga', 'error', str(e))
         auditar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
         return
     estado.cargar_dataset(df, seleccion, 'existente', datetime.now())
@@ -209,11 +209,11 @@ if estado.df is not None:
         """)
         st.write(f"**Archivo cargado:** `{estado.filename}`")
         st.write(f"- **Filas:** {df.shape[0]}  |  **Columnas:** {df.shape[1]}")
-        st.dataframe(df.head(10), width="stretch")
+        st.dataframe(df.head(10), width="stretch", hide_index=True, alt="Primeras filas del dataset cargado")
         st.divider()
         # Opción para guardar el dataset cargado localmente
         if tipo_carga == "Subir archivo CSV":
-            with st.expander("💾 Guardar dataset localmente", expanded=False):
+            with st.expander("Guardar dataset localmente", icon=":material/save:", expanded=False):
                 nombre_dataset = st.text_input("Nombre del dataset", value=estado.filename or "")
                 descripcion_dataset = st.text_area("Descripción", value="")
                 guardar_btn = st.button("Guardar localmente", width="stretch", disabled=not nombre_dataset)
@@ -247,14 +247,15 @@ if estado.df is not None:
 
         # Mostrar datasets disponibles localmente (listado y opción de eliminar)
         mostrar_avisos('datasets')
-        with st.expander("📚 Datasets guardados localmente", expanded=False):
+        with st.expander("Datasets guardados localmente", icon=":material/folder_open:", expanded=False):
             id_usuario_creador = estado.usuario_id
             datasets = listar_datasets(id_usuario=id_usuario_creador)
             if datasets:
                 for ds in datasets:
                     st.write(f"- **{ds['nombre']}** — {ds.get('descripcion', '')} | Filas: {ds.get('filas', '?')} | Columnas: {ds.get('columnas', '?')}")
                     boton_con_confirmacion(
-                        f"🗑️ Eliminar '{ds['nombre']}'",
+                        f"Eliminar '{ds['nombre']}'",
+                        icon=":material/delete:",
                         key=f"eliminar_{ds['id_dataset']}",
                         titulo="Eliminar dataset",
                         mensaje=(
@@ -268,6 +269,7 @@ if estado.df is not None:
                 st.info("No hay datasets guardados localmente para este usuario.")
     # Botones de acción al final de la página
     st.divider()
-    confirmar_reemplazo("🔄 Cargar un dataset diferente", "soltar_dataset", "Cambiar de dataset", soltar_dataset)
+    confirmar_reemplazo("Cargar un dataset diferente", "soltar_dataset", "Cambiar de dataset", soltar_dataset,
+                        icon=":material/swap_horiz:")
 
 cerrar_paso("cargar")

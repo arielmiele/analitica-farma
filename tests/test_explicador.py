@@ -113,7 +113,7 @@ def test_un_modelo_sin_imputacion_solo_se_explica_si_no_hay_faltantes(ids):
 
 def test_los_puntos_grises_de_los_faltantes_quedan_a_la_vista(monkeypatch):
     dibujadas = []
-    monkeypatch.setattr(explicacion, "mostrar_figura", dibujadas.append)
+    monkeypatch.setattr(explicacion, "mostrar_figura", lambda figura, alt: dibujadas.append(figura))
     valores = np.random.default_rng(0).normal(size=(40, 1))
     datos = valores.copy()
     datos[:10] = np.nan

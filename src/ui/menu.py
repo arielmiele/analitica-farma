@@ -16,10 +16,10 @@ _SECCIONES = ("Datos", "Modelos", "Reporte")
 
 def _icono(id_paso, siguiente):
     if flujo.faltante(id_paso):
-        return "🔒"
+        return ":material/lock:"
     if flujo.hecho(id_paso):
-        return "✅"
-    return "▶️" if id_paso == siguiente.id else "⚪"
+        return ":material/check_circle:"
+    return ":material/play_circle:" if id_paso == siguiente.id else ":material/radio_button_unchecked:"
 
 
 def _dataset():

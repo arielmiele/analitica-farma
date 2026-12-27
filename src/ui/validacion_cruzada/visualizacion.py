@@ -7,6 +7,14 @@ import streamlit as st
 import numpy as np
 import pandas as pd
 
+from src.modelos.estilo_graficos import PALETA_COLORES
+
+
+def _translucido(color: str) -> str:
+    """El color de una curva, transparente, para su banda."""
+    rojo, verde, azul = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({rojo},{verde},{azul},0.2)"
+
 
 def mostrar_resultados_analisis(resultados_curvas, modelo, resultados_benchmarking, recomendaciones):
     """
@@ -18,7 +26,7 @@ def mostrar_resultados_analisis(resultados_curvas, modelo, resultados_benchmarki
     metricas = resultados_curvas.get('metricas_principales', {})
     cv_results_completos = resultados_curvas.get('cv_results_completos', {})
     
-    st.success("✅ Análisis de validación cruzada completado")
+    st.success("Análisis de validación cruzada completado")
 
     # 1. Mostrar diagnóstico principal
     mostrar_diagnostico_principal(diagnostico, modelo['nombre'])
@@ -42,7 +50,7 @@ def mostrar_informacion_datos(datos_disponibles):
     if not datos_disponibles:
         return
     
-    with st.expander("📊 Información de datos", expanded=False):
+    with st.expander("Información de datos", icon=":material/dataset:", expanded=False):
         col1, col2 = st.columns(2)
         
         with col1:
@@ -59,7 +67,7 @@ def mostrar_informacion_datos(datos_disponibles):
 
 def mostrar_diagnostico_principal(diagnostico, nombre_modelo):
     """Muestra el diagnóstico principal del modelo."""
-    st.subheader(f"🔍 Diagnóstico de {nombre_modelo}")
+    st.subheader(f":material/troubleshoot: Diagnóstico de {nombre_modelo}")
     
     # Obtener información del diagnóstico
     overfitting = diagnostico.get('overfitting', 'desconocido')
@@ -73,26 +81,26 @@ def mostrar_diagnostico_principal(diagnostico, nombre_modelo):
     with col1:
         # Mostrar diagnóstico principal
         if overfitting == 'posible':
-            st.warning("⚠️ **POSIBLE OVERFITTING**")
+            st.warning("**POSIBLE OVERFITTING**")
             st.markdown("""
             El modelo podría estar sobreajustado a los datos de entrenamiento. 
             Esto significa que puede haber memorizado patrones específicos que 
             no se generalizan bien a datos nuevos.
             """)
         elif underfitting == 'posible':
-            st.warning("⚠️ **POSIBLE UNDERFITTING**")
+            st.warning("**POSIBLE UNDERFITTING**")
             st.markdown("""
             El modelo parece ser demasiado simple para capturar los patrones 
             en los datos. Considere aumentar la complejidad del modelo.
             """)
         elif overfitting == 'improbable' and underfitting == 'improbable':
-            st.success("✅ **MODELO BALANCEADO**")
+            st.success("**MODELO BALANCEADO**")
             st.markdown("""
             El modelo muestra un comportamiento equilibrado sin signos evidentes 
             de overfitting o underfitting.
             """)
         else:
-            st.info("📊 **ANÁLISIS INCOMPLETO**")
+            st.info("**ANÁLISIS INCOMPLETO**")
             st.markdown("""
             No hay suficiente información para determinar con certeza el 
             comportamiento del modelo.
@@ -124,7 +132,7 @@ def mostrar_diagnostico_principal(diagnostico, nombre_modelo):
             st.write("🔴 Diagnóstico limitado")
     
     # Mostrar información adicional en expander
-    with st.expander("ℹ️ Detalles técnicos", expanded=False):
+    with st.expander("Detalles técnicos", icon=":material/info:", expanded=False):
         st.write("**Estado del diagnóstico:**")
         st.write(f"- Overfitting: {overfitting}")
         st.write(f"- Underfitting: {underfitting}")
@@ -143,14 +151,14 @@ def mostrar_diagnostico_principal(diagnostico, nombre_modelo):
 
 def mostrar_curvas_aprendizaje_interactivas(resultados_curvas, nombre_modelo):
     """Muestra las curvas de aprendizaje con visualización interactiva."""
-    st.subheader("📈 Análisis de Curvas de Aprendizaje")
+    st.subheader(":material/show_chart: Análisis de Curvas de Aprendizaje")
     
     # Verificar si hay curvas de aprendizaje reales disponibles
     learning_curves = resultados_curvas.get('learning_curves', {})
     cv_scores = resultados_curvas.get('cv_scores', [])
     
     if learning_curves and not learning_curves.get('error'):
-        st.success("✅ Curvas de aprendizaje generadas con scikit-learn")
+        st.success("Curvas de aprendizaje generadas con scikit-learn")
         
         # Mostrar métricas principales de las curvas
         col1, col2, col3, col4 = st.columns(4)
@@ -184,7 +192,7 @@ def mostrar_curvas_aprendizaje_interactivas(resultados_curvas, nombre_modelo):
         mostrar_interpretacion_gap(learning_curves)
         
     elif cv_scores:
-        st.info("📊 Análisis basado en validación cruzada disponible")
+        st.info("Análisis basado en validación cruzada disponible")
         
         # Mostrar estadísticas de CV
         col1, col2, col3 = st.columns(3)
@@ -197,11 +205,11 @@ def mostrar_curvas_aprendizaje_interactivas(resultados_curvas, nombre_modelo):
             st.metric("Rango CV", f"{np.max(cv_scores) - np.min(cv_scores):.4f}")
         
         # Gráfico de barras de puntuaciones CV
-        st.bar_chart(cv_scores)
+        st.bar_chart(cv_scores, alt="Puntaje de cada partición de la validación cruzada")
         
     else:
-        st.warning("⚠️ No hay datos de validación cruzada disponibles para mostrar curvas de aprendizaje")
-        st.info("💡 Ejecute el análisis de validación cruzada para ver las curvas completas")
+        st.warning("No hay datos de validación cruzada disponibles para mostrar curvas de aprendizaje")
+        st.info("Ejecute el análisis de validación cruzada para ver las curvas completas")
 
 
 def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
@@ -219,7 +227,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
         from plotly.subplots import make_subplots
         
         if not train_sizes or not train_scores_mean:
-            st.warning("⚠️ Datos de curvas de aprendizaje incompletos")
+            st.warning("Datos de curvas de aprendizaje incompletos")
             return
         
         # Crear subplots
@@ -240,7 +248,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                 y=train_scores_mean,
                 mode='lines+markers',
                 name='Entrenamiento',
-                line=dict(color='blue', width=2),
+                line=dict(color=PALETA_COLORES['principal'], width=2),
                 marker=dict(size=6),
                 showlegend=True
             ),
@@ -257,7 +265,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                     x=train_sizes + train_sizes[::-1],
                     y=train_upper + train_lower[::-1],
                     fill='toself',
-                    fillcolor='rgba(0,100,200,0.2)',
+                    fillcolor=_translucido(PALETA_COLORES['principal']),
                     line=dict(color='rgba(255,255,255,0)'),
                     showlegend=False,
                     name='Banda entrenamiento'
@@ -272,7 +280,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                 y=validation_scores_mean,
                 mode='lines+markers',
                 name='Validación',
-                line=dict(color='red', width=2),
+                line=dict(color=PALETA_COLORES['terciario'], width=2),
                 marker=dict(size=6),
                 showlegend=True
             ),
@@ -289,7 +297,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                     x=train_sizes + train_sizes[::-1],
                     y=val_upper + val_lower[::-1],
                     fill='toself',
-                    fillcolor='rgba(200,50,50,0.2)',
+                    fillcolor=_translucido(PALETA_COLORES['terciario']),
                     line=dict(color='rgba(255,255,255,0)'),
                     showlegend=False,
                     name='Banda validación'
@@ -305,7 +313,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                     y=overfitting_gap,
                     mode='lines+markers',
                     name='Gap Overfitting',
-                    line=dict(color='orange', width=2),
+                    line=dict(color=PALETA_COLORES['secundario'], width=2),
                     marker=dict(size=6),
                     showlegend=False
                 ),
@@ -318,7 +326,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                     x=[min(train_sizes), max(train_sizes)],
                     y=[0.1, 0.1],
                     mode='lines',
-                    line=dict(color='red', dash='dash'),
+                    line=dict(color=PALETA_COLORES['gris'], dash='dash'),
                     name='Umbral overfitting (0.1)',
                     showlegend=False
                 ),
@@ -329,8 +337,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
         fig.update_layout(
             title=f"Análisis de Curvas de Aprendizaje - {nombre_modelo}",
             height=700,
-            showlegend=True,
-            template="plotly_white"
+            showlegend=True
         )
         
         # Etiquetas de ejes
@@ -340,11 +347,13 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
         fig.update_yaxes(title_text="Gap (Train - Val)", row=2, col=1)
         
         # Mostrar gráfico
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(
+            fig, width="stretch", alt=f"Puntajes de entrenamiento y validación de {nombre_modelo} al sumar datos"
+        )
         
     except Exception as e:
-        st.error(f"❌ Error al crear gráfico de curvas de aprendizaje: {str(e)}")
-        st.info("💡 Mostrando datos tabulares como alternativa")
+        st.error(f"Error al crear gráfico de curvas de aprendizaje: {str(e)}")
+        st.info("Mostrando datos tabulares como alternativa")
         
         # Mostrar datos en formato tabular como fallback
         if train_sizes and train_scores_mean and validation_scores_mean:
@@ -354,12 +363,12 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                 'Score_Validacion': validation_scores_mean,
                 'Gap_Overfitting': overfitting_gap if overfitting_gap else [0] * len(train_sizes)
             })
-            st.dataframe(df_curves, width="stretch")
+            st.dataframe(df_curves, width="stretch", hide_index=True, alt="Puntajes por tamaño de entrenamiento")
 
 
 def mostrar_interpretacion_gap(learning_curves):
     """Muestra interpretación detallada del gap de overfitting."""
-    st.subheader("🔍 Interpretación del Gap de Overfitting")
+    st.subheader(":material/troubleshoot: Interpretación del Gap de Overfitting")
     
     final_gap = learning_curves.get('final_gap', 0)
     max_gap = learning_curves.get('max_gap', 0)
@@ -370,7 +379,7 @@ def mostrar_interpretacion_gap(learning_curves):
     
     with col1:
         if final_gap > 0.15:
-            st.error("🚨 **OVERFITTING SEVERO DETECTADO**")
+            st.error("**OVERFITTING SEVERO DETECTADO**")
             st.markdown("""
             **Diagnóstico:** El modelo muestra signos claros de sobreajuste.
             
@@ -381,7 +390,7 @@ def mostrar_interpretacion_gap(learning_curves):
             """)
             
         elif final_gap > 0.1:
-            st.warning("⚠️ **OVERFITTING MODERADO**")
+            st.warning("**OVERFITTING MODERADO**")
             st.markdown("""
             **Diagnóstico:** El modelo muestra tendencias de sobreajuste que requieren atención.
             
@@ -392,7 +401,7 @@ def mostrar_interpretacion_gap(learning_curves):
             """)
             
         elif final_gap > 0.05:
-            st.info("ℹ️ **AJUSTE NORMAL**")
+            st.info("**AJUSTE NORMAL**")
             st.markdown("""
             **Diagnóstico:** El modelo muestra un comportamiento normal con un gap mínimo aceptable.
             
@@ -403,7 +412,7 @@ def mostrar_interpretacion_gap(learning_curves):
             """)
             
         else:
-            st.success("✅ **EXCELENTE GENERALIZACIÓN**")
+            st.success("**EXCELENTE GENERALIZACIÓN**")
             st.markdown("""
             **Diagnóstico:** El modelo muestra una excelente capacidad de generalización.
             
@@ -429,7 +438,7 @@ def mostrar_interpretacion_gap(learning_curves):
             st.markdown("🟢🟢🟢🟢🟢")
     
     # Recomendaciones específicas basadas en el gap
-    with st.expander("💡 Recomendaciones técnicas", expanded=False):
+    with st.expander("Recomendaciones técnicas", icon=":material/lightbulb:", expanded=False):
         if final_gap > 0.1:
             st.markdown("""
             **Estrategias para reducir overfitting:**
@@ -471,10 +480,10 @@ def mostrar_interpretacion_gap(learning_curves):
 def mostrar_metricas_validacion_mejoradas(metricas, cv_results_completos, tipo_problema):
     """Muestra las métricas de validación mejoradas con resultados completos de CV."""
     if not metricas and not cv_results_completos:
-        st.info("📊 No hay métricas de validación disponibles")
+        st.info("No hay métricas de validación disponibles")
         return
     
-    st.subheader("📈 Métricas de Validación Detalladas")
+    st.subheader(":material/speed: Métricas de Validación Detalladas")
     
     # Métricas principales en columnas
     col1, col2, col3 = st.columns(3)
@@ -518,7 +527,7 @@ def mostrar_metricas_validacion_mejoradas(metricas, cv_results_completos, tipo_p
     if cv_results_completos and cv_results_completos.get('cv_scores'):
         cv_scores = cv_results_completos['cv_scores']
         
-        with st.expander("📊 Distribución de Puntuaciones CV", expanded=False):
+        with st.expander("Distribución de Puntuaciones CV", icon=":material/bar_chart:", expanded=False):
             col1, col2 = st.columns([2, 1])
             
             with col1:
@@ -527,7 +536,7 @@ def mostrar_metricas_validacion_mejoradas(metricas, cv_results_completos, tipo_p
                     'Fold': [f'Fold {i+1}' for i in range(len(cv_scores))],
                     'Puntuación': cv_scores
                 })
-                st.bar_chart(df_cv.set_index('Fold'))
+                st.bar_chart(df_cv.set_index('Fold'), alt="Puntaje de cada partición de la validación cruzada")
             
             with col2:
                 # Estadísticas resumidas
@@ -539,8 +548,8 @@ def mostrar_metricas_validacion_mejoradas(metricas, cv_results_completos, tipo_p
                 
                 # Interpretación de consistencia
                 if np.std(cv_scores) < 0.02:
-                    st.success("🟢 Muy consistente")
+                    st.success("Muy consistente")
                 elif np.std(cv_scores) < 0.05:
-                    st.info("🟡 Consistencia normal")
+                    st.info("Consistencia normal")
                 else:
-                    st.warning("🔴 Inconsistente")
+                    st.warning("Inconsistente")

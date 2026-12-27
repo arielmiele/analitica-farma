@@ -135,11 +135,11 @@ if estado.reporte_generado and estado.resultado_reporte:
     ¡Gracias por utilizar la aplicación de Analítica Farma!
     Para sugerencias o soporte, contactar al equipo de datos industriales.
     """)
-    if st.button("🔒 Cerrar sesión y salir", width="stretch"):
+    if st.button("Cerrar sesión y salir", icon=":material/logout:", width="stretch"):
         SessionManager.logout()
         st.success("Sesión finalizada correctamente. Puedes cerrar la ventana o volver a la pantalla de inicio.")
         st.rerun()
-elif st.button("📄 Generar y descargar reporte completo", width="stretch"):
+elif st.button("Generar y descargar reporte completo", icon=":material/description:", width="stretch"):
     _generar()
 
 cerrar_paso("reporte")

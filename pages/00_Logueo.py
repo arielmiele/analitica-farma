@@ -13,7 +13,7 @@ from src.state.estado import estado
 
 USUARIO_ANONIMO = "anonimo"
 
-st.title("🔐 Iniciar sesión")
+st.title(":material/lock: Iniciar sesión")
 st.markdown("**Bienvenido a Analítica Farma**")
 st.info(
     "Esta aplicación está diseñada para ayudar a empresas industriales, especialmente del sector farmacéutico, "
