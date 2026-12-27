@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-27 · PEN-7 · Avisos que faltan al descartar trabajo
+- **Qué cambió:** en Validar datos, las correcciones de tipos y la extracción de variables abren un diálogo que dice qué se descarta, y el de eliminar duplicados agrega esa lista. Solo aparece si hay algo hecho después de validar. El diálogo se separó del botón (`ui/confirmacion.confirmar_accion`) para usarlo desde un `st.form`.
+- **Por qué:** modificar los datos borraba la configuración y los modelos sin avisar.
+- **Resultado medible:** acciones que descartan trabajo sin decirlo, 3 → 0; tests 362 → 370.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. Verificación manual en Edge sobre una copia aislada (SQLite, CSV sintético de 64 filas): las tres acciones con y sin trabajo hecho; cancelar, cerrar con la X y confirmar; el formulario conserva lo elegido al cancelar.
+
 ### 2026-12-27 · PEN-6 · Imputación sin fuga
 - **Qué cambió:** los faltantes se completan dentro del `Pipeline` de cada modelo (`SimpleImputer` con la media) y ya no en `preparar_datos_para_ml`, que ahora también trata los infinitos y descarta las columnas vacías. SHAP explica con faltantes y los muestra en gris, por delante de los demás puntos (la librería los deja tapados). Si ninguna predictora tiene valores, Entrenar lo dice y no guarda nada.
 - **Por qué:** la media salía de todo el dataset, incluida la prueba y el pliegue que se evalúa. Además, los infinitos se convertían en faltantes después de completarlos: uno solo hacía fallar 6 de los 8 modelos de clasificación.
@@ -311,6 +317,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
 | Al recuperar un entrenamiento, «Recomendar modelo» muestra el mejor del entrenamiento aunque el menú indique otro modelo elegido (visto en PEN-5) | `ui/recomendacion.mejor_del_benchmarking` | La página y el menú parecen contradecirse |
 | El mensaje «seleccionado correctamente» desaparece enseguida: al cambiar el menú, `app.py` redibuja la página (visto en PEN-5; ya pasaba antes) | `ui/recomendacion._seleccionar` | No se llega a leer la confirmación |
+| En Validar datos, los mensajes de éxito de corregir, extraer y eliminar duplicados tampoco se ven: la validación se repite, cambia el menú y `app.py` redibuja la página (visto en PEN-7; pasa igual en `main` antes del cambio) | `02_Validar_Datos` | La acción se hace y no se confirma en pantalla |
 
 ## Verificación manual después de cada refactor
 
@@ -324,5 +331,5 @@ Con un CSV sintético, nunca con datos reales. Obligatoria tras #8, #9, #10, #11
 6. Validación cruzada (barra por fases), recomendación y explicar el modelo (barra con las filas de SHAP). Salir de cada página y volver: el resultado sigue ahí, sin recalcular y sin filas nuevas en `auditoria`.
 7. Generar el reporte PDF.
 8. Volver a Entrenar: se ven los resultados y no se entrena de nuevo.
-9. En Configurar, cambiar una predictora y confirmar: el diálogo lista lo que se descarta; «Cancelar» no cambia nada. En Cargar, «Cargar un dataset diferente» pregunta antes de reemplazar. Sin trabajo hecho, ninguno de los dos pregunta.
+9. En Configurar, cambiar una predictora y confirmar: el diálogo lista lo que se descarta; «Cancelar» no cambia nada. En Cargar, «Cargar un dataset diferente» pregunta antes de reemplazar. Sin trabajo hecho, ninguno de los dos pregunta. En Validar, con algo ya configurado, aplicar correcciones, extraer variables y eliminar duplicados dicen qué se descarta.
 10. Consultar la tabla `auditoria`: hay filas de cada paso con `usuario`, `accion`, `entidad` e `id_entidad` en su columna, y ninguna repetida por haber navegado o redibujado.

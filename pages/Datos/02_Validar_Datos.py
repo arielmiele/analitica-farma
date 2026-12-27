@@ -18,9 +18,10 @@ from src.datos.limpiador import (
 from src.datos.formateador import persistir_dataframe
 from src.datos.validador import problemas
 from src.services.validacion import validar_dataset
+from src.state import flujo
 from src.state.estado import estado
 from src.ui.avisos import mostrar_avisos
-from src.ui.confirmacion import boton_con_confirmacion
+from src.ui.confirmacion import boton_con_confirmacion, confirmar_accion, mensaje_de_descarte
 from src.ui.flujo import abrir_paso, cerrar_paso
 
 def eliminar_duplicados():
@@ -47,6 +48,71 @@ def eliminar_duplicados():
         estado.guardar_aviso('duplicados', 'error', f"Error al eliminar duplicados: {str(e)}")
 
 
+def aplicar_correcciones(seleccion):
+    """Args: seleccion (list): pares (columna, tipo de destino) marcados en el formulario."""
+    with st.spinner("Aplicando correcciones..."):
+        df_corregido = estado.df.copy()
+        correcciones_aplicadas = []
+        for columna, tipo_destino in seleccion:
+            try:
+                df_corregido = corregir_tipo_datos(df_corregido, columna, tipo_destino, usuario=estado.usuario, id_sesion=estado.sesion)
+                mensaje = f"Corregido tipo de dato en columna {columna} a {tipo_destino}"
+                correcciones_aplicadas.append(mensaje)
+                log_audit(
+                    usuario=estado.usuario,
+                    accion="CORRECCION_TIPO",
+                    entidad="validacion_datos",
+                    id_entidad=estado.filename,
+                    detalles=mensaje,
+                    id_sesion=estado.sesion
+                )
+            except Exception as e:
+                estado.guardar_aviso('correcciones', 'error', f"Error al corregir tipo de dato en columna {columna}: {str(e)}")
+                log_audit(
+                    usuario=estado.usuario,
+                    accion="ERROR_CORRECCION",
+                    entidad="validacion_datos",
+                    id_entidad=estado.filename,
+                    detalles=f"Error al corregir tipo de {columna}: {str(e)}",
+                    id_sesion=estado.sesion
+                )
+        if not correcciones_aplicadas:
+            return
+        resultado = persistir_dataframe(df_corregido, st.session_state, usuario=estado.usuario, id_sesion=estado.sesion)
+        if resultado['success']:
+            estado.invalidar("datos")
+            estado.guardar_aviso('correcciones', 'success', f"✅ Se aplicaron {len(correcciones_aplicadas)} correcciones con éxito. {resultado['message']}")
+        else:
+            estado.guardar_aviso('correcciones', 'error', f"❌ Error al actualizar el DataFrame: {resultado['message']}")
+        estado.validacion_realizada = False
+
+
+def extraer_variables(columna, variables):
+    with st.spinner("Extrayendo variables derivadas de la fecha..."):
+        try:
+            df_nuevo = extraer_variables_fecha(
+                estado.df, columna,
+                id_sesion=estado.sesion, usuario=estado.usuario, variables=variables
+            )
+            resultado = persistir_dataframe(df_nuevo, st.session_state, usuario=estado.usuario, id_sesion=estado.sesion)
+            if not resultado['success']:
+                estado.guardar_aviso('extraccion', 'error', f"❌ Error al actualizar el DataFrame: {resultado['message']}")
+                return
+            estado.invalidar("datos")
+            columnas_extraidas = [f"{columna}_{v}" for v in variables]
+            estado.guardar_aviso('extraccion', 'success', f"✅ Columnas extraídas: {', '.join(columnas_extraidas)}. El dataset tiene ahora {df_nuevo.shape[1]} columnas.")
+            log_audit(
+                usuario=estado.usuario,
+                accion="EXTRACCION_FECHA_UI",
+                entidad="validacion_datos",
+                id_entidad=estado.filename,
+                detalles=f"Extraídas variables {variables} de {columna}",
+                id_sesion=estado.sesion
+            )
+        except Exception as e:
+            estado.guardar_aviso('extraccion', 'error', f"Error al extraer variables derivadas: {str(e)}")
+
+
 # Título y descripción de la página
 abrir_paso("validar")
 
@@ -56,6 +122,8 @@ Validación automática de los tipos de datos y los formatos de fecha, para dete
 
 usuario = estado.usuario
 id_sesion = estado.sesion
+# Lo que descarta modificar los datos. Desde «validar»: la validación se repite sola, no se pierde
+perdido = flujo.trabajo_hecho_desde("validar")
 # === SECCIÓN 1: Información del dataset ===
 st.subheader("Información del dataset")
 st.success(f"Archivo: {estado.filename}")
@@ -156,55 +224,23 @@ if estado.validacion_realizada:
         if cancelar:
             estado.validacion_realizada = False
             st.rerun()
-        if aplicar:
-            with st.spinner("Aplicando correcciones..."):
-                df_corregido = estado.df.copy()
-                correcciones_aplicadas = []
-                errores_correccion = []
-                for error in estado.errores_tipo:
-                    tipo_destino = TIPO_POR_OPCION.get(error.get('opcion_seleccionada'))
-                    # Las opciones "Mantener" no tienen tipo de destino
-                    if error.get('aplicar', False) and tipo_destino:
-                        columna = error['columna']
-                        try:
-                            df_corregido = corregir_tipo_datos(df_corregido, columna, tipo_destino, usuario=usuario, id_sesion=id_sesion)
-                            mensaje = f"Corregido tipo de dato en columna {columna} a {tipo_destino}"
-                            correcciones_aplicadas.append(mensaje)
-                            log_audit(
-                                usuario=usuario,
-                                accion="CORRECCION_TIPO",
-                                entidad="validacion_datos",
-                                id_entidad=estado.filename,
-                                detalles=mensaje,
-                                id_sesion=id_sesion
-                            )
-                        except Exception as e:
-                            errores_correccion.append(f"Error al corregir tipo de dato en columna {columna}: {str(e)}")
-                            log_audit(
-                                usuario=usuario,
-                                accion="ERROR_CORRECCION",
-                                entidad="validacion_datos",
-                                id_entidad=estado.filename,
-                                detalles=f"Error al corregir tipo de {columna}: {str(e)}",
-                                id_sesion=id_sesion
-                            )
-                if correcciones_aplicadas:
-                    # Persistir y mostrar mensaje
-                    resultado_persistencia = persistir_dataframe(df_corregido, st.session_state, usuario=usuario, id_sesion=id_sesion)
-                    if resultado_persistencia['success']:
-                        estado.invalidar("datos")
-                        estado.guardar_aviso('correcciones', 'success', f"✅ Se aplicaron {len(correcciones_aplicadas)} correcciones con éxito. {resultado_persistencia['message']}")
-                    else:
-                        estado.guardar_aviso('correcciones', 'error', f"❌ Error al actualizar el DataFrame: {resultado_persistencia['message']}")
-                    for mensaje in errores_correccion:
-                        estado.guardar_aviso('correcciones', 'error', mensaje)
-                    estado.validacion_realizada = False
-                    st.rerun()
-                elif errores_correccion:
-                    for mensaje in errores_correccion:
-                        st.error(mensaje)
-                else:
-                    st.warning("No hay correcciones marcadas para aplicar.")
+        # Las opciones "Mantener" no tienen tipo de destino
+        seleccion = [
+            (error['columna'], TIPO_POR_OPCION[error['opcion_seleccionada']])
+            for error in estado.errores_tipo
+            if error.get('aplicar') and TIPO_POR_OPCION.get(error.get('opcion_seleccionada'))
+        ]
+        if aplicar and not seleccion:
+            st.warning("No hay correcciones marcadas para aplicar.")
+        confirmar_accion(
+            aplicar and bool(seleccion),
+            key="aplicar_correcciones",
+            titulo="Aplicar correcciones",
+            mensaje=mensaje_de_descarte("Aplicar las correcciones", perdido) if perdido else "",
+            confirmar="Aplicar y descartar",
+            al_confirmar=lambda: aplicar_correcciones(seleccion),
+            pedir=bool(perdido),
+        )
 
 # === SECCIÓN 5: Análisis automático de duplicados ===
 st.divider()
@@ -253,15 +289,18 @@ else:
             st.write(f"Mostrando {len(df_duplicados)} ejemplos de registros duplicados:")
             st.dataframe(df_duplicados)
         repetidas = int(estado.df.duplicated().sum())
+        mensaje = (
+            f"Se van a eliminar **{repetidas} filas** repetidas de **{estado.filename}**: queda una de "
+            f"cada grupo, {len(estado.df) - repetidas} en total. Para recuperarlas hay que volver a "
+            "cargar el dataset."
+        )
+        if perdido:
+            mensaje += "\n\n" + mensaje_de_descarte("Además, eliminar duplicados", perdido)
         boton_con_confirmacion(
             "Eliminar duplicados",
             key="eliminar_duplicados",
             titulo="Eliminar duplicados",
-            mensaje=(
-                f"Se van a eliminar **{repetidas} filas** repetidas de **{estado.filename}**: queda una de "
-                f"cada grupo, {len(estado.df) - repetidas} en total. Para recuperarlas hay que volver a "
-                "cargar el dataset."
-            ),
+            mensaje=mensaje,
             confirmar="Eliminar",
             al_confirmar=eliminar_duplicados,
             width="stretch",
@@ -290,31 +329,17 @@ if columnas_fecha_validas:
         variables_disponibles,
         default=['anio', 'mes', 'dia', 'dia_semana']
     )
-    if st.button("➕ Extraer variables derivadas", width="stretch", disabled=not variables_seleccionadas):
-        with st.spinner("Extrayendo variables derivadas de la fecha..."):
-            try:
-                df_nuevo = extraer_variables_fecha(
-                    estado.df, columna_seleccionada,
-                    id_sesion=id_sesion, usuario=usuario, variables=variables_seleccionadas
-                )
-                resultado_persistencia = persistir_dataframe(df_nuevo, st.session_state, usuario=usuario, id_sesion=id_sesion)
-                if resultado_persistencia['success']:
-                    estado.invalidar("datos")
-                    columnas_extraidas = [f"{columna_seleccionada}_{v}" for v in variables_seleccionadas]
-                    estado.guardar_aviso('extraccion', 'success', f"✅ Columnas extraídas: {', '.join(columnas_extraidas)}. El dataset tiene ahora {df_nuevo.shape[1]} columnas.")
-                    log_audit(
-                        usuario=usuario,
-                        accion="EXTRACCION_FECHA_UI",
-                        entidad="validacion_datos",
-                        id_entidad=estado.filename,
-                        detalles=f"Extraídas variables {variables_seleccionadas} de {columna_seleccionada}",
-                        id_sesion=id_sesion
-                    )
-                    st.rerun()
-                else:
-                    st.error(f"❌ Error al actualizar el DataFrame: {resultado_persistencia['message']}")
-            except Exception as e:
-                st.error(f"Error al extraer variables derivadas: {str(e)}")
+    boton_con_confirmacion(
+        "➕ Extraer variables derivadas",
+        key="extraer_variables",
+        titulo="Extraer variables derivadas",
+        mensaje=mensaje_de_descarte("Extraer variables", perdido) if perdido else "",
+        confirmar="Extraer y descartar",
+        al_confirmar=lambda: extraer_variables(columna_seleccionada, variables_seleccionadas),
+        pedir=bool(perdido),
+        width="stretch",
+        disabled=not variables_seleccionadas,
+    )
     mostrar_avisos('extraccion')
 
 # === Continuar: siempre disponible; los problemas pendientes no impiden seguir ===
