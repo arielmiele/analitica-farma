@@ -129,3 +129,31 @@ def test_la_pagina_de_reporte_usa_el_archivo_cargado_y_el_criterio_elegido(monke
     assert "Dataset: lotes.csv" in texto
     assert "rmse" in texto
     assert re.fullmatch(r"Reporte_lotes_\d{8}_\d{6}\.pdf", resultado["nombre_archivo"])
+
+
+def test_el_reporte_se_puede_volver_a_generar_a_pedido(monkeypatch, auditoria):
+    monkeypatch.setattr(generador, "guardar_reporte", lambda **campos: "reporte-test")
+    pagina = AppTest.from_file(PAGINA, default_timeout=60)
+    pagina.session_state["filename"] = "lotes.csv"
+    pagina.session_state["modelo_recomendado"] = {"modelo_recomendado": {"nombre": "m"}}
+    pagina.run()
+    next(b for b in pagina.button if "Generar" in b.label).click()
+    pagina.run()
+    assert "No existen datos de calidad" in _texto(pagina.session_state["resultado_reporte"]["pdf_bytes"])
+
+    pagina.session_state["calidad_datos"] = {"global": {"filas": 123}}
+    pagina.run()
+    next(b for b in pagina.button if b.label == "Volver a generar el reporte").click()
+    pagina.run()
+
+    assert not pagina.exception and not pagina.error
+    texto = _texto(pagina.session_state["resultado_reporte"]["pdf_bytes"])
+    assert "No existen datos de calidad" not in texto
+    assert "123" in texto
+    assert [r["accion"] for r in auditoria] == ["GENERAR_REPORTE", "GENERAR_REPORTE"]
+
+
+def test_la_pagina_no_anuncia_secciones_que_el_pdf_no_tiene():
+    pagina = AppTest.from_file(PAGINA, default_timeout=60).run()
+
+    assert not any("transformaciones" in m.value for m in pagina.markdown)

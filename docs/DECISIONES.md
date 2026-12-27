@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### El reporte se rehace cuando aparece la calidad, o a pedido (PEN-9)
+- **Contexto:** un reporte generado antes de visitar Analizar calidad quedaba sin esa sección y no se podía rehacer. La página anunciaba además «transformaciones aplicadas», que nadie guarda.
+- **Decisión:** al aparecer el resumen de calidad se descarta el reporte, como ya pasaba al cambiar el modelo, el criterio o la explicación. «Volver a generar el reporte» lo rehace a pedido. El texto de la página nombra solo las secciones que el PDF tiene.
+- **Descartado:** solo descartar (sin cambios no se podía regenerar); solo el botón (el PDF viejo seguía descargable sin aviso); guardar las transformaciones y sumar la sección (funcionalidad nueva).
+- **Consecuencias:** la primera visita a Analizar calidad después de generar quita el PDF y desmarca el paso 10. Cada regeneración deja una fila `GENERAR_REPORTE` y otra en `reportes`.
+
 ### Solo se dibuja la pestaña que se ve (PEN-8)
 - **Contexto:** Streamlit ejecuta el contenido de todas las pestañas en cada redibujo, y Analizar calidad recalculaba además el resumen para el reporte. Con 303.000 filas cada clic tardaba 4,9 s; en Evaluar, hasta 3,2 s.
 - **Decisión:** el resumen de calidad se calcula una vez por dataset y queda en el estado. Las pestañas de Calidad, Evaluar y Explicar usan `on_change="rerun"` y dibujan solo la visible (`src/ui/pestanas.py`). Lo elegido en una pestaña sigue al volver, incluido el análisis comparativo de «vs Objetivo» mientras no cambie la selección. Las vistas de Calidad pasan a `src/ui/calidad.py`, una función por pestaña.

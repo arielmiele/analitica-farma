@@ -8,7 +8,7 @@ from src.ui.flujo import abrir_paso, cerrar_paso
 abrir_paso("reporte")
 st.markdown("""
 Esta sección permite generar y descargar un reporte PDF con todos los resultados, gráficos y recomendaciones del análisis realizado.
-El reporte incluye: calidad de datos, transformaciones aplicadas, modelos evaluados, modelo seleccionado e interpretabilidad.
+El reporte incluye: calidad de datos, modelos evaluados, modelo seleccionado, interpretabilidad y conclusiones.
 """)
 
 # Recuperar datos de la sesión
@@ -41,6 +41,75 @@ if not nombre_dataset:
 if faltantes:
     st.warning(f"El reporte se generará, pero faltan las siguientes secciones: {', '.join(faltantes)}. Se incluirá un mensaje en cada sección ausente.")
 
+
+def _generar():
+    with st.spinner("Generando reporte PDF..."):
+        try:
+            resultado = generar_reporte_completo(
+                calidad_datos=calidad_datos,
+                benchmarking=benchmarking,
+                modelo_seleccionado=modelo_seleccionado,
+                interpretabilidad=interpretabilidad,
+                nombre_dataset=nombre_dataset,
+                usuario=usuario,
+                id_sesion=id_sesion,
+            )
+            log_audit(
+                usuario=usuario,
+                accion="GENERAR_REPORTE",
+                entidad="reporte_completo",
+                id_entidad=nombre_dataset,
+                detalles=f"Reporte generado y listo para descarga. Sesión: {id_sesion}",
+                id_sesion=id_sesion
+            )
+            # Guardar el reporte localmente
+            id_reporte = None
+            error_guardar = None
+            try:
+                resultados_reporte = {
+                    'calidad_datos': calidad_datos,
+                    'benchmarking': benchmarking,
+                    'modelo_seleccionado': modelo_seleccionado,
+                    'interpretabilidad': interpretabilidad,
+                    'nombre_dataset': nombre_dataset,
+                    'usuario': usuario,
+                }
+                id_reporte = guardar_reporte_local(
+                    nombre_archivo=resultado['nombre_archivo'],
+                    tipo='PDF',
+                    usuario=usuario,
+                    id_modelo=modelo_seleccionado.get('id_modelo', '') if isinstance(modelo_seleccionado, dict) else '',
+                    id_dataset=nombre_dataset,
+                    resultados=resultados_reporte,
+                    id_sesion=id_sesion
+                )
+            except Exception as e:
+                error_guardar = str(e)
+                log_audit(
+                    usuario=usuario,
+                    accion="ERROR_GUARDAR_REPORTE",
+                    entidad="reporte_completo",
+                    id_entidad=nombre_dataset,
+                    detalles=f"Error al guardar reporte localmente: {str(e)}",
+                    id_sesion=id_sesion
+                )
+            estado.reporte_generado = True
+            estado.resultado_reporte = resultado
+            estado.id_reporte = id_reporte
+            estado.error_guardar = error_guardar
+            st.rerun()
+        except Exception as e:
+            st.error(f"Error al generar el reporte: {e}")
+            log_audit(
+                usuario=usuario,
+                accion="ERROR_REPORTE",
+                entidad="reporte_completo",
+                id_entidad=nombre_dataset,
+                detalles=f"Error al generar reporte: {str(e)}",
+                id_sesion=id_sesion
+            )
+
+
 # Botón para generar y descargar el reporte
 if estado.reporte_generado and estado.resultado_reporte:
     resultado = estado.resultado_reporte
@@ -58,6 +127,9 @@ if estado.reporte_generado and estado.resultado_reporte:
         mime="application/pdf",
         width="stretch"
     )
+    # Si falla, el PDF anterior sigue disponible
+    if st.button("Volver a generar el reporte", width="stretch"):
+        _generar()
     st.markdown("---")
     st.info("""
     ¡Gracias por utilizar la aplicación de Analítica Farma!
@@ -67,72 +139,7 @@ if estado.reporte_generado and estado.resultado_reporte:
         SessionManager.logout()
         st.success("Sesión finalizada correctamente. Puedes cerrar la ventana o volver a la pantalla de inicio.")
         st.rerun()
-else:
-    if st.button("📄 Generar y descargar reporte completo", width="stretch"):
-        with st.spinner("Generando reporte PDF..."):
-            try:
-                resultado = generar_reporte_completo(
-                    calidad_datos=calidad_datos,
-                    benchmarking=benchmarking,
-                    modelo_seleccionado=modelo_seleccionado,
-                    interpretabilidad=interpretabilidad,
-                    nombre_dataset=nombre_dataset,
-                    usuario=usuario,
-                    id_sesion=id_sesion,
-                )
-                log_audit(
-                    usuario=usuario,
-                    accion="GENERAR_REPORTE",
-                    entidad="reporte_completo",
-                    id_entidad=nombre_dataset,
-                    detalles=f"Reporte generado y listo para descarga. Sesión: {id_sesion}",
-                    id_sesion=id_sesion
-                )
-                # Guardar el reporte localmente
-                id_reporte = None
-                error_guardar = None
-                try:
-                    resultados_reporte = {
-                        'calidad_datos': calidad_datos,
-                        'benchmarking': benchmarking,
-                        'modelo_seleccionado': modelo_seleccionado,
-                        'interpretabilidad': interpretabilidad,
-                        'nombre_dataset': nombre_dataset,
-                        'usuario': usuario,
-                    }
-                    id_reporte = guardar_reporte_local(
-                        nombre_archivo=resultado['nombre_archivo'],
-                        tipo='PDF',
-                        usuario=usuario,
-                        id_modelo=modelo_seleccionado.get('id_modelo', '') if isinstance(modelo_seleccionado, dict) else '',
-                        id_dataset=nombre_dataset,
-                        resultados=resultados_reporte,
-                        id_sesion=id_sesion
-                    )
-                except Exception as e:
-                    error_guardar = str(e)
-                    log_audit(
-                        usuario=usuario,
-                        accion="ERROR_GUARDAR_REPORTE",
-                        entidad="reporte_completo",
-                        id_entidad=nombre_dataset,
-                        detalles=f"Error al guardar reporte localmente: {str(e)}",
-                        id_sesion=id_sesion
-                    )
-                estado.reporte_generado = True
-                estado.resultado_reporte = resultado
-                estado.id_reporte = id_reporte
-                estado.error_guardar = error_guardar
-                st.rerun()
-            except Exception as e:
-                st.error(f"Error al generar el reporte: {e}")
-                log_audit(
-                    usuario=usuario,
-                    accion="ERROR_REPORTE",
-                    entidad="reporte_completo",
-                    id_entidad=nombre_dataset,
-                    detalles=f"Error al generar reporte: {str(e)}",
-                    id_sesion=id_sesion
-                )
+elif st.button("📄 Generar y descargar reporte completo", width="stretch"):
+    _generar()
 
 cerrar_paso("reporte")

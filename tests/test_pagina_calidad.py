@@ -162,3 +162,20 @@ def test_explicar_dibuja_solo_la_clase_que_se_ve(monkeypatch):
 
     assert dibujadas == [0.0, 2.0]
     assert [t.label for t in pagina.tabs] == ["c0", "c1", "c2"]
+
+
+def test_el_resumen_de_calidad_descarta_el_reporte_generado_sin_el():
+    pagina = AppTest.from_file(PAGINA, default_timeout=60)
+    for clave, valor in {"df": DF, "filename": "x.csv", "validacion_realizada": True,
+                         "validacion_completa": True, "reporte_generado": True,
+                         "resultado_reporte": {"pdf_bytes": b""}}.items():
+        pagina.session_state[clave] = valor
+    _correr(pagina)
+
+    assert "reporte_generado" not in pagina.session_state
+    assert "resultado_reporte" not in pagina.session_state
+
+    # Un reporte generado después ya lo incluye: volver a la página no lo descarta
+    pagina.session_state["reporte_generado"] = True
+    _correr(pagina)
+    assert pagina.session_state["reporte_generado"]
