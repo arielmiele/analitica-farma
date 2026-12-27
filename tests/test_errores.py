@@ -254,15 +254,20 @@ def test_la_pagina_de_carga_muestra_por_que_no_se_cargo_el_dataset(monkeypatch, 
 
 
 def test_la_pagina_de_calidad_avisa_y_no_guarda_un_resumen_a_medias(monkeypatch):
-    monkeypatch.setattr(
-        analizador, "detectar_outliers", MagicMock(side_effect=ErrorDeOperacion("No se pudieron detectar"))
-    )
+    falla = MagicMock(side_effect=ErrorDeOperacion("No se pudieron detectar"))
+    monkeypatch.setattr(analizador, "detectar_outliers", falla)
 
     pagina = _pagina(
         "Datos/03_Analizar_Calidad.py",
-        df=DATOS, filename="sintetico.csv", validacion_realizada=True, validacion_completa=True, calidad_datos={"viejo": True},
+        df=DATOS, filename="sintetico.csv", validacion_realizada=True, validacion_completa=True,
     )
 
     assert not pagina.exception
     assert any("No se pudieron detectar" in e.value for e in pagina.error)
-    assert pagina.session_state["calidad_datos"] is None
+    assert "calidad_datos" not in pagina.session_state
+
+    # Redibujar sigue mostrando el motivo, sin reintentar (cada intento audita el error)
+    intentos = falla.call_count
+    pagina.run()
+    assert any("No se pudieron detectar" in e.value for e in pagina.error)
+    assert falla.call_count == intentos

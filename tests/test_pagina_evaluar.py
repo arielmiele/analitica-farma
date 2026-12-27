@@ -45,19 +45,76 @@ def _pagina(resultados=None):
     return pagina.run()
 
 
-@pytest.mark.parametrize("tipo, graficos", [("clasificacion", 5), ("regresion", 4)])
+_PESTANAS = {
+    "clasificacion": ["Matriz de Confusión", "Curva ROC", "Precision-Recall", "Comparar Modelos"],
+    "regresion": ["Gráfico de Residuos", "Comparación de Distribuciones", "Comparar Modelos"],
+}
+
+
+def _ir_a(pagina, tipo, pestana):
+    pagina.session_state[f"pestana_{tipo}"] = pestana
+    pagina.run()
+    assert not pagina.exception and not pagina.error
+
+
+def _recorrer(pagina, tipo, leer):
+    """Lo que `leer` encuentra en cada pestaña: solo se dibuja la que se ve."""
+    leido = {}
+    for pestana in _PESTANAS[tipo]:
+        _ir_a(pagina, tipo, pestana)
+        leido[pestana] = leer(pagina)
+    return leido
+
+
+def _imagenes(pagina):
+    return len(pagina.get("image"))
+
+
+@pytest.mark.parametrize("tipo, graficos", [("clasificacion", [2, 2, 2, 2]), ("regresion", [2, 2, 2])])
 def test_se_dibuja_todo_y_al_redibujar_no_se_repite_la_auditoria(auditoria, tipo, graficos):
     pagina = _pagina(_resultados(tipo))
 
     assert not pagina.exception and not pagina.error
-    assert len(pagina.get("image")) == graficos
+    # Las métricas del modelo y el gráfico de la pestaña que se ve
+    assert list(_recorrer(pagina, tipo, _imagenes).values()) == graficos
     assert [r["accion"] for r in auditoria].count("EVALUAR_MODELO") == 1
     assert not [r["accion"] for r in auditoria if r["accion"].startswith("ERROR")]
 
     auditoria.clear()
-    pagina.run()
+    _recorrer(pagina, tipo, _imagenes)
 
     assert auditoria == []
+
+
+def test_solo_se_calcula_la_pestana_que_se_ve(monkeypatch):
+    generados = []
+    for nombre in ("generar_matriz_confusion", "generar_curva_roc", "generar_curva_precision_recall", "comparar_modelos_roc"):
+        original = getattr(graficos_clasificacion, nombre)
+        monkeypatch.setattr(graficos_clasificacion, nombre,
+                            lambda *a, _n=nombre, _f=original, **k: generados.append(_n) or _f(*a, **k))
+
+    pagina = _pagina(_resultados("clasificacion"))
+    assert generados == ["generar_matriz_confusion"]
+
+    generados.clear()
+    _ir_a(pagina, "clasificacion", "Curva ROC")
+    assert generados == ["generar_curva_roc"]
+
+
+def test_los_modelos_a_comparar_siguen_al_volver_y_se_proponen_de_nuevo_con_otro_modelo():
+    resultados = _resultados("clasificacion")
+    resultados["modelos_exitosos"].append({**resultados["modelos_exitosos"][0], "nombre": "otro"})
+    pagina = _pagina(resultados)
+    _ir_a(pagina, "clasificacion", "Comparar Modelos")
+    assert pagina.multiselect[0].value == ["m"]
+    pagina.multiselect[0].select("otro").run()
+
+    _ir_a(pagina, "clasificacion", "Curva ROC")
+    _ir_a(pagina, "clasificacion", "Comparar Modelos")
+    assert pagina.multiselect[0].value == ["m", "otro"]
+
+    next(s for s in pagina.selectbox if s.label == "Modelo a evaluar:").select("otro").run()
+    assert pagina.multiselect[0].value == ["otro"]
 
 
 @pytest.mark.parametrize("tipo", ["clasificacion", "regresion"])
@@ -164,14 +221,22 @@ def test_en_multiclase_la_pagina_no_falla_ni_ensucia_la_auditoria(auditoria, en_
     pagina = _pagina(_tres_clases(en_el_test))
 
     assert not pagina.exception and not pagina.error
-    assert len(pagina.get("image")) == 4  # métricas, matriz, ROC y Precision-Recall
-    assert any("solo está disponible en clasificación binaria" in i.value for i in pagina.info)
-    notas = [c.value for c in pagina.caption if c.value.startswith("Sin curva para")]
-    assert notas == ([f"Sin curva para {sin_curva}: no hay casos en los datos de prueba."] * 2 if sin_curva else [])
+    leido = _recorrer(pagina, "clasificacion", lambda p: (
+        _imagenes(p),
+        any("solo está disponible en clasificación binaria" in i.value for i in p.info),
+        [c.value for c in p.caption if c.value.startswith("Sin curva para")],
+    ))
+    nota = [f"Sin curva para {sin_curva}: no hay casos en los datos de prueba."] if sin_curva else []
+    assert leido == {
+        "Matriz de Confusión": (2, False, []),
+        "Curva ROC": (2, False, nota),
+        "Precision-Recall": (2, False, nota),
+        "Comparar Modelos": (1, True, []),
+    }
     assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]
 
     auditoria.clear()
-    pagina.run()
+    _recorrer(pagina, "clasificacion", _imagenes)
 
     assert auditoria == []
 
@@ -184,8 +249,10 @@ def test_con_una_sola_clase_en_el_test_se_avisa_en_lugar_de_dibujar(auditoria):
     pagina = _pagina(resultados)
 
     assert not pagina.exception and not pagina.error
-    assert len(pagina.get("image")) == 2  # métricas y matriz
-    assert sum("casos de las dos clases" in w.value for w in pagina.warning) == 3
+    leido = _recorrer(pagina, "clasificacion", lambda p: (
+        _imagenes(p), sum("casos de las dos clases" in w.value for w in p.warning)
+    ))
+    assert list(leido.values()) == [(2, 0), (1, 1), (1, 1), (1, 1)]
     assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]
 
 

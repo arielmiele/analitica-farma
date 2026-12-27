@@ -6,6 +6,7 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import shap
 from src.config.ajustes import SEMILLA
+from src.ui import pestanas
 from src.ui.graficos import mostrar_figura
 
 def _resumen(valores, shap_values):
@@ -56,6 +57,10 @@ def mostrar_grafico_importancias(importancias, shap_values, clases=None, minorit
         st.caption(f"Probabilidad de la clase «{clases[minoritaria]}»")
         _resumen(valores[:, :, minoritaria], shap_values)
     else:
-        for indice, pestana in enumerate(st.tabs(clases)):
-            with pestana:
-                _resumen(valores[:, :, indice], shap_values)
+        pestanas.mostrar(
+            {
+                clase: lambda indice=indice: _resumen(valores[:, :, indice], shap_values)
+                for indice, clase in enumerate(clases)
+            },
+            clave="pestana_clase_explicada",
+        )
