@@ -22,7 +22,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-7 | Avisos que faltan al descartar trabajo | E1 | — | sí | Terminado |
 | PEN-8 | Pestañas y recálculo | E4 | — | sí | Terminado |
 | PEN-9 | Reporte: secciones y regeneración | G2, G3 | PEN-5 | sí | Terminado |
-| PEN-10 | Detalles de Streamlit sin fecha | E5 | — | no | Pendiente |
+| PEN-10 | Detalles de Streamlit sin fecha | E5 | — | sí | Terminado |
 | PEN-11 | Despliegue | A1 a A4 | las que se decida hacer antes | sí | Pendiente |
 | PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1 a I3 | — | no | Pendiente |
 | PEN-14 | Configuración a medio editar | J1 | — | sí | Pendiente |
@@ -81,7 +81,7 @@ Terminado; las decisiones están en DECISIONES.md.
 - **G3** Un reporte ya generado solo se puede rehacer si cambia algo de lo que muestra.
 
 ### PEN-10 · Detalles de Streamlit sin fecha
-Hallazgos de ST-3 que no se eligieron:
+Terminado; las decisiones están en DECISIONES.md. Hallazgos de ST-3 que no se habían elegido:
 - **E5a** (10) Los valores de los widgets se pierden al cambiar de página. Ya hay `persist_state` en parte; verificar qué falta.
 - **E5b** (13) `init_db` corre en cada interacción; con Supabase es una consulta cada vez. `st.cache_resource`.
 - **E5c** (15) Tablas, gráficos e imágenes sin `alt=`; el `page_title` global tapa el de cada página.

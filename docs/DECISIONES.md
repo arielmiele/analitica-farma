@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Qué se conserva al cambiar de página y dónde van los iconos (PEN-10)
+- **Contexto:** quedaban cuatro detalles de ST-3. Varios selectores se olvidaban al cambiar de página y la interfaz mezclaba emojis con iconos Material.
+- **Decisión:** se conservan los selectores de análisis (tratamiento de fechas, orden del ranking, modelo en Evaluar y en Validación cruzada, variables de Calidad y modelos a comparar). Iconos Material en botones, desplegables, pestañas, títulos y menú; en los avisos se quita el emoji repetido. La base se prepara una vez por proceso y cada pestaña del navegador lleva el título de su página.
+- **Descartado:** conservar solo lo que cambia un resultado (lo demás se seguía perdiendo); conservar además las casillas «Ver…», el modelo alternativo y su comentario; cambiar solo botones y desplegables; no cambiar los iconos.
+- **Consecuencias:** si un valor conservado deja de estar entre las opciones, el selector vuelve a la primera (una selección múltiple queda vacía). Si se borra la base con la app abierta, hay que reiniciarla. Quedan emojis en los textos de ayuda, en los indicadores de color de Validación cruzada y en las recomendaciones del dominio.
+
 ### El reporte se rehace cuando aparece la calidad, o a pedido (PEN-9)
 - **Contexto:** un reporte generado antes de visitar Analizar calidad quedaba sin esa sección y no se podía rehacer. La página anunciaba además «transformaciones aplicadas», que nadie guarda.
 - **Decisión:** al aparecer el resumen de calidad se descarta el reporte, como ya pasaba al cambiar el modelo, el criterio o la explicación. «Volver a generar el reporte» lo rehace a pedido. El texto de la página nombra solo las secciones que el PDF tiene.

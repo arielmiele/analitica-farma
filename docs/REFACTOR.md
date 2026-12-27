@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-27 · PEN-10 · Detalles de Streamlit sin fecha
+- Qué cambió: los selectores de análisis se conservan al cambiar de página; `init_db` corre una vez por proceso; tablas, gráficos e imágenes llevan `alt=`; la pestaña del navegador toma el título de la página; iconos Material, `st.segmented_control` para el orden del ranking, tablas sin índice donde no dice nada y curvas de aprendizaje con la paleta de los demás gráficos.
+- Por qué: quedaban de ST-3 (hallazgos 10, 13, 15 y 16).
+- Resultado medible: tests 383 → 385.
+- Riesgo y verificación: `ruff` y `pytest`; recorrido en navegador sobre una copia aislada y con datos sintéticos, en tema claro y oscuro, sin excepciones.
+
 ### 2026-12-27 · PEN-9 · Reporte: secciones y regeneración
 - Qué cambió: el resumen de calidad descarta un reporte generado antes; botón «Volver a generar el reporte»; la introducción de la página ya no anuncia transformaciones.
 - Por qué: el PDF podía quedar sin la sección de calidad sin forma de rehacerlo, y se prometía una sección que no existe (G2, G3).
