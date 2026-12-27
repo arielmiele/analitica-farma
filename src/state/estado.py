@@ -222,7 +222,20 @@ class Estado:
 
     def tomar_avisos(self, seccion):
         """Devuelve los mensajes pendientes de una sección y los quita."""
-        return st.session_state.pop(f"avisos_{seccion}", [])
+        avisos = st.session_state.pop(f"avisos_{seccion}", [])
+        if avisos:
+            st.session_state.setdefault("avisos_mostrados", {})[seccion] = avisos
+        return avisos
+
+    def olvidar_avisos_mostrados(self):
+        """Al empezar un dibujo: lo mostrado en el anterior ya se vio."""
+        st.session_state.pop("avisos_mostrados", None)
+
+    def reponer_avisos(self):
+        """Antes de redibujar sin que el usuario haya hecho nada: lo recién mostrado vuelve a estar pendiente."""
+        for seccion, avisos in st.session_state.pop("avisos_mostrados", {}).items():
+            for tipo, mensaje in avisos:
+                self.guardar_aviso(seccion, tipo, mensaje)
 
 
 def _modelo_y_criterio(seleccion):

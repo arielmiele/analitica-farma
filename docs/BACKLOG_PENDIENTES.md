@@ -24,7 +24,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-9 | Reporte: secciones y regeneración | G2, G3 | PEN-5 | sí | Terminado |
 | PEN-10 | Detalles de Streamlit sin fecha | E5 | — | sí | Terminado |
 | PEN-11 | Despliegue | A1 a A4 | las que se decida hacer antes | sí | Terminado |
-| PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1 a I3 | — | no | Pendiente |
+| PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1 a I3 | — | no | Terminado |
 | PEN-14 | Configuración a medio editar | J1 | — | sí | Pendiente |
 | PEN-15 | Guardado de entrenamientos y reportes | K1 a K3 | — | sí | Pendiente |
 
@@ -101,7 +101,7 @@ Terminado; la decisión de H2 está en DECISIONES.md. Hallados en PEN-2. Los dos
 - **H2** En la pestaña «Comparar Modelos» con tres o más clases, `comparar_modelos_roc` falla con cada modelo (`multiclass format is not supported`) y audita un `WARNING_ROC_MODELO` por modelo **en cada redibujo** de la página (visto en la prueba de PEN-2: 9 filas en una sesión corta). Incumple la regla de que redibujar no duplica auditoría, y la pantalla no explica que la comparación no existe en multiclase. *Decisión:* avisar en pantalla que no está disponible, o calcular una curva por modelo (promedio uno contra todos), que sería más trabajo.
 
 ### PEN-13 · Recomendar: modelo elegido y confirmación a la vista
-Vistos al probar PEN-5; agregada al cerrar PEN-6.
+Terminado; las decisiones están en DECISIONES.md. Vistos al probar PEN-5; agregada al cerrar PEN-6.
 - **I1** Al recuperar un entrenamiento, «Recomendar modelo» muestra el mejor del entrenamiento aunque el menú indique el modelo elegido.
 - **I2** El mensaje «seleccionado correctamente» desaparece enseguida, porque `app.py` redibuja al cambiar el menú. Otras páginas lo resuelven con `estado.guardar_aviso`.
 - **I3** (visto en PEN-7) En Validar datos los mensajes de éxito tampoco se ven, aunque usan `guardar_aviso`: el redibujo de `app.py` llega después de mostrarlos.

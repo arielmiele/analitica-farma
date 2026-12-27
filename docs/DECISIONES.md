@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Confirmaciones que sobreviven al redibujo (PEN-13)
+- **Contexto:** `app.py` redibuja la página cuando cambia el menú y borraba los mensajes de éxito recién mostrados. Con un entrenamiento recuperado, Recomendar mostraba el mejor modelo mientras el menú nombraba el elegido.
+- **Decisión:** el estado recuerda los avisos mostrados en el dibujo y `app.py` los repone antes de su `st.rerun()`. Recomendar agrega arriba una línea «Modelo elegido», siempre que haya uno; el resto de la página no cambia.
+- **Descartado:** reemplazar la ficha del mejor modelo por la del elegido (para volver al mejor habría que pedir una recomendación); que cada acción haga su propio `st.rerun()`, que no cubre Validar, donde el menú cambia al repetirse la validación.
+- **Consecuencias:** un mensaje que tenga que verse va con `estado.guardar_aviso` y `mostrar_avisos`, no con `st.success`.
+
 ### Dónde corre la app y cómo se protege (PEN-11)
 - **Contexto:** la app corre en la máquina del desarrollador y en Streamlit Community Cloud, donde quedaba una versión anterior. El disco de Community Cloud no es permanente, el login no limita los intentos y el devcontainer, sin uso, desactivaba CORS y XSRF.
 - **Decisión:**

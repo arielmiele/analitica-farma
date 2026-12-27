@@ -87,6 +87,29 @@ def test_recomendar_y_elegir_dejan_una_sola_fila_cada_uno(auditoria, seleccion):
     ]
 
 
+def _linea_del_elegido(pagina):
+    return [i.value for i in pagina.info if i.value.startswith("Modelo elegido")]
+
+
+def test_la_pagina_dice_cual_es_el_elegido_aunque_muestre_el_mejor():
+    pagina = _pagina()
+    assert not _linea_del_elegido(pagina)
+
+    pagina.session_state["modelo_elegido"] = {
+        "modelo_recomendado": _modelo("SVR", 0.2, 3.0), "criterio_usado": "elección del usuario",
+    }
+    pagina.run()
+
+    assert _linea_del_elegido(pagina) == ["Modelo elegido: **SVR** · criterio: elección del usuario"]
+
+
+def test_la_linea_del_elegido_no_queda_atrasada_al_cambiar_de_criterio(seleccion):
+    pagina = _pulsar(_pagina(), "Usar este modelo")  # el mejor: mismo nombre que el recomendado
+    pagina = _pulsar(_pulsar(pagina, "Obtener recomendación"), "Usar este modelo")
+
+    assert _linea_del_elegido(pagina) == ["Modelo elegido: **Ridge** · criterio: r2"]
+
+
 def test_si_la_eleccion_no_se_puede_guardar_vale_para_la_sesion(monkeypatch, auditoria):
     def fallar(*_):
         raise OSError("sin base")

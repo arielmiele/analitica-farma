@@ -5,6 +5,7 @@ from src.database.init_db import init_db
 from src.state.secretos import SecretoFaltante, cargar_configuracion, leer_secreto
 from src.state.session_manager import SessionManager
 from src.state import flujo
+from src.state.estado import estado
 from src.ui import bienvenida, menu
 
 # Configuración global de la app. Sin page_title: cada pestaña del navegador toma el título de su página
@@ -59,10 +60,13 @@ if SessionManager.is_logged_in():
     pg = st.navigation([paginas["inicio"], *[paginas[datos.id] for datos in flujo.PASOS]], position="hidden")
     # El menú va antes de la página: después de un st.stop() ya no se puede dibujar. Si la página
     # cambió algo de lo que muestra (hizo un paso, cargó un dataset), se redibuja con el estado nuevo.
+    # Ese redibujo borraría los avisos que la página acaba de mostrar, así que se reponen.
+    estado.olvidar_avisos_mostrados()
     antes = menu.lo_que_muestra()
     menu.mostrar(paginas)
     pg.run()
     if menu.lo_que_muestra() != antes:
+        estado.reponer_avisos()
         st.rerun()
 else:
     pagina_logueo = st.Page("pages/00_Logueo.py", title="Iniciar sesión", icon=":material/login:", default=True)
