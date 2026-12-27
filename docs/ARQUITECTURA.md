@@ -56,6 +56,8 @@ Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_a
 | `src/ui/progreso.py`, `src/ui/confirmacion.py` | Barra de progreso de los cálculos largos y diálogo antes de borrar o descartar |
 | `src/state/estado.py` | Claves de la sesión con nombre (`estado.df`, `estado.variables_predictoras`, …). `invalidar(desde)` descarta lo que dependía de lo que cambió |
 
+Como `app.py` redibuja cuando cambia el menú, un mensaje que tenga que verse se deja con `estado.guardar_aviso` y se dibuja con `mostrar_avisos` (`src/ui/avisos.py`): lo mostrado se repone antes de ese redibujo.
+
 Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenamiento` → `modelo` → `explicacion`; cada nivel borra lo suyo y lo de los siguientes.
 
 Claves que sostienen que los resultados sobrevivan a navegar: `calidad_datos` (resumen para el reporte, una vez por dataset), `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría.

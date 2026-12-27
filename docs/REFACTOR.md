@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-27 · PEN-13 · Recomendar: modelo elegido y confirmación a la vista
+- Qué cambió: los avisos que una página acaba de mostrar vuelven a mostrarse cuando `app.py` redibuja porque cambió el menú; Recomendar usa ese mecanismo para sus confirmaciones, debajo del botón, y dice arriba cuál es el modelo elegido y con qué criterio.
+- Por qué: los éxitos de Validar, de Recomendar y el aviso de Analizar calidad se borraban antes de leerse, y con un entrenamiento recuperado la página mostraba otro modelo que el menú (I1 a I3).
+- Resultado medible: tests 386 → 391.
+- Riesgo y verificación: `ruff` y `pytest`; recorrido en navegador sobre una copia aislada y con datos sintéticos, de la carga al reporte, incluido volver a entrar y recuperar la elección, sin excepciones.
+
 ### 2026-12-27 · PEN-11 · Despliegue
 - Qué cambió: se borra `.devcontainer/`; CI y `ruff` solo con Python 3.13; `schema_supabase.sql` activa RLS en las 9 tablas; los textos nombran la clave `sb_secret_...`; el login ya no dice que valida contra la base local; el README explica cómo publicar. En el proyecto de Supabase se creó `selecciones_modelo`, que faltaba.
 - Por qué: el código nuevo no se había probado con el servidor real y sin esa tabla no se podía guardar el modelo elegido (A1 a A4).
@@ -338,9 +344,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Los reportes se guardan sin `id_benchmarking`, y el historial de ejecuciones con duración 0 y el nombre del objetivo en lugar del dataset (visto en PEN-11; igual en SQLite) | `reportes/generador`, `entrenador` | No se sabe a qué entrenamiento corresponde cada reporte |
 | `GUARDAR_BENCHMARKING` dice «guardados en SQLite» también con Supabase (visto en PEN-11) | `entrenador` | Detalle de auditoría inexacto |
 | `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
-| Al recuperar un entrenamiento, «Recomendar modelo» muestra el mejor del entrenamiento aunque el menú indique otro modelo elegido (visto en PEN-5) | `ui/recomendacion.mejor_del_benchmarking` | La página y el menú parecen contradecirse |
-| El mensaje «seleccionado correctamente» desaparece enseguida: al cambiar el menú, `app.py` redibuja la página (visto en PEN-5; ya pasaba antes) | `ui/recomendacion._seleccionar` | No se llega a leer la confirmación |
-| En Validar datos, los mensajes de éxito de corregir, extraer y eliminar duplicados tampoco se ven: la validación se repite, cambia el menú y `app.py` redibuja la página (visto en PEN-7; pasa igual en `main` antes del cambio) | `02_Validar_Datos` | La acción se hace y no se confirma en pantalla |
 
 ## Verificación manual después de cada refactor
 
