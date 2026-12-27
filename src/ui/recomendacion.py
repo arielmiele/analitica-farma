@@ -5,6 +5,7 @@ from src.modelos import graficos_comparacion, tablas
 from src.services import recomendacion as servicio
 from src.state.estado import estado
 from src.ui import etiquetas
+from src.ui.avisos import mostrar_avisos
 from src.ui.graficos import mostrar_figura
 
 _AYUDA = """
@@ -84,8 +85,27 @@ def pedir(criterio: str, resultados: dict) -> None:
             st.error(f"Error al obtener recomendación: {e}")
             return
     estado.registrar_recomendacion(recomendacion)
-    st.success("Recomendación completada con éxito.")
+    estado.guardar_aviso("recomendacion", "success", "Recomendación completada con éxito.")
+    mostrar_avisos("recomendacion")
     mostrar(recomendacion, resultados)
+
+
+def anterior(recomendacion: dict, resultados: dict) -> None:
+    """La recomendación ya pedida, al redibujar o volver a la página."""
+    if not mostrar_avisos("recomendacion"):  # recién pedida: no es «la última», es esta
+        st.info("Mostrando la última recomendación realizada.")
+    mostrar(recomendacion, resultados)
+
+
+def modelo_elegido(hueco) -> None:
+    """Qué modelo se está usando, aunque lo de abajo muestre el mejor o el recomendado."""
+    eleccion = estado.modelo_elegido
+    if eleccion:
+        hueco.info(
+            f"Modelo elegido: **{eleccion['modelo_recomendado']['nombre']}** · "
+            f"criterio: {eleccion['criterio_usado']}",
+            icon=":material/check_circle:",
+        )
 
 
 def _metricas_principales(tipo_problema: str, metricas: dict) -> None:
@@ -109,11 +129,10 @@ def _seleccionar(
         st.error(f"Error al seleccionar modelo: {e}")
         return
     estado.elegir_modelo(resultado["eleccion"])
-    st.success(resultado['mensaje'])
+    # Como aviso y no con st.success: app.py redibuja al cambiar el menú y lo borraría
+    estado.guardar_aviso("eleccion", "success", resultado["mensaje"])
     if resultado["aviso"]:
-        # app.py redibuja al cambiar el menú y borraría la advertencia: queda para el dibujo siguiente
-        estado.guardar_aviso("seleccion", "warning", resultado["aviso"])
-        st.rerun()
+        estado.guardar_aviso("eleccion", "warning", resultado["aviso"])
 
 
 def mejor_del_benchmarking(resultados: dict) -> None:
@@ -137,6 +156,7 @@ def mejor_del_benchmarking(resultados: dict) -> None:
             mejor["nombre"], "Seleccionado automáticamente como mejor modelo del benchmarking.", resultados,
             "mejor del benchmarking",
         )
+    mostrar_avisos("eleccion")
 
 
 def mostrar(recomendacion: dict, resultados: dict) -> None:
@@ -189,3 +209,4 @@ def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict
         comentarios = st.text_area("Comentarios sobre la elección:", height=100)
         if st.button("Usar el modelo alternativo"):
             _seleccionar(otro, comentarios, resultados, "elección del usuario", alternativo=True)
+    mostrar_avisos("eleccion")
