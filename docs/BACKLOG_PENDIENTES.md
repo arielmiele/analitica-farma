@@ -21,7 +21,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-6 | Imputación sin fuga | B3 | PEN-3 | sí | Terminado |
 | PEN-7 | Avisos que faltan al descartar trabajo | E1 | — | sí | Terminado |
 | PEN-8 | Pestañas y recálculo | E4 | — | sí | Terminado |
-| PEN-9 | Reporte: secciones y regeneración | G2, G3 | PEN-5 | sí | Pendiente |
+| PEN-9 | Reporte: secciones y regeneración | G2, G3 | PEN-5 | sí | Terminado |
 | PEN-10 | Detalles de Streamlit sin fecha | E5 | — | no | Pendiente |
 | PEN-11 | Despliegue | A1 a A4 | las que se decida hacer antes | sí | Pendiente |
 | PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1 a I3 | — | no | Pendiente |
@@ -76,6 +76,7 @@ Terminado; las decisiones están en DECISIONES.md.
 - **E4** (hallazgo 14 de ST-3) Las pestañas ejecutan todo su contenido aunque no se vea, y Analizar Calidad recalcula las métricas en cada clic. Hay variables que una pestaña define para otra.
 
 ### PEN-9 · Reporte: secciones y regeneración
+Terminado; las decisiones están en DECISIONES.md.
 - **G2** El reporte anuncia las transformaciones aplicadas, pero ninguna página las guarda. *Decisión:* quitar la sección o guardarlas (sería funcionalidad nueva).
 - **G3** Un reporte ya generado solo se puede rehacer si cambia algo de lo que muestra.
 

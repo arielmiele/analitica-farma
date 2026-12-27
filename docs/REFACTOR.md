@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-27 · PEN-9 · Reporte: secciones y regeneración
+- Qué cambió: el resumen de calidad descarta un reporte generado antes; botón «Volver a generar el reporte»; la introducción de la página ya no anuncia transformaciones.
+- Por qué: el PDF podía quedar sin la sección de calidad sin forma de rehacerlo, y se prometía una sección que no existe (G2, G3).
+- Resultado medible: tests 380 → 383.
+- Riesgo y verificación: `ruff` y `pytest`; en navegador, sobre una copia aislada y con datos sintéticos, se descargaron los PDF antes y después de visitar Analizar calidad, se regeneró (una sola fila de auditoría) y se navegó sin filas nuevas. El paso 9 (Explicar) no se recorrió.
+
 ### 2026-12-27 · PEN-8 · Pestañas y recálculo
 - **Qué cambió:** el resumen de calidad se calcula una vez por dataset (`services/calidad`), y Calidad, Evaluar y Explicar dibujan solo la pestaña visible (`ui/pestanas`). Las vistas de Calidad se movieron de la página a `ui/calidad`, sin variables compartidas entre pestañas.
 - **Por qué:** cada clic repetía todo, se viera o no, y un error al resumir la calidad se auditaba de nuevo en cada redibujo.
@@ -316,8 +322,6 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
-| Un reporte ya generado solo se puede rehacer si cambia algo de lo que muestra (#17; desde ST-5 se descarta al cambiar el modelo, el criterio o la explicación) | `10_Reporte` | No se puede volver a generar a pedido |
-| El reporte anuncia las transformaciones aplicadas, pero ninguna página las guarda (#17; por lectura) | `10_Reporte` | Sección inexistente |
 | El login no limita los intentos fallidos (#7; por lectura) | `00_Logueo` | Se puede probar contraseñas sin freno |
 | El devcontainer arranca con CORS y protección XSRF desactivados (#7; por lectura) | `.devcontainer/devcontainer.json` | Más expuesto si se publica el puerto |
 | `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
