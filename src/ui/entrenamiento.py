@@ -3,7 +3,7 @@ import streamlit as st
 
 from src.modelos import graficos_comparacion, preprocesamiento, tablas
 from src.modelos.entrenador import METRICAS_CV_CLASIFICACION
-from src.services import entrenamiento
+from src.services import entrenamiento, recomendacion
 from src.state import flujo
 from src.state.estado import estado
 from src.ui import etiquetas
@@ -224,18 +224,29 @@ def resultados_anteriores() -> None:
         return
     if not ultimo:
         return
-    # Uno de otro dataset o de otra configuración no sirve para seguir: no cuenta como entrenado
+    # Uno de otros datos o de otra configuración no sirve para seguir: no cuenta como entrenado
     if entrenamiento.es_de_esta_configuracion(
-        ultimo, estado.variable_objetivo, estado.tipo_problema, estado.variables_predictoras
+        ultimo, estado.df, estado.variable_objetivo, estado.tipo_problema, estado.variables_predictoras
     ):
         st.info(
             f"🔍 Entrenamiento anterior ({ultimo.get('timestamp', 'sin fecha')}) con esta misma configuración. "
             "Se puede usar o entrenar de nuevo."
         )
         estado.resultados_benchmarking = ultimo
+        _recuperar_eleccion(ultimo)
         resumen(ultimo)
     else:
-        st.caption("Hay un entrenamiento guardado con otra configuración: no se muestra.")
+        st.caption("Hay un entrenamiento guardado con otros datos u otra configuración: no se muestra.")
+
+
+def _recuperar_eleccion(benchmarking: dict) -> None:
+    try:
+        eleccion = recomendacion.eleccion_guardada(benchmarking, estado.usuario_id or 1)
+    except Exception as e:  # el entrenamiento sirve igual: se puede volver a elegir
+        st.warning(f"No se pudo recuperar el modelo elegido: {e}")
+        return
+    if eleccion:
+        estado.elegir_modelo(eleccion)
 
 
 # ── Resultados ───────────────────────────────────────────────────────────────

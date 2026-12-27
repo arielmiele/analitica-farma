@@ -11,7 +11,6 @@ from src.state.session_manager import SessionManager
 from src.database.usuarios_db import cargar_credentials_para_auth, obtener_usuario_por_email
 from src.state.estado import estado
 
-USUARIO_SISTEMA = "sistema"
 USUARIO_ANONIMO = "anonimo"
 
 st.title("🔐 Iniciar sesión")
@@ -27,7 +26,7 @@ st.info(
 # Redirección automática si ya está logueado
 if SessionManager.is_logged_in():
     log_audit(
-        usuario=USUARIO_SISTEMA,
+        usuario=estado.usuario,
         accion="LOGIN_REDIRECT",
         entidad="login",
         id_entidad="",

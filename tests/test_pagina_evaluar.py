@@ -141,7 +141,7 @@ def test_el_grafico_y_el_texto_de_la_matriz_nombran_la_clase_que_solo_se_predice
     figura = graficos_clasificacion.generar_matriz_confusion(
         datos["y_test"], datos["y_pred"], clases=nombres, etiquetas=etiquetas, **ids
     )
-    conteos = evaluador.calcular_matriz_confusion_detallada(datos["y_test"], datos["y_pred"], etiquetas=etiquetas)
+    conteos = evaluador.calcular_matriz_confusion_detallada(datos["y_test"], datos["y_pred"], etiquetas=etiquetas, id_sesion="s", usuario=7)
     texto = interpretaciones.generar_interpretacion_matriz_confusion(conteos, nombres)
 
     assert [t.get_text() for t in figura.axes[0].get_xticklabels()] == ["a", "b", "c"]

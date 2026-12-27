@@ -41,6 +41,33 @@ def listar_benchmarkings(limite: int, id_usuario: Optional[int] = None) -> list:
     return elegir(_listar_benchmarkings_sqlite, _listar_benchmarkings_supabase)(limite, id_usuario)
 
 
+# ── Modelo elegido ────────────────────────────────────────────────────────────
+
+def guardar_seleccion_modelo(
+    id_benchmarking: Optional[int],
+    modelo: str,
+    criterio: str,
+    comentarios: str,
+    id_usuario: int,
+    id_sesion: str,
+) -> None:
+    """Agrega la elección; las anteriores se conservan."""
+    fila = {
+        "id_usuario": id_usuario,
+        "id_sesion": id_sesion,
+        "id_benchmarking": id_benchmarking,
+        "modelo": modelo,
+        "criterio": criterio,
+        "comentarios": comentarios,
+    }
+    elegir(_guardar_seleccion_sqlite, _guardar_seleccion_supabase)(fila)
+
+
+def obtener_ultima_seleccion(id_benchmarking: int, id_usuario: int) -> Optional[Dict]:
+    """Devuelve {'modelo', 'criterio'} de la última elección para ese benchmarking."""
+    return elegir(_ultima_seleccion_sqlite, _ultima_seleccion_supabase)(id_benchmarking, id_usuario)
+
+
 # ── Historial de ejecuciones ──────────────────────────────────────────────────
 
 def insertar_historial_ejecucion(
@@ -102,19 +129,17 @@ def _insertar_benchmarking_sqlite(resultados, id_usuario, id_sesion) -> int:
 
 
 def _obtener_ultimo_benchmarking_sqlite(id_usuario) -> Optional[Dict]:
+    filtro, parametros = ("WHERE id_usuario = ?", (id_usuario,)) if id_usuario else ("", ())
     with conexion() as conn:
-        if id_usuario:
-            row = conn.execute(
-                "SELECT resultados_completos FROM benchmarking_modelos WHERE id_usuario = ? ORDER BY fecha_ejecucion DESC LIMIT 1",
-                (id_usuario,),
-            ).fetchone()
-        else:
-            row = conn.execute(
-                "SELECT resultados_completos FROM benchmarking_modelos ORDER BY fecha_ejecucion DESC LIMIT 1"
-            ).fetchone()
-        if row and row["resultados_completos"]:
-            return json.loads(row["resultados_completos"])
-        return None
+        row = conn.execute(
+            f"SELECT id, resultados_completos FROM benchmarking_modelos {filtro} "
+            "ORDER BY fecha_ejecucion DESC, id DESC LIMIT 1",
+            parametros,
+        ).fetchone()
+    if row and row["resultados_completos"]:
+        # El id no está dentro del JSON: se conoce recién al insertar
+        return {**json.loads(row["resultados_completos"]), "id": row["id"]}
+    return None
 
 
 def _obtener_benchmarking_por_id_sqlite(benchmarking_id) -> Optional[Dict]:
@@ -201,6 +226,26 @@ def _obtener_historial_sqlite(id_usuario, limit) -> list:
         return [dict(r) for r in rows]
 
 
+def _guardar_seleccion_sqlite(fila) -> None:
+    with conexion() as conn:
+        conn.execute(
+            """INSERT INTO selecciones_modelo
+               (id_usuario, id_sesion, id_benchmarking, modelo, criterio, comentarios, fecha)
+               VALUES (:id_usuario, :id_sesion, :id_benchmarking, :modelo, :criterio, :comentarios, :fecha)""",
+            {**fila, "fecha": ahora_utc()},
+        )
+
+
+def _ultima_seleccion_sqlite(id_benchmarking, id_usuario) -> Optional[Dict]:
+    with conexion() as conn:
+        row = conn.execute(
+            "SELECT modelo, criterio FROM selecciones_modelo "
+            "WHERE id_benchmarking = ? AND id_usuario = ? ORDER BY id DESC LIMIT 1",
+            (id_benchmarking, id_usuario),
+        ).fetchone()
+    return dict(row) if row else None
+
+
 def _guardar_config_sqlite(configuracion, id_usuario, id_sesion) -> int:
     with conexion() as conn:
         cursor = conn.execute(
@@ -251,14 +296,15 @@ def _obtener_ultimo_benchmarking_supabase(id_usuario) -> Optional[Dict]:
     from src.database.supabase_conn import get_client
     client = get_client()
     query = client.table("benchmarking_modelos") \
-        .select("resultados_completos") \
+        .select("id, resultados_completos") \
         .order("fecha_ejecucion", desc=True).limit(1)
     if id_usuario:
         query = query.eq("id_usuario", id_usuario)
     result = query.execute()
     if result.data and result.data[0].get("resultados_completos"):
         data = result.data[0]["resultados_completos"]
-        return data if isinstance(data, dict) else json.loads(data)
+        data = data if isinstance(data, dict) else json.loads(data)
+        return {**data, "id": result.data[0]["id"]}
     return None
 
 
@@ -335,3 +381,17 @@ def _guardar_config_supabase(configuracion, id_usuario, id_sesion) -> int:
     if result.data:
         return result.data[0].get("id", 0)
     return 0
+
+
+def _guardar_seleccion_supabase(fila) -> None:
+    from src.database.supabase_conn import get_client
+    get_client().table("selecciones_modelo").insert(fila).execute()
+
+
+def _ultima_seleccion_supabase(id_benchmarking, id_usuario) -> Optional[Dict]:
+    from src.database.supabase_conn import get_client
+    result = get_client().table("selecciones_modelo") \
+        .select("modelo, criterio") \
+        .eq("id_benchmarking", id_benchmarking).eq("id_usuario", id_usuario) \
+        .order("id", desc=True).limit(1).execute()
+    return result.data[0] if result.data else None

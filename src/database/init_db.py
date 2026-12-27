@@ -67,6 +67,19 @@ CREATE TABLE IF NOT EXISTS benchmarking_modelos (
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id)
 );
 
+-- Modelo que el usuario eligió para un entrenamiento; vale la última fila
+CREATE TABLE IF NOT EXISTS selecciones_modelo (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_usuario          INTEGER NOT NULL,
+    id_sesion           TEXT    NOT NULL,
+    id_benchmarking     INTEGER,
+    modelo              TEXT    NOT NULL,
+    criterio            TEXT,
+    comentarios         TEXT,
+    fecha               TEXT    NOT NULL,
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id)
+);
+
 CREATE TABLE IF NOT EXISTS reportes (
     id_reporte      TEXT    PRIMARY KEY,
     nombre          TEXT    NOT NULL,

@@ -239,6 +239,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 - **Descartado:** adelantar ese servicio ahora.
 - **Consecuencias:** hay un import que no respeta las capas. Resuelto en #10 con `services/sesion`.
 
+### Trazabilidad de la elección y del entrenamiento (PEN-5)
+- **Contexto:** recomendar y elegir se auditaba dos veces, la elección solo vivía en la sesión, un entrenamiento guardado se recuperaba con otro CSV de las mismas columnas y los nombres de auditoría no eran uniformes.
+- **Decisión:** la elección se guarda en una tabla nueva, `selecciones_modelo` (solo altas; vale la última), y vuelve junto con el entrenamiento anterior. El entrenamiento guarda una huella de los datos sin convertir (`huella_origen`) y solo se recupera si coincide. Los nombres se unifican de acá en adelante: acciones en mayúsculas y `entidad` con el módulo.
+- **Descartado:** dejar la elección solo en la auditoría; guardarla como columna de `benchmarking_modelos` (exige migrar la tabla); comparar con `id_dataset`, que se calcula después de tratar las fechas; documentar los nombres sin cambiarlos.
+- **Consecuencias:** los entrenamientos guardados antes no tienen huella y no se recuperan. Si los datos se corrigieron en Validar, hay que repetir las correcciones para recuperarlos. Una recomendación que no se confirmó con «Usar este modelo» no se guarda. En Supabase hay que crear `selecciones_modelo` desde `schema_supabase.sql`. El historial de auditoría queda con las dos formas.
+
 ## Hechos de Supabase por verificar
 
 | Qué | Issue |

@@ -28,7 +28,7 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
         columnas_existentes = [col for col in columnas if col in df.columns]
         if len(columnas_existentes) == 0:
             log_audit(
-                accion="error_columnas_duplicados",
+                accion="ERROR_COLUMNAS_DUPLICADOS",
                 entidad="limpiador",
                 id_entidad=None,
                 detalles="No se encontraron las columnas especificadas en el DataFrame",
@@ -60,7 +60,7 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
             # Filtrar solo los grupos con más de una ocurrencia
             grupos = conteo_grupo[conteo_grupo['conteo'] > 1].sort_values('conteo', ascending=False)
             log_audit(
-                accion="duplicados_detectados",
+                accion="DUPLICADOS_DETECTADOS",
                 entidad="limpiador",
                 id_entidad=None,
                 detalles=f"{cantidad_duplicados} duplicados detectados en columnas {columnas_existentes}",
@@ -69,7 +69,7 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
             )
         else:
             log_audit(
-                accion="sin_duplicados",
+                accion="SIN_DUPLICADOS",
                 entidad="limpiador",
                 id_entidad=None,
                 detalles=f"No se detectaron duplicados en columnas {columnas_existentes}",
@@ -85,7 +85,7 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
         }
     except Exception as e:
         log_audit(
-            accion="error_detectar_duplicados",
+            accion="ERROR_DETECTAR_DUPLICADOS",
             entidad="limpiador",
             id_entidad=None,
             detalles=f"Error al detectar duplicados: {str(e)}",

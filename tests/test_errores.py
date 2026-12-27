@@ -171,7 +171,7 @@ def test_el_evaluador_lanza_en_lugar_de_devolver_vacio(base_temporal, ids):
     with pytest.raises(ErrorDeOperacion, match="benchmarkings"):
         evaluador.obtener_ultimos_benchmarkings(limite=5, id_usuario=7, **ids)
     with pytest.raises(ErrorDeOperacion, match="comparar"):
-        evaluador.comparar_metricas_regresion({"m": {}}, None, None)
+        evaluador.comparar_metricas_regresion({"m": {}}, None, None, **ids)
 
 
 @pytest.mark.parametrize(
@@ -185,14 +185,14 @@ def test_el_evaluador_lanza_en_lugar_de_devolver_vacio(base_temporal, ids):
         "evaluar_calidad_global",
     ],
 )
-def test_el_analizador_lanza_en_lugar_de_devolver_vacio(funcion):
+def test_el_analizador_lanza_en_lugar_de_devolver_vacio(funcion, ids):
     with pytest.raises(ErrorDeOperacion):
-        getattr(analizador, funcion)(None, id_sesion="s")
+        getattr(analizador, funcion)(None, **ids)
 
 
-def test_cargar_datos_de_entrada_sin_dataset_lanza():
+def test_cargar_datos_de_entrada_sin_dataset_lanza(ids):
     with pytest.raises(ErrorDeOperacion, match="datos de entrada"):
-        cargador.cargar_datos_entrada(None)
+        cargador.cargar_datos_entrada(None, **ids)
 
 
 # ── Excepciones deliberadas y secundarias ────────────────────────────────────
@@ -223,6 +223,7 @@ def test_un_grafico_que_falla_no_impide_el_reporte_y_queda_auditado(monkeypatch,
         interpretabilidad={"importancias": {"a": 1.0}, "shap_values": {"a": 1.0}},
         nombre_dataset="sintetico.csv",
         usuario="u",
+        id_sesion="s",
     )
 
     assert reporte["pdf_bytes"].startswith(b"%PDF")

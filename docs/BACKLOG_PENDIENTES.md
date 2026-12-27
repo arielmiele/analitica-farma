@@ -17,7 +17,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-12 | Curvas ROC y Precision-Recall con una clase ausente del test; comparación ROC en multiclase | H1, H2 | — | sí | Terminado |
 | PEN-3 | Validación cruzada correcta | B1, B2, B4, B5 | — | sí | Terminado |
 | PEN-4 | Fechas y conversión de tipos | C1 a C3, G1 | — | sí | Terminado |
-| PEN-5 | Trazabilidad de la recomendación y del entrenamiento | D1 a D4 | — | sí | Pendiente |
+| PEN-5 | Trazabilidad de la recomendación y del entrenamiento | D1 a D4 | — | sí | Terminado |
 | PEN-6 | Imputación sin fuga | B3 | PEN-3 | sí | Pendiente |
 | PEN-7 | Avisos que faltan al descartar trabajo | E1 | — | sí | Pendiente |
 | PEN-8 | Pestañas y recálculo | E4 | — | sí | Pendiente |
@@ -54,6 +54,7 @@ Terminado; las decisiones están en DECISIONES.md.
 - *Decisión:* formato por defecto, regla de detección, y si preguntar al usuario cuando es ambiguo.
 
 ### PEN-5 · Trazabilidad de la recomendación y del entrenamiento
+Terminado; las decisiones están en DECISIONES.md.
 - **D1** `RECOMENDACION_MODELO` y `SELECCION_MODELO` se auditan dos veces (servicio y `recomendador`), y la elección no se guarda en la base: se pierde al cerrar sesión.
 - **D2** Algunas filas quedan con `usuario` `sistema` e `id_sesion` `sin_sesion` aunque hay sesión (`visualizacion`, `recomendador`).
 - **D3** Un entrenamiento guardado se considera el mismo trabajo sin comparar el contenido del dataset. El benchmarking guarda `id_dataset`, que podría usarse.

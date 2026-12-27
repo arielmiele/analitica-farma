@@ -27,7 +27,7 @@ def _detectar_encoding(archivo) -> str:
         return 'latin-1'
     return 'utf-8'
 
-def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
+def cargar_datos_desde_csv(archivo, id_sesion: str, usuario, **kwargs):
     nombre_archivo = "N/A"
     try:
         # Determinar el nombre del archivo
@@ -47,7 +47,7 @@ def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
         # Validar que el DataFrame no esté vacío
         if df.empty:
             log_audit(
-                usuario="sistema",
+                usuario=usuario,
                 accion="CARGA_CSV_VACIO",
                 entidad="cargador",
                 id_entidad=nombre_archivo,
@@ -68,7 +68,7 @@ def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
         }
         
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="CARGA_CSV_EXITOSA",
             entidad="cargador",
             id_entidad=nombre_archivo,
@@ -81,7 +81,7 @@ def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
     except Exception as e:
         error_msg = f"Error al cargar el archivo CSV: {str(e)}"
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_CARGA_CSV",
             entidad="cargador",
             id_entidad=nombre_archivo,
@@ -90,7 +90,7 @@ def cargar_datos_desde_csv(archivo, id_sesion: str, **kwargs):
         )
         raise Exception(error_msg)
 
-def validar_dataframe_csv(df, id_sesion: str):
+def validar_dataframe_csv(df, id_sesion: str, usuario):
     """
     Realiza validaciones básicas sobre un DataFrame cargado desde CSV.
     Args:
@@ -103,7 +103,7 @@ def validar_dataframe_csv(df, id_sesion: str):
     if df.empty:
         warnings.append("El DataFrame está vacío.")
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="VALIDACION_CSV_VACIO",
             entidad="cargador",
             id_entidad="N/A",
@@ -117,7 +117,7 @@ def validar_dataframe_csv(df, id_sesion: str):
         warning_msg = f"El archivo contiene {filas_vacias} filas completamente vacías"
         warnings.append(warning_msg)
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="VALIDACION_FILAS_VACIAS",
             entidad="cargador",
             id_entidad="N/A",
@@ -130,7 +130,7 @@ def validar_dataframe_csv(df, id_sesion: str):
         warning_msg = f"Columnas con valores faltantes: {columnas_con_nulos}"
         warnings.append(warning_msg)
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="VALIDACION_COLUMNAS_NULOS",
             entidad="cargador",
             id_entidad="N/A",
@@ -143,7 +143,7 @@ def validar_dataframe_csv(df, id_sesion: str):
         warning_msg = f"Se detectaron {duplicados} filas duplicadas"
         warnings.append(warning_msg)
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="VALIDACION_DUPLICADOS",
             entidad="cargador",
             id_entidad="N/A",
@@ -153,7 +153,7 @@ def validar_dataframe_csv(df, id_sesion: str):
     # Tipos de datos
     tipos_inferidos = {col: str(df[col].dtype) for col in df.columns}
     log_audit(
-        usuario="sistema",
+        usuario=usuario,
         accion="VALIDACION_TIPOS_DATOS",
         entidad="cargador",
         id_entidad="N/A",
@@ -170,7 +170,7 @@ def validar_dataframe_csv(df, id_sesion: str):
 
 
 def cargar_datos_entrada(
-    df: Optional[pd.DataFrame], columna_objetivo: Optional[str] = None, id_sesion: str = "sin_sesion"
+    df: Optional[pd.DataFrame], columna_objetivo: Optional[str] = None, *, id_sesion: str, usuario
 ):
     """
     Separa el dataset activo en (X, y) para la explicación de modelos.
@@ -198,7 +198,7 @@ def cargar_datos_entrada(
         return X, y
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_CARGA_DATOS_ENTRADA",
             entidad="cargador",
             id_entidad=columna_objetivo if columna_objetivo else 'N/A',

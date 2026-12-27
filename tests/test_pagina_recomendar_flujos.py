@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src.modelos import recomendador
+from src.database import modelos_db
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Machine Learning" / "08_Recomendar_Modelo.py")
 
@@ -25,11 +25,10 @@ RESULTADOS = {
 def seleccion(monkeypatch):
     elegidos = []
 
-    def guardar(nombre_modelo, comentarios, **_):
-        elegidos.append((nombre_modelo, comentarios))
-        return {"exito": True, "mensaje": "guardado"}
+    def guardar(id_benchmarking, modelo, criterio, comentarios, id_usuario, id_sesion):
+        elegidos.append((modelo, comentarios))
 
-    monkeypatch.setattr(recomendador, "guardar_modelo_seleccionado", guardar)
+    monkeypatch.setattr(modelos_db, "guardar_seleccion_modelo", guardar)
     return elegidos
 
 
@@ -77,3 +76,26 @@ def test_se_puede_seleccionar_el_mejor_sin_pedir_recomendacion(auditoria, selecc
 
     assert [nombre for nombre, _ in seleccion] == ["Ridge"]
     assert _acciones(auditoria) == ["SELECCION_MODELO"]
+
+
+def test_recomendar_y_elegir_dejan_una_sola_fila_cada_uno(auditoria, seleccion):
+    _pulsar(_pulsar(_pagina(), "🔍 Obtener recomendación"), "✅ Usar este modelo")
+
+    filas = [r for r in auditoria if r["accion"] in ("RECOMENDACION_MODELO", "SELECCION_MODELO")]
+    assert [(r["accion"], r["id_entidad"], r["usuario"], r["id_sesion"]) for r in filas] == [
+        ("RECOMENDACION_MODELO", "Ridge", "7", "s"), ("SELECCION_MODELO", "Ridge", "7", "s"),
+    ]
+
+
+def test_si_la_eleccion_no_se_puede_guardar_vale_para_la_sesion(monkeypatch, auditoria):
+    def fallar(*_):
+        raise OSError("sin base")
+
+    monkeypatch.setattr(modelos_db, "guardar_seleccion_modelo", fallar)
+
+    pagina = _pulsar(_pagina(), "✅ Usar este modelo")
+
+    assert not pagina.exception
+    assert pagina.session_state["modelo_elegido"]["modelo_recomendado"]["nombre"] == "Ridge"
+    assert any("no se pudo guardar" in w.value for w in pagina.warning)
+    assert _acciones(auditoria) == ["ERROR_GUARDAR_SELECCION", "SELECCION_MODELO"]

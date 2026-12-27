@@ -1,6 +1,4 @@
 """Vistas de la página de recomendación."""
-from datetime import datetime
-
 import streamlit as st
 
 from src.modelos import graficos_comparacion, tablas
@@ -104,28 +102,18 @@ def _seleccionar(
 ) -> None:
     try:
         resultado = servicio.seleccionar(
-            nombre, comentarios, resultados, estado.usuario, estado.sesion, alternativo
+            nombre, comentarios, criterio, resultados, usuario=estado.usuario,
+            id_usuario=estado.usuario_id or 1, id_sesion=estado.sesion, alternativo=alternativo,
         )
     except Exception as e:  # el servicio ya lo auditó
         st.error(f"❌ Error al seleccionar modelo: {e}")
         return
-    if resultado.get("exito"):
-        _guardar_eleccion(nombre, resultados, criterio)
-        st.success(f"✅ {resultado['mensaje']}")
-    else:
-        st.error(f"❌ Error al seleccionar modelo: {resultado.get('error')}")
-
-
-def _guardar_eleccion(nombre: str, resultados: dict, criterio: str) -> None:
-    modelos = resultados["modelos_exitosos"]
-    estado.elegir_modelo({
-        "modelo_recomendado": next(m for m in modelos if m["nombre"] == nombre),
-        "criterio_usado": criterio,
-        "tipo_problema": resultados["tipo_problema"],
-        "variable_objetivo": resultados["variable_objetivo"],
-        "total_modelos_evaluados": len(modelos),
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    })
+    estado.elegir_modelo(resultado["eleccion"])
+    st.success(f"✅ {resultado['mensaje']}")
+    if resultado["aviso"]:
+        # app.py redibuja al cambiar el menú y borraría la advertencia: queda para el dibujo siguiente
+        estado.guardar_aviso("seleccion", "warning", resultado["aviso"])
+        st.rerun()
 
 
 def mejor_del_benchmarking(resultados: dict) -> None:

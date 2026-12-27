@@ -62,6 +62,18 @@ CREATE TABLE IF NOT EXISTS benchmarking_modelos (
     fecha_ejecucion     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Modelo que el usuario eligió para un entrenamiento; vale la última fila
+CREATE TABLE IF NOT EXISTS selecciones_modelo (
+    id                  SERIAL PRIMARY KEY,
+    id_usuario          INTEGER NOT NULL REFERENCES usuarios(id),
+    id_sesion           TEXT NOT NULL,
+    id_benchmarking     INTEGER,
+    modelo              TEXT NOT NULL,
+    criterio            TEXT,
+    comentarios         TEXT,
+    fecha               TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Reportes generados
 CREATE TABLE IF NOT EXISTS reportes (
     id_reporte      TEXT PRIMARY KEY,

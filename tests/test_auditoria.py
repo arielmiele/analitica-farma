@@ -113,3 +113,20 @@ def test_ninguna_llamada_del_proyecto_es_posicional_ni_incompleta():
 
     assert llamadas
     assert invalidas == []
+
+
+def test_toda_auditoria_dice_quien_y_en_que_sesion():
+    """Un usuario fijo o una sesión sin pasar dejan filas que no se pueden atribuir a nadie."""
+    raiz = Path(__file__).parent.parent
+    fallas = []
+    for archivo in [raiz / "app.py", *(raiz / "src").rglob("*.py"), *(raiz / "pages").rglob("*.py")]:
+        for nodo in ast.walk(ast.parse(archivo.read_text(encoding="utf-8-sig"))):
+            if not (isinstance(nodo, ast.Call) and getattr(nodo.func, "id", "") == "log_audit"):
+                continue
+            argumentos = {k.arg: k.value for k in nodo.keywords}
+            usuario = argumentos.get("usuario")
+            fijo = isinstance(usuario, ast.Constant) and usuario.value == "sistema"
+            if fijo or "id_sesion" not in argumentos:
+                fallas.append(f"{archivo.relative_to(raiz).as_posix()}:{nodo.lineno}")
+
+    assert fallas == []

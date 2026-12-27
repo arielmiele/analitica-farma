@@ -59,7 +59,7 @@ def _esquema_supabase():
 
 
 def test_los_dos_esquemas_tienen_las_mismas_tablas_y_columnas():
-    assert len(_esquema_sqlite()) == 8
+    assert len(_esquema_sqlite()) == 9
     assert _esquema_supabase() == _esquema_sqlite()
 
 
@@ -112,6 +112,7 @@ def _operaciones():
     modelos_db.insertar_benchmarking_modelos(RESULTADOS, 1, "s", "u")
     modelos_db.insertar_historial_ejecucion(RESULTADOS, 1, "s", "d")
     modelos_db.guardar_configuracion_modelo({"tipo_problema": "regresion"}, 1, "s", "u")
+    modelos_db.guardar_seleccion_modelo(1, "lineal", "r2", "", 1, "s")
 
 
 def test_sqlite_guarda_y_devuelve_lo_de_cada_operacion(monkeypatch):
@@ -130,6 +131,8 @@ def test_sqlite_guarda_y_devuelve_lo_de_cada_operacion(monkeypatch):
     assert modelos_db.obtener_benchmarking_por_id(1)["variable_objetivo"] == "y"
     assert modelos_db.listar_benchmarkings(5, 1)[0]["mejor_modelo"] == "lineal"
     assert modelos_db.obtener_historial_ejecuciones(1)[0]["metrica_valor"] == 0.9
+    assert modelos_db.obtener_ultima_seleccion(1, 1) == {"modelo": "lineal", "criterio": "r2"}
+    assert modelos_db.obtener_ultima_seleccion(1, 2) is None
 
     with sqlite_conn.conexion() as conn:
         sesion = dict(conn.execute("SELECT * FROM sesiones").fetchone())
@@ -151,17 +154,18 @@ def test_supabase_recibe_columnas_del_esquema_y_datos_validos(monkeypatch):
 
     assert [tabla for tabla, _ in cliente.escrituras] == [
         "usuarios", "sesiones", "sesiones", "reportes",
-        "benchmarking_modelos", "historial_ejecuciones", "configuraciones_modelo",
+        "benchmarking_modelos", "historial_ejecuciones", "configuraciones_modelo", "selecciones_modelo",
     ]
     reporte = dict(cliente.escrituras)["reportes"]["contenido"]
     assert reporte["extra"] == {"cuando": "2026-01-01 00:00:00", "sin_dato": None}
 
-    cliente.filas = [{"resultados_completos": {"mejor_modelo": None}}]
+    cliente.filas = [{"id": 3, "resultados_completos": {"mejor_modelo": None}}]
     usuarios_db.obtener_usuario_por_email("a@b.c")
-    assert modelos_db.obtener_ultimo_benchmarking(1) == {"mejor_modelo": None}
+    assert modelos_db.obtener_ultimo_benchmarking(1) == {"mejor_modelo": None, "id": 3}
     modelos_db.obtener_benchmarking_por_id(1)
     modelos_db.listar_benchmarkings(5, 1)
     modelos_db.obtener_historial_ejecuciones(1)
+    modelos_db.obtener_ultima_seleccion(3, 1)
 
 
 def test_una_escritura_que_falla_no_deja_nada_a_medias():

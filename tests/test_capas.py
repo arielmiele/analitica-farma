@@ -69,7 +69,7 @@ from src.datos.cargador import cargar_datos_entrada
 from src.datos.formateador import persistir_dataframe
 
 df = pd.DataFrame({{"a": [1, 2], "objetivo": [3, 4]}})
-X, y = cargar_datos_entrada(df)
+X, y = cargar_datos_entrada(df, id_sesion="s", usuario="u")
 assert list(X.columns) == ["a"] and list(y) == [3, 4]
 estado = {{}}
 assert persistir_dataframe(df, estado, id_sesion="s", usuario="u")["success"]

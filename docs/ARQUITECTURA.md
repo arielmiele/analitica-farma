@@ -10,7 +10,7 @@ Aplicación Streamlit. El usuario inicia sesión, carga un CSV, lo valida y conf
 
 - Carpetas por dominio: `src/datos`, `src/modelos`, `src/database`, `src/audit`, `src/ui`, `src/state`, `src/reportes`.
 - Contraseñas con bcrypt y navegación centralizada con `st.navigation` desde `app.py`.
-- Esquema SQL definido para ambos backends, con las mismas 8 tablas.
+- Esquema SQL definido para ambos backends, con las mismas 9 tablas.
 
 ## Capas
 
@@ -36,8 +36,8 @@ Reglas:
 
 1. `01_Cargar_Datos` lee el CSV y deja el DataFrame en el estado de sesión.
 2. `02`, `03` y `04` validan, analizan y configuran. La configuración se guarda en `configuraciones_modelo`.
-3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar entrenamiento» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64).
-4. `06` a `09` leen esos resultados. `10_Reporte` genera el PDF.
+3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar entrenamiento» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64) y la huella de los datos: solo se recupera con los mismos datos y configuración.
+4. `06` a `09` leen esos resultados. El modelo que se elige en `08` se guarda en `selecciones_modelo` y vuelve con su entrenamiento. `10_Reporte` genera el PDF.
 5. La auditoría atraviesa todos los pasos. Los datasets persistidos se guardan como parquet con nombre UUID en `data/datasets/`.
 
 Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_avanzar(hecho, total, texto)` opcional: el dominio informa su avance sin importar Streamlit y la UI lo conecta a una barra (`src/ui/progreso.py`). Sin ese argumento se comportan igual que antes y la auditoría no cambia.
@@ -58,7 +58,7 @@ Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenami
 
 ## Persistencia
 
-Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` implementa ambos con los mismos argumentos, y solo `backend.elegir` decide cuál se usa. SQLite es el principal; Supabase se prueba con un doble y se revisa antes de desplegar. El esquema está definido dos veces (`init_db.py` y `schema_supabase.sql`) con las mismas 8 tablas: `usuarios`, `sesiones`, `datasets`, `configuraciones_modelo`, `benchmarking_modelos`, `reportes`, `auditoria`, `historial_ejecuciones`. Diferencias conocidas: `auditoria.fecha` (texto en SQLite, `TIMESTAMPTZ` en Supabase; ambas reciben UTC) y `resultados_completos` (`TEXT` frente a `JSONB`). Un test verifica que las tablas y columnas no diverjan.
+Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` implementa ambos con los mismos argumentos, y solo `backend.elegir` decide cuál se usa. SQLite es el principal; Supabase se prueba con un doble y se revisa antes de desplegar. El esquema está definido dos veces (`init_db.py` y `schema_supabase.sql`) con las mismas 9 tablas: `usuarios`, `sesiones`, `datasets`, `configuraciones_modelo`, `benchmarking_modelos`, `selecciones_modelo`, `reportes`, `auditoria`, `historial_ejecuciones`. Diferencias conocidas: `auditoria.fecha` (texto en SQLite, `TIMESTAMPTZ` en Supabase; ambas reciben UTC) y `resultados_completos` (`TEXT` frente a `JSONB`). Un test verifica que las tablas y columnas no diverjan.
 
 ## Contrato de auditoría
 
@@ -66,8 +66,8 @@ Dos backends, elegidos con `DB_BACKEND`. Cada módulo de `src/database/` impleme
 
 | Campo | Significado |
 |---|---|
-| `usuario` | Id del usuario, o `sistema` si no hay usuario |
-| `accion` | Evento con guiones bajos, en mayúsculas salvo en `limpiador` y `formateador`; los fallos suelen empezar con `ERROR_` |
+| `usuario` | Id del usuario (antes del login, `anonimo`) |
+| `accion` | Evento con guiones bajos, en mayúsculas (las filas anteriores a PEN-5 de `limpiador` y `formateador` están en minúsculas); los fallos suelen empezar con `ERROR_` |
 | `entidad` | Módulo que emite el evento (ver excepciones abajo) |
 | `id_entidad` | Objeto afectado (archivo, id de benchmarking) |
 | `detalles` | Contexto en texto libre |
@@ -90,11 +90,12 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 | `services/entrenamiento` (como `Entrenar_Modelos`), `entrenador`, `preprocesamiento`, `modelo_serializer` | `*_BENCHMARKING`, `*_ENTRENAMIENTO*`, preprocesamiento, `*SERIALIZ*` |
 | `services/evaluacion` (como `Evaluar_Modelos`), `evaluador`, `graficos_clasificacion`, `graficos_regresion` | `CARGAR_BENCHMARKING`, `EVALUAR_MODELO` (una vez por modelo), `ERROR_*`, `WARNING_*` |
 | `07_Validacion_Cruzada`, `validacion_cruzada`, `diagnostico_modelo`, `src/ui/validacion_cruzada` | validación cruzada y diagnóstico |
-| `services/recomendacion` (como `Recomendar_Modelo`), `recomendador` | recomendación y selección de modelo |
+| `services/recomendacion` (como `Recomendar_Modelo`) | `RECOMENDACION_MODELO`, `SELECCION_MODELO*`, sus errores |
+| `recomendador` | recomendaciones del diagnóstico y `ERROR_RECOMENDAR_MODELO` |
 | `09_Explicar_Modelo`, `explicador` | explicación SHAP |
 | `10_Reporte`, `reportes/pdf` | `GENERAR_REPORTE`, `ERROR_REPORTE`, `ERROR_GUARDAR_REPORTE`, `ERROR_GRAFICO_REPORTE` |
 
-Excepciones en `entidad`: `01_Cargar_Datos` guarda el nombre del archivo o del dataset, el login exitoso guarda `USUARIO`, y `04_Configurar_Datos` usa `entrenar_modelos` al navegar. Desde #11 algunos módulos conservan el nombre de `entidad` de su archivo de origen: `preprocesamiento` usa `entrenador`, los gráficos `visualizador` y `reportes/pdf` `generador`.
+Excepciones en `entidad`: el login exitoso guarda `USUARIO`, y `04_Configurar_Datos` usa `entrenar_modelos` al navegar. Desde #11 algunos módulos conservan el nombre de `entidad` de su archivo de origen: `preprocesamiento` usa `entrenador`, los gráficos `visualizador` y `reportes/pdf` `generador`.
 
 ### Fechas anteriores a #2 y #12
 

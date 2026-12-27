@@ -51,9 +51,9 @@ def borrar_dataset(ds):
     log_audit(
         usuario=str(usuario_id),
         accion="ELIMINAR_DATASET",
-        entidad=ds['nombre'],
+        entidad="carga_datos",
         id_entidad=str(ds['id_dataset']),
-        detalles="Dataset eliminado del almacenamiento local.",
+        detalles=f"Dataset '{ds['nombre']}' eliminado del almacenamiento local.",
         id_sesion=id_sesion
     )
 
@@ -70,8 +70,8 @@ def cargar_csv(archivo):
     log_audit(
         usuario=str(usuario_id),
         accion="CARGA_EXITOSA",
-        entidad=archivo.name,
-        id_entidad="",
+        entidad="carga_datos",
+        id_entidad=archivo.name,
         detalles="Archivo cargado exitosamente en la sesión.",
         id_sesion=id_sesion
     )
@@ -93,9 +93,9 @@ def cargar_guardado(seleccion, dataset_id):
     log_audit(
         usuario=str(usuario_id),
         accion="CARGA_LOCAL",
-        entidad=seleccion,
+        entidad="carga_datos",
         id_entidad=str(dataset_id),
-        detalles="Dataset cargado desde almacenamiento local.",
+        detalles=f"Dataset '{seleccion}' cargado desde almacenamiento local.",
         id_sesion=id_sesion
     )
 
@@ -139,13 +139,13 @@ def procesar_archivo_csv(uploaded_file, **kwargs):
         dict: Metadatos de validación
     """
     try:
-        df, metadatos = cargar_datos_desde_csv(uploaded_file, id_sesion=id_sesion, **kwargs)
-        warnings, metadatos_validacion = validar_dataframe_csv(df, id_sesion=id_sesion)
+        df, metadatos = cargar_datos_desde_csv(uploaded_file, id_sesion=id_sesion, usuario=estado.usuario, **kwargs)
+        warnings, metadatos_validacion = validar_dataframe_csv(df, id_sesion=id_sesion, usuario=estado.usuario)
         log_audit(
             usuario=str(usuario_id),
             accion="CARGA_DATOS",
-            entidad=uploaded_file.name,
-            id_entidad="",
+            entidad="carga_datos",
+            id_entidad=uploaded_file.name,
             detalles=f"Archivo {uploaded_file.name} procesado: {df.shape[0]} filas, {df.shape[1]} columnas",
             id_sesion=id_sesion
         )
@@ -154,8 +154,8 @@ def procesar_archivo_csv(uploaded_file, **kwargs):
         log_audit(
             usuario=str(usuario_id),
             accion="ERROR_CARGA",
-            entidad=uploaded_file.name,
-            id_entidad="",
+            entidad="carga_datos",
+            id_entidad=uploaded_file.name,
             detalles=f"Error al procesar archivo {uploaded_file.name}: {str(e)}",
             id_sesion=id_sesion
         )
@@ -237,8 +237,8 @@ if estado.df is not None:
                             log_audit(
                                 usuario=str(usuario_id),
                                 accion="GUARDAR_DATASET",
-                                entidad=nombre_dataset,
-                                id_entidad="",
+                                entidad="carga_datos",
+                                id_entidad=nombre_dataset,
                                 detalles="Dataset guardado localmente.",
                                 id_sesion=id_sesion
                             )

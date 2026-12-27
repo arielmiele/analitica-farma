@@ -51,10 +51,10 @@ def test_detectar_tipo_problema(y, esperado):
     assert preprocesamiento.detectar_tipo_problema(y) == esperado
 
 
-def test_preparar_datos_particiona_sin_escalar(datos):
+def test_preparar_datos_particiona_sin_escalar(datos, ids):
     X, y_reg, _ = datos
 
-    X_train, X_test, y_train, y_test, le, avisos = preprocesamiento.preparar_datos(X, y_reg, "regresion")
+    X_train, X_test, y_train, y_test, le, avisos = preprocesamiento.preparar_datos(X, y_reg, "regresion", **ids)
 
     assert (len(X_train), len(X_test)) == (48, 12)
     assert X_train.mean(axis=0)[1] == pytest.approx(100, abs=5)  # sin escalar
@@ -62,29 +62,29 @@ def test_preparar_datos_particiona_sin_escalar(datos):
     assert isinstance(y_train, np.ndarray) and isinstance(y_test, np.ndarray)
 
 
-def test_preparar_datos_es_reproducible(datos):
+def test_preparar_datos_es_reproducible(datos, ids):
     X, y_reg, _ = datos
 
-    primera = preprocesamiento.preparar_datos(X, y_reg, "regresion")
-    segunda = preprocesamiento.preparar_datos(X, y_reg, "regresion")
+    primera = preprocesamiento.preparar_datos(X, y_reg, "regresion", **ids)
+    segunda = preprocesamiento.preparar_datos(X, y_reg, "regresion", **ids)
 
     np.testing.assert_array_equal(primera[3], segunda[3])
 
 
-def test_preparar_datos_codifica_etiquetas_de_texto(datos):
+def test_preparar_datos_codifica_etiquetas_de_texto(datos, ids):
     X, _, y_clf = datos
 
-    _, _, y_train, _, le, _ = preprocesamiento.preparar_datos(X, y_clf, "clasificacion")
+    _, _, y_train, _, le, _ = preprocesamiento.preparar_datos(X, y_clf, "clasificacion", **ids)
 
     assert le.classes_.tolist() == ["alto", "bajo"]
     assert set(y_train) == {0, 1}
 
 
-def test_preparar_datos_quita_columnas_vacias_o_infinitas(datos, auditoria):
+def test_preparar_datos_quita_columnas_vacias_o_infinitas(datos, auditoria, ids):
     X, y_reg, _ = datos
     X = X.assign(vacia=np.nan, infinita=np.inf)
 
-    X_train, *_ = preprocesamiento.preparar_datos(X, y_reg, "regresion")
+    X_train, *_ = preprocesamiento.preparar_datos(X, y_reg, "regresion", **ids)
 
     assert X_train.shape[1] == 2
     assert [r["accion"] for r in auditoria] == ["COLUMNAS_ALL_NAN_ELIMINADAS"]
@@ -157,7 +157,7 @@ def test_benchmarking_solo_con_categoricas_entrena(ids, persistencia):
 def test_entrenar_modelo(datos, ids, modelo, tipo_problema, metricas):
     X, y_reg, y_clf = datos
     y = y_reg if tipo_problema == "regresion" else y_clf
-    X_train, X_test, y_train, y_test, *_ = preprocesamiento.preparar_datos(X, y, tipo_problema)
+    X_train, X_test, y_train, y_test, *_ = preprocesamiento.preparar_datos(X, y, tipo_problema, **ids)
 
     resultado = entrenador.entrenar_modelo(
         "modelo", modelo, X_train, y_train, X_test, y_test, tipo_problema, **ids

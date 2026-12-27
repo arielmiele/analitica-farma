@@ -55,9 +55,11 @@ columna_objetivo = estado.variable_objetivo
 X, y, info = None, None, None
 try:
     if columna_objetivo:
-        X, y = cargar_datos_entrada(estado.df, columna_objetivo=columna_objetivo)
+        X, y = cargar_datos_entrada(
+            estado.df, columna_objetivo=columna_objetivo, id_sesion=estado.sesion, usuario=estado.usuario
+        )
     else:
-        X, y = cargar_datos_entrada(estado.df)
+        X, y = cargar_datos_entrada(estado.df, id_sesion=estado.sesion, usuario=estado.usuario)
     if X is not None and not X.empty:
         info = {
             'Filas': X.shape[0],

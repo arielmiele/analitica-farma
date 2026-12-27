@@ -200,7 +200,8 @@ def ejecutar_benchmarking(
     db_path: Optional[str] = None,
     metrica_cv: str = 'f1_macro',
     predictoras: Optional[List[str]] = None,
-    al_avanzar=None
+    al_avanzar=None,
+    huella_origen: Optional[str] = None
 ) -> Dict:
     """
     Ejecuta un benchmarking de múltiples modelos de ML.
@@ -217,6 +218,7 @@ def ejecutar_benchmarking(
         metrica_cv (str): Métrica de validación cruzada en clasificación (regresión usa R²)
         predictoras (list, opcional): Columnas elegidas por el usuario, antes de transformar fechas
         al_avanzar (callable, opcional): al_avanzar(hechos, total, texto) antes de cada modelo y al terminar
+        huella_origen (str, opcional): huella de los datos antes de tratar las fechas; se guarda para reconocerlos
         
     Returns:
         Dict: Resultados del benchmarking
@@ -262,6 +264,7 @@ def ejecutar_benchmarking(
         'total_modelos': len(modelos),
         'variable_objetivo': y.name,
         'id_dataset': huella_datos(X, y),
+        'huella_origen': huella_origen,
         'total_filas': len(X),
         'porcentaje_test': test_size * 100,
         # La validación cruzada usa los de entrenamiento; las visualizaciones, los de prueba
@@ -357,7 +360,7 @@ def ejecutar_benchmarking(
         resultados['mejor_modelo'] = resultados['modelos_exitosos'][0]
     
     # Guardar resultados en la base de datos
-    guardar_resultados_benchmarking(resultados, id_usuario, id_sesion, usuario, db_path)
+    resultados['id'] = guardar_resultados_benchmarking(resultados, id_usuario, id_sesion, usuario, db_path)
     
     log_audit(
         usuario=usuario,
@@ -463,8 +466,9 @@ def obtener_benchmarking_por_id(
     benchmarking_id: int,
     db_path: Optional[str] = None,
     deserializar: bool = True,
-    id_sesion: str = "N/A",
-    usuario: str = "sistema"
+    *,
+    id_sesion: str,
+    usuario: str
 ) -> Optional[Dict]:
     """
     Obtiene los resultados de un benchmarking específico por su ID desde SQLite.

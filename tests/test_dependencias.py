@@ -42,7 +42,7 @@ def test_un_csv_con_tildes_se_lee_igual_en_cualquier_codificacion(codificacion):
     archivo = io.BytesIO("línea,año\nenvasado rápido,2024\n".encode(codificacion))
     archivo.name = "sintetico.csv"
 
-    df, metadatos = cargar_datos_desde_csv(archivo, id_sesion="sesion-test")
+    df, metadatos = cargar_datos_desde_csv(archivo, id_sesion="sesion-test", usuario="usuario-test")
 
     assert "error" not in metadatos
     assert df.columns.tolist() == ["línea", "año"]

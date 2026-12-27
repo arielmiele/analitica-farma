@@ -79,8 +79,9 @@ def preparar_datos(
     y: pd.Series, 
     tipo_problema: str,
     test_size: float = 0.2,
-    id_sesion: str = "sin_sesion",
-    usuario: str = "sistema"
+    *,
+    id_sesion: str,
+    usuario: str
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[LabelEncoder], List[str]]:
     """
     Divide en train/test (estratificado en clasificación, si las clases lo permiten)

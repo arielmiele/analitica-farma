@@ -53,6 +53,7 @@ def test_la_interpretabilidad_muestra_cada_variable_con_su_importancia(ids):
                            "alcance": "Se explica la clase falla."},
         nombre_dataset="lotes.csv",
         usuario="usuario-test",
+        id_sesion="s",
     )
 
     texto = _texto(resultado["pdf_bytes"])

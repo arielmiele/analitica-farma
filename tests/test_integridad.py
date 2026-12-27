@@ -15,6 +15,7 @@ from sklearn.linear_model import LinearRegression
 from src.database import modelos_db, sqlite_conn
 from src.database.init_db import _CREATE_TABLES
 from src.modelos import entrenador, modelo_serializer
+from src.services import recomendacion
 
 
 def _guardado(ids):
@@ -103,3 +104,26 @@ def test_entrenar_guardar_y_cargar_devuelve_modelos_verificados(ids):
         assert modelo["metadatos"]["parametros"]
     with sqlite_conn.conexion() as conn:
         assert conn.execute("SELECT id_dataset FROM benchmarking_modelos").fetchone()[0] == huella
+
+
+def test_la_eleccion_guardada_vuelve_con_su_entrenamiento(ids):
+    with sqlite_conn.conexion() as conn:
+        conn.executescript(_CREATE_TABLES)
+        conn.execute("INSERT INTO usuarios (id, nombre, email, hash_password, fecha_creacion) VALUES (1,'u','u@x','h','f')")
+    x = np.arange(40.0)
+    X, y = pd.DataFrame({"x": x}), pd.Series(2 * x + 1, name="y")
+    nuevo = entrenador.ejecutar_benchmarking(
+        X, y, tipo_problema="regresion", id_usuario=1, huella_origen="abc", **ids
+    )
+    elegido = nuevo["modelos_exitosos"][-1]["nombre"]
+    opciones = {"usuario": 1, "id_usuario": 1, "id_sesion": "s"}
+
+    recomendacion.seleccionar(nuevo["modelos_exitosos"][0]["nombre"], "", "r2", nuevo, **opciones)
+    recomendacion.seleccionar(elegido, "más simple", "elección del usuario", nuevo, **opciones)
+    guardado = modelos_db.obtener_ultimo_benchmarking(1)
+
+    assert guardado["id"] == nuevo["id"] and guardado["huella_origen"] == "abc"
+    eleccion = recomendacion.eleccion_guardada(guardado, 1)
+    assert eleccion["modelo_recomendado"]["nombre"] == elegido  # vale la última
+    assert eleccion["criterio_usado"] == "elección del usuario"
+    assert recomendacion.eleccion_guardada(guardado, 2) is None

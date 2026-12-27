@@ -64,13 +64,15 @@ def _comparacion(resultados: dict, datos: dict, modelo: dict) -> None:
         return
     try:
         comparacion = evaluador.generar_datos_grafico_comparacion_regresion(
-            modelos, datos["X_test"], datos["y_test"]
+            modelos, datos["X_test"], datos["y_test"], **_contexto()
         )
         general.mostrar_y_descargar(
             graficos_comparacion.grafico_predicciones(comparacion),
             "Descargar comparación", "comparacion_modelos_regresion.png",
         )
         st.subheader("Métricas comparativas")
-        st.dataframe(evaluador.comparar_metricas_regresion(modelos, datos["X_test"], datos["y_test"]))
+        st.dataframe(evaluador.comparar_metricas_regresion(
+            modelos, datos["X_test"], datos["y_test"], **_contexto()
+        ))
     except Exception as e:
         general.informar_error("ERROR_COMPARACION_MODELOS", modelo, "Error al comparar modelos", e)

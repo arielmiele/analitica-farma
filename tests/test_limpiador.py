@@ -23,7 +23,7 @@ def test_detectar_duplicados_en_todas_las_columnas(lotes, ids, auditoria):
     assert info["porcentaje"] == pytest.approx(20.0)
     assert info["indices"] == [1]
     assert info["grupos_duplicados"]["conteo"].tolist() == [2]
-    assert [r["accion"] for r in auditoria] == ["duplicados_detectados"]
+    assert [r["accion"] for r in auditoria] == ["DUPLICADOS_DETECTADOS"]
 
 
 def test_detectar_duplicados_por_columnas(lotes, ids):
@@ -38,7 +38,7 @@ def test_detectar_sin_duplicados(ids, auditoria):
 
     assert info["cantidad"] == 0
     assert info["grupos_duplicados"].empty
-    assert [r["accion"] for r in auditoria] == ["sin_duplicados"]
+    assert [r["accion"] for r in auditoria] == ["SIN_DUPLICADOS"]
 
 
 def test_detectar_con_columnas_inexistentes_devuelve_error(lotes, ids):
