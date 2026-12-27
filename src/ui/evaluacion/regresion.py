@@ -3,6 +3,7 @@ import streamlit as st
 
 from src.modelos import evaluador, graficos_comparacion, graficos_regresion, interpretaciones
 from src.state.estado import estado
+from src.ui import pestanas
 from src.ui.evaluacion import general
 from src.ui.graficos import mostrar_figura
 
@@ -13,15 +14,14 @@ def mostrar(resultados: dict, modelo: dict) -> None:
     datos = general.datos_para_graficar(resultados, modelo)
     if datos is None:
         return
-    residuos, distribuciones, comparar = st.tabs(
-        ["Gráfico de Residuos", "Comparación de Distribuciones", "Comparar Modelos"]
+    pestanas.mostrar(
+        {
+            "Gráfico de Residuos": lambda: _residuos(datos, modelo),
+            "Comparación de Distribuciones": lambda: _distribuciones(datos, modelo),
+            "Comparar Modelos": lambda: _comparacion(resultados, datos, modelo),
+        },
+        clave="pestana_regresion",
     )
-    with residuos:
-        _residuos(datos, modelo)
-    with distribuciones:
-        _distribuciones(datos, modelo)
-    with comparar:
-        _comparacion(resultados, datos, modelo)
 
 
 def _contexto() -> dict:

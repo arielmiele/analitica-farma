@@ -20,7 +20,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-5 | Trazabilidad de la recomendación y del entrenamiento | D1 a D4 | — | sí | Terminado |
 | PEN-6 | Imputación sin fuga | B3 | PEN-3 | sí | Terminado |
 | PEN-7 | Avisos que faltan al descartar trabajo | E1 | — | sí | Terminado |
-| PEN-8 | Pestañas y recálculo | E4 | — | sí | Pendiente |
+| PEN-8 | Pestañas y recálculo | E4 | — | sí | Terminado |
 | PEN-9 | Reporte: secciones y regeneración | G2, G3 | PEN-5 | sí | Pendiente |
 | PEN-10 | Detalles de Streamlit sin fecha | E5 | — | no | Pendiente |
 | PEN-11 | Despliegue | A1 a A4 | las que se decida hacer antes | sí | Pendiente |
@@ -72,6 +72,7 @@ Terminado; las decisiones están en DECISIONES.md.
 - **E1** Las correcciones de Validar y «Cambiar tipo de problema» descartan trabajo sin avisar. En ST-6 se dejó así a propósito (ver DECISIONES.md); esta tarea reabre esa decisión.
 
 ### PEN-8 · Pestañas y recálculo
+Terminado; las decisiones están en DECISIONES.md.
 - **E4** (hallazgo 14 de ST-3) Las pestañas ejecutan todo su contenido aunque no se vea, y Analizar Calidad recalcula las métricas en cada clic. Hay variables que una pestaña define para otra.
 
 ### PEN-9 · Reporte: secciones y regeneración

@@ -3,6 +3,7 @@ import streamlit as st
 
 from src.modelos import evaluador, graficos_clasificacion, graficos_comparacion, interpretaciones
 from src.state.estado import estado
+from src.ui import pestanas
 from src.ui.evaluacion import general
 from src.ui.graficos import mostrar_figura
 
@@ -20,17 +21,15 @@ def mostrar(resultados: dict, modelo: dict) -> None:
     datos = general.datos_para_graficar(resultados, modelo)
     if datos is None:
         return
-    matriz, roc, precision_recall, comparar = st.tabs(
-        ["Matriz de Confusión", "Curva ROC", "Precision-Recall", "Comparar Modelos"]
+    pestanas.mostrar(
+        {
+            "Matriz de Confusión": lambda: _matriz(datos, modelo),
+            "Curva ROC": lambda: _curva_roc(datos, modelo),
+            "Precision-Recall": lambda: _curva_precision_recall(datos, modelo),
+            "Comparar Modelos": lambda: _comparacion(resultados, datos, modelo),
+        },
+        clave="pestana_clasificacion",
     )
-    with matriz:
-        _matriz(datos, modelo)
-    with roc:
-        _curva_roc(datos, modelo)
-    with precision_recall:
-        _curva_precision_recall(datos, modelo)
-    with comparar:
-        _comparacion(resultados, datos, modelo)
 
 
 def _contexto() -> dict:

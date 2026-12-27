@@ -37,7 +37,7 @@ _TRAS_CONFIGURACION = (
 ) + _TRAS_ENTRENAMIENTO
 _TRAS_DATOS = (
     "validacion_realizada", "validacion_completa", "errores_tipo", "errores_fecha",
-    "duplicados_info", "calidad_datos", "target_col",
+    "duplicados_info", "calidad_datos", "error_calidad", "target_col", "comparativo_pedido",
     "variable_objetivo", "variables_predictoras", "tipo_problema",
     "paso_configuracion", "configuracion_validada", "configuracion_confirmada",
 ) + _TRAS_CONFIGURACION
@@ -73,7 +73,9 @@ class Estado:
     errores_fecha = _Clave(list)
     duplicados_info = _Clave()
     calidad_datos = _Clave()
+    error_calidad = _Clave()  # por qué no hay resumen; evita reintentarlo en cada redibujo
     target_col = _Clave()  # solo para los gráficos exploratorios de Analizar Calidad
+    comparativo_pedido = _Clave()  # (objetivo, explicativas) de los gráficos que se pidieron ahí
 
     # Configuración del modelado
     variable_objetivo = _Clave()

@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Solo se dibuja la pestaña que se ve (PEN-8)
+- **Contexto:** Streamlit ejecuta el contenido de todas las pestañas en cada redibujo, y Analizar calidad recalculaba además el resumen para el reporte. Con 303.000 filas cada clic tardaba 4,9 s; en Evaluar, hasta 3,2 s.
+- **Decisión:** el resumen de calidad se calcula una vez por dataset y queda en el estado. Las pestañas de Calidad, Evaluar y Explicar usan `on_change="rerun"` y dibujan solo la visible (`src/ui/pestanas.py`). Lo elegido en una pestaña sigue al volver, incluido el análisis comparativo de «vs Objetivo» mientras no cambie la selección. Las vistas de Calidad pasan a `src/ui/calidad.py`, una función por pestaña.
+- **Descartado:** `st.cache_data` (esas funciones auditan); dejar las pestañas como estaban, que no mejoraba Evaluar ni Explicar; sumar `st.fragment`, que ahorraba unos 0,2 a 0,3 s más a cambio de otra forma de redibujar que explicar.
+- **Consecuencias:** cambiar de pestaña ya no es instantáneo: tarda lo que tarde en dibujarse. Un control nuevo dentro de una pestaña necesita `key` y `persist_state` para no perder su valor. Si el resumen de calidad falla, no se reintenta hasta que cambien los datos.
+
 ### Avisos al descartar trabajo en Validar (PEN-7)
 - **Contexto:** ST-6 dejó sin aviso las correcciones de Validar y «Cambiar tipo de problema». Al revisarlo, ese botón no descarta nada: lo entrenado se borra al confirmar otra configuración, que ya pregunta. En Validar descartan trabajo las correcciones, la extracción de variables y eliminar duplicados.
 - **Decisión:** las tres avisan qué se pierde, solo si hay algo hecho después de validar. Las correcciones siguen en el `st.form` y el diálogo se abre al enviar. «Cambiar tipo de problema» queda sin aviso. Reemplaza, para Validar, lo dicho en ST-6.

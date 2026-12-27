@@ -121,6 +121,8 @@ def modelos_elegidos(resultados: dict, actual: str) -> dict | None:
         "Modelos a comparar:",
         options=[m["nombre"] for m in resultados["modelos_exitosos"]],
         default=[actual],
+        key=f"modelos_a_comparar_{actual}",  # al evaluar otro modelo, vuelve a proponer ese
+        persist_state="page",
     )
     if not nombres:
         st.info("Seleccionar al menos un modelo para comparar.")

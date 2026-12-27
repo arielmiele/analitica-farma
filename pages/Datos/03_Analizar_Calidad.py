@@ -1,14 +1,11 @@
 import streamlit as st
-import pandas as pd
-import plotly.express as px
-import numpy as np
 from src.audit.logger import log_audit
-from src.datos import analizador
 from src.datos.validador import problemas
 from src.errores import ErrorDeOperacion
+from src.services.calidad import resumir
 from src.services.validacion import validar_dataset
 from src.state.estado import estado
-from src.ui import etiquetas
+from src.ui import calidad
 from src.ui.avisos import mostrar_avisos
 from src.ui.flujo import abrir_paso, cerrar_paso
 
@@ -49,213 +46,15 @@ else:
             id_sesion=estado.sesion
         )
 
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        "📋 Vista general",
-        "📊 Estadísticas",
-        "🔍 Nulos y Duplicados",
-        "📈 Distribuciones",
-        "🎯 vs Objetivo"
-    ])
+    calidad.mostrar(df)
 
-    with tab1:
-        # === SECCIÓN 1: Vista general ===
-        st.header("Vista general")
-        st.markdown("""
-        **Objetivo:** Observar las primeras filas y los tipos de variables para familiarizarse con la estructura y el contenido del dataset.
-        """)
-        st.dataframe(df.head(), width="stretch")
-        st.write("**Tipos de variables:**")
-        tipos = pd.DataFrame({"Columna": df.columns, "Tipo": [etiquetas.tipo_de_dato(t) for t in df.dtypes]})
-        st.dataframe(tipos, width="stretch", height=300)
-        st.caption("Variables numéricas permiten análisis estadístico y visualizaciones como histogramas y boxplots. Las categóricas son útiles para análisis de frecuencia y segmentación.")
-
-    with tab2:
-        # === SECCIÓN 2: Estadísticas descriptivas ===
-        st.header("Estadísticas descriptivas")
-        st.markdown("""
-        **Objetivo:** Resumir la tendencia central, dispersión y valores extremos de las variables. Permite detectar posibles errores, outliers y rangos inesperados.
-        """)
-        st.write("**Variables numéricas:**")
-        st.dataframe(df.describe().T, width="stretch", height=300)
-        st.caption("Valores atípicos en mínimo/máximo o una desviación estándar muy alta pueden indicar outliers o errores de carga.")
-        st.write("**Variables categóricas:**")
-        cat_cols = df.select_dtypes(include=['object', 'category']).columns
-        if len(cat_cols) > 0:
-            st.dataframe(df[cat_cols].describe().T, width="stretch", height=300)
-            st.caption("Categorías con muy baja frecuencia pueden ser errores, valores nulos o categorías poco informativas.")
-        else:
-            st.info("No hay variables categóricas.")
-
-    with tab3:
-        # === SECCIÓN 3: Valores nulos y duplicados ===
-        st.header("Valores nulos y duplicados")
-        st.markdown("""
-        **Objetivo:** Identificar la presencia y el patrón de valores faltantes y duplicados, que pueden afectar la calidad del análisis y los modelos.
-        """)
-        nulos = df.isnull().sum()
-        nulos_pct = (nulos / len(df) * 100).round(2)
-        nulos_df = pd.DataFrame({"Nulos": nulos, "%": nulos_pct})
-        cols_con_nulos = nulos_df[nulos_df["Nulos"] > 0]
-        if not cols_con_nulos.empty:
-            st.dataframe(cols_con_nulos, width="stretch")
-            st.caption("Columnas con alto porcentaje de nulos pueden requerir imputación, eliminación o revisión de la fuente de datos.")
-        else:
-            st.success("No se detectaron valores nulos en ninguna columna.")
-        num_dupes = df.duplicated().sum()
-        if num_dupes > 0:
-            st.write(f"**Filas duplicadas:** {num_dupes}")
-            st.caption("Duplicados pueden indicar errores de carga, registros repetidos o procesos de integración incompletos.")
-        else:
-            st.success("No se detectaron filas duplicadas en el dataset.")
-
-    with tab4:
-        # === SECCIÓN 4: Distribución de variables ===
-        st.header("Distribución de variables")
-        st.markdown("""
-        **Objetivo:** Visualizar la forma y dispersión de las variables para detectar asimetrías, valores extremos y patrones inusuales.
-        """)
-        num_cols = df.select_dtypes(include=np.number).columns
-        if len(num_cols) > 0:
-            col = st.selectbox("Variable numérica", num_cols)
-            fig = px.histogram(df, x=col, nbins=30, title=f"Histograma de {col}")
-            st.plotly_chart(fig, width="stretch")
-            st.caption("Distribuciones sesgadas o multimodales pueden requerir transformaciones o segmentación adicional.")
-            fig2 = px.density_contour(df, x=col, title=f"Densidad de {col}")
-            st.plotly_chart(fig2, width="stretch")
-        else:
-            st.info("No hay variables numéricas.")
-        if len(cat_cols) > 0:
-            col_cat = st.selectbox("Variable categórica", cat_cols)
-            vc = df[col_cat].value_counts().reset_index()
-            vc.columns = [col_cat, 'count']
-            fig = px.bar(vc, x=col_cat, y='count', title=f"Frecuencia de {col_cat}")
-            st.plotly_chart(fig, width="stretch")
-            st.caption("Categorías dominantes pueden indicar desbalance o necesidad de agrupar valores poco frecuentes.")
-            fig2 = px.pie(df, names=col_cat, title=f"Distribución de {col_cat}")
-            st.plotly_chart(fig2, width="stretch")
-
-    with tab5:
-        # === SECCIÓN 5: Comparativa con la variable objetivo ===
-        st.header("Comparativa con la variable objetivo")
-        st.markdown("""
-        Visualiza cómo se relacionan las variables explicativas seleccionadas con la variable objetivo. Esta sección ayuda a identificar relaciones predictivas y patrones útiles para el modelado.
-        """)
-        all_cols = list(df.columns)
-        if estado.target_col not in all_cols:
-            configurada = estado.variable_objetivo
-            estado.target_col = configurada if configurada in all_cols else all_cols[0]
-        target_col = st.selectbox(
-            "Variable objetivo (target)",
-            all_cols,
-            index=all_cols.index(estado.target_col),
-            key="target_selector"
-        )
-        estado.target_col = target_col
-        st.info(f"Variable objetivo seleccionada: **{target_col}** (solo para estos gráficos; la del modelado se elige en «Configurar datos»)")
-
-        with st.container():
-            st.markdown("**Variables explicativas para el análisis comparativo:**")
-            col_num, col_cat2 = st.columns(2)
-            with col_num:
-                num_cols_tab5 = df.select_dtypes(include=np.number).columns
-                st.caption(f"Variables numéricas disponibles: {len([c for c in all_cols if c in num_cols_tab5 and c != target_col])}")
-                explicativas_num = st.multiselect(
-                    "Variables numéricas",
-                    [c for c in num_cols_tab5 if c != target_col],
-                    default=[],
-                    key="explicativas_num_selector"
-                )
-            with col_cat2:
-                cat_cols_tab5 = df.select_dtypes(include=['object', 'category']).columns
-                st.caption(f"Variables categóricas disponibles: {len([c for c in all_cols if c in cat_cols_tab5 and c != target_col])}")
-                explicativas_cat = st.multiselect(
-                    "Variables categóricas",
-                    [c for c in cat_cols_tab5 if c != target_col],
-                    default=[],
-                    key="explicativas_cat_selector"
-                )
-
-        explicativas_cols = list(explicativas_num) + list(explicativas_cat)
-
-        if len(explicativas_cols) == 0:
-            st.warning("Seleccionar al menos una variable explicativa para ver los gráficos comparativos.")
-        else:
-            if len(explicativas_cols) > 15:
-                st.warning("Hay más de 15 variables explicativas seleccionadas: el procesamiento puede tardar. Conviene reducir la selección.")
-            if st.button("Mostrar análisis comparativo y avanzado", width="stretch"):
-                target_is_cat = (df[target_col].dtype == 'object' or str(df[target_col].dtype).startswith('category') or df[target_col].nunique() < 10)
-                if target_is_cat:
-                    st.markdown("### Boxplot de variables numéricas por clase de la variable objetivo")
-                    for col in explicativas_cols:
-                        if col in num_cols_tab5:
-                            fig = px.box(df, x=target_col, y=col, points="outliers", title=f"Boxplot de {col} según {target_col}")
-                            st.plotly_chart(fig, width="stretch")
-                    st.markdown("### Distribución de variables categóricas vs objetivo")
-                    for col in explicativas_cols:
-                        if col in cat_cols_tab5 and col != target_col:
-                            cross = pd.crosstab(df[col], df[target_col])
-                            fig = px.bar(cross, barmode="group", title=f"{col} vs {target_col}")
-                            st.plotly_chart(fig, width="stretch")
-                else:
-                    st.markdown("### Scatter plots de variables numéricas coloreados por la variable objetivo")
-                    scatter_cols = [col for col in explicativas_cols if col in num_cols_tab5 and col != target_col]
-                    if scatter_cols:
-                        c1, c2 = st.columns(2)
-                        for i, col in enumerate(scatter_cols):
-                            fig = px.scatter(df, x=col, y=target_col, color=target_col, title=f"{col} vs {target_col}")
-                            with (c1 if i % 2 == 0 else c2):
-                                st.plotly_chart(fig, width="stretch")
-                    st.markdown("### Boxplot de la variable objetivo por categorías")
-                    cat_exp_cols = [col for col in explicativas_cols if col in cat_cols_tab5]
-                    if cat_exp_cols:
-                        for col in cat_exp_cols:
-                            fig = px.box(df, x=col, y=target_col, points="outliers", title=f"Boxplot de {target_col} según {col}")
-                            st.plotly_chart(fig, width="stretch")
-                    else:
-                        st.info("No hay variables categóricas seleccionadas para comparar con la variable objetivo.")
-                st.caption("Estos gráficos ayudan a identificar relaciones predictivas y patrones útiles para el modelado.")
-
-        # === Recomendaciones y hallazgos clave ===
-        st.write("---")
-        st.header("Recomendaciones y hallazgos clave")
-        nulos = df.isnull().sum()
-        recomendaciones = []
-        if nulos.sum() > 0:
-            recomendaciones.append("Hay columnas con valores nulos. Conviene imputar o eliminar filas o columnas según el caso.")
-        if df.duplicated().sum() > 0:
-            recomendaciones.append("Existen filas duplicadas. Se recomienda revisar y limpiar duplicados.")
-        num_cols_rec = df.select_dtypes(include=np.number).columns
-        for col in num_cols_rec:
-            skew = df[col].skew()
-            if abs(skew) > 1:
-                recomendaciones.append(f"La variable '{col}' presenta alta asimetría (skewness={skew:.2f}). Conviene considerar transformaciones.")
-        if len(recomendaciones) == 0:
-            st.success("No se detectaron problemas importantes en el análisis exploratorio.")
-        else:
-            for rec in recomendaciones:
-                st.warning(rec)
-
-    # === GUARDADO DE CALIDAD DE DATOS EN SESIÓN ===
-    id_sesion = estado.sesion
-    df = estado.df
-
-    if df is not None:
-        calidad_datos = {}
+    # Una vez por dataset, también si falló: cambiar los datos descarta las dos claves
+    if estado.calidad_datos is None and estado.error_calidad is None:
         try:
-            # Métricas globales
-            calidad_datos['global'] = analizador.calcular_metricas_basicas(df, id_sesion, estado.usuario)
-            calidad_datos['evaluacion'] = analizador.evaluar_calidad_global(df, id_sesion, estado.usuario)
-            # Nulos por columna
-            calidad_datos['nulos_por_columna'] = analizador.analizar_nulos_por_columna(df, id_sesion, estado.usuario).to_dict(orient='records')
-            # Duplicados
-            calidad_datos['duplicados'] = analizador.analizar_duplicados(df, id_sesion=id_sesion, usuario=estado.usuario)
-            # Outliers
-            calidad_datos['outliers'] = analizador.detectar_outliers(df, id_sesion=id_sesion, usuario=estado.usuario)
-            # Estadísticas por columna
-            calidad_datos['estadisticas_columnas'] = analizador.generar_estadisticas_por_columna(df, id_sesion, estado.usuario).to_dict(orient='records')
+            estado.calidad_datos = resumir(df, usuario_id, estado.sesion)
         except ErrorDeOperacion as e:
-            st.error(f"❌ {e}. El reporte no incluirá el resumen de calidad.")
-            calidad_datos = None  # mejor sin resumen que con uno a medias o de otro dataset
-        estado.calidad_datos = calidad_datos
+            estado.error_calidad = str(e)
+    if estado.error_calidad:
+        st.error(f"❌ {estado.error_calidad}. El reporte no incluirá el resumen de calidad.")
 
 cerrar_paso("analizar")

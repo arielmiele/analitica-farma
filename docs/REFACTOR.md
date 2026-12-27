@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-27 · PEN-8 · Pestañas y recálculo
+- **Qué cambió:** el resumen de calidad se calcula una vez por dataset (`services/calidad`), y Calidad, Evaluar y Explicar dibujan solo la pestaña visible (`ui/pestanas`). Las vistas de Calidad se movieron de la página a `ui/calidad`, sin variables compartidas entre pestañas.
+- **Por qué:** cada clic repetía todo, se viera o no, y un error al resumir la calidad se auditaba de nuevo en cada redibujo.
+- **Resultado medible** (datos sintéticos, mediana por redibujo, según la pestaña): Calidad con 303.000 filas 4,93 s → 0,02 a 0,57 s; con 50.500, 0,98 s → 0,02 a 0,17 s; Evaluar binaria 1,39 s → 0,53 a 0,77 s; regresión 3,22 s → 0,82 a 1,71 s; gráficos de Explicar con tres clases 1,69 s → 0,74 s. `03_Analizar_Calidad` 261 → 60 líneas; tests 370 → 380.
+- **Riesgo y verificación:** `ruff` y `pytest` en verde. Verificación manual en Edge sobre copias aisladas (SQLite, CSV sintético de 243 filas): todas las pestañas en binaria, multiclase, regresión y Explicar con tres clases; ir y volver, cambiar de modelo y de dataset; el PDF incluye la calidad; cambiar de pestaña no agrega filas a `auditoria`.
+
 ### 2026-12-27 · PEN-7 · Avisos que faltan al descartar trabajo
 - **Qué cambió:** en Validar datos, las correcciones de tipos y la extracción de variables abren un diálogo que dice qué se descarta, y el de eliminar duplicados agrega esa lista. Solo aparece si hay algo hecho después de validar. El diálogo se separó del botón (`ui/confirmacion.confirmar_accion`) para usarlo desde un `st.form`.
 - **Por qué:** modificar los datos borraba la configuración y los modelos sin avisar.
