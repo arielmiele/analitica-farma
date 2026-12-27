@@ -59,7 +59,7 @@ def _matriz(datos: dict, modelo: dict) -> None:
         # El texto habla de aciertos, errores, precisión y recall: solo tienen sentido con conteos,
         # aunque el gráfico muestre proporciones
         conteos = evaluador.calcular_matriz_confusion_detallada(
-            datos["y_test"], datos["y_pred"], etiquetas=etiquetas
+            datos["y_test"], datos["y_pred"], etiquetas=etiquetas, **_contexto()
         )
         st.markdown(interpretaciones.generar_interpretacion_matriz_confusion(conteos, clases))
         if normalizar:
@@ -97,7 +97,9 @@ def _curva_roc(datos: dict, modelo: dict) -> None:
         )
         general.mostrar_y_descargar(figura, "Descargar curva ROC", f"curva_roc_{modelo['nombre']}.png")
     with col2:
-        curvas = evaluador.calcular_curvas_roc_completas(datos["y_test"], datos["y_prob"], datos["clases"])
+        curvas = evaluador.calcular_curvas_roc_completas(
+            datos["y_test"], datos["y_prob"], datos["clases"], **_contexto()
+        )
         auc = curvas["auc_promedio" if curvas["es_multiclase"] else "auc_valor"]
         st.markdown(interpretaciones.generar_interpretacion_curva_roc(float(auc)))
 

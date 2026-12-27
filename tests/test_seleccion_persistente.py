@@ -9,7 +9,8 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src.modelos import entrenador, recomendador
+from src.database import modelos_db
+from src.modelos import entrenador
 from src.state.estado import estado
 
 PAGINAS = Path(__file__).parent.parent / "pages"
@@ -36,9 +37,7 @@ RESULTADOS = {
 @pytest.fixture(autouse=True)
 def sin_base(monkeypatch):
     monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", MagicMock(return_value=None))
-    monkeypatch.setattr(
-        recomendador, "guardar_modelo_seleccionado", lambda **_: {"exito": True, "mensaje": "guardado"}
-    )
+    monkeypatch.setattr(modelos_db, "guardar_seleccion_modelo", lambda *_: None)
 
 
 def _pagina(ruta, **claves):

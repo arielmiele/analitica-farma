@@ -5,6 +5,7 @@ import streamlit as st
 
 from src.state.estado import estado
 from src.ui import recomendacion as vistas
+from src.ui.avisos import mostrar_avisos
 from src.ui.flujo import abrir_paso, cerrar_paso
 
 
@@ -14,6 +15,7 @@ def main():
     resultados = estado.resultados_benchmarking
 
     vistas.ayuda()
+    mostrar_avisos("seleccion")
     criterio = vistas.elegir_criterio(resultados["tipo_problema"])
     if st.button("🔍 Obtener recomendación", type="primary"):
         vistas.pedir(criterio, resultados)

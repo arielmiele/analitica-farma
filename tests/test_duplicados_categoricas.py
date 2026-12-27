@@ -27,7 +27,7 @@ def con_categorica():
     "detectar",
     [
         lambda df, ids: detectar_duplicados(df, columnas=["linea", "peso"], **ids),
-        lambda df, ids: analizar_duplicados(df, columnas=["linea", "peso"]),
+        lambda df, ids: analizar_duplicados(df, columnas=["linea", "peso"], **ids),
     ],
     ids=["limpiador", "analizador"],
 )

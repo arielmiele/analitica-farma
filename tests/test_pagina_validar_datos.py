@@ -76,7 +76,7 @@ def test_mantener_no_modifica_ni_audita_una_correccion(auditoria, caso, opcion):
     resultado = _aplicar(_abrir(df.copy()), opcion)
 
     pd.testing.assert_frame_equal(resultado, df)
-    assert not {"CORRECCION_TIPO", "ERROR_CORRECCION", "persistir_dataframe"} & set(_acciones(auditoria))
+    assert not {"CORRECCION_TIPO", "ERROR_CORRECCION", "PERSISTIR_DATAFRAME"} & set(_acciones(auditoria))
 
 
 def test_las_notas_y_sugerencias_de_fecha_no_cuentan_como_problemas(auditoria):
@@ -94,7 +94,7 @@ def test_las_notas_y_sugerencias_de_fecha_no_cuentan_como_problemas(auditoria):
 def test_la_deteccion_de_duplicados_audita_la_sesion_correcta(auditoria):
     _abrir(pd.DataFrame({"lote": ["a", "a", "b"]}))
 
-    registro = next(r for r in auditoria if r["accion"] == "duplicados_detectados")
+    registro = next(r for r in auditoria if r["accion"] == "DUPLICADOS_DETECTADOS")
 
     assert registro["id_sesion"] == "sesion-123"
 

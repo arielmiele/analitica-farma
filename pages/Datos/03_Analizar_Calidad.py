@@ -243,16 +243,16 @@ else:
         calidad_datos = {}
         try:
             # Métricas globales
-            calidad_datos['global'] = analizador.calcular_metricas_basicas(df, id_sesion)
-            calidad_datos['evaluacion'] = analizador.evaluar_calidad_global(df, id_sesion)
+            calidad_datos['global'] = analizador.calcular_metricas_basicas(df, id_sesion, estado.usuario)
+            calidad_datos['evaluacion'] = analizador.evaluar_calidad_global(df, id_sesion, estado.usuario)
             # Nulos por columna
-            calidad_datos['nulos_por_columna'] = analizador.analizar_nulos_por_columna(df, id_sesion).to_dict(orient='records')
+            calidad_datos['nulos_por_columna'] = analizador.analizar_nulos_por_columna(df, id_sesion, estado.usuario).to_dict(orient='records')
             # Duplicados
-            calidad_datos['duplicados'] = analizador.analizar_duplicados(df, id_sesion=id_sesion)
+            calidad_datos['duplicados'] = analizador.analizar_duplicados(df, id_sesion=id_sesion, usuario=estado.usuario)
             # Outliers
-            calidad_datos['outliers'] = analizador.detectar_outliers(df, id_sesion=id_sesion)
+            calidad_datos['outliers'] = analizador.detectar_outliers(df, id_sesion=id_sesion, usuario=estado.usuario)
             # Estadísticas por columna
-            calidad_datos['estadisticas_columnas'] = analizador.generar_estadisticas_por_columna(df, id_sesion).to_dict(orient='records')
+            calidad_datos['estadisticas_columnas'] = analizador.generar_estadisticas_por_columna(df, id_sesion, estado.usuario).to_dict(orient='records')
         except ErrorDeOperacion as e:
             st.error(f"❌ {e}. El reporte no incluirá el resumen de calidad.")
             calidad_datos = None  # mejor sin resumen que con uno a medias o de otro dataset

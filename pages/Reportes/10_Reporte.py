@@ -77,7 +77,8 @@ else:
                     modelo_seleccionado=modelo_seleccionado,
                     interpretabilidad=interpretabilidad,
                     nombre_dataset=nombre_dataset,
-                    usuario=usuario
+                    usuario=usuario,
+                    id_sesion=id_sesion,
                 )
                 log_audit(
                     usuario=usuario,

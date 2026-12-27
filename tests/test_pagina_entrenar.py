@@ -6,7 +6,9 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from src.database import modelos_db
 from src.modelos import configurador, entrenador
+from src.services import entrenamiento
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Machine Learning" / "05_Entrenar_Modelos.py")
 
@@ -38,6 +40,13 @@ def benchmarking(monkeypatch):
     monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", MagicMock(return_value=None))
     monkeypatch.setattr(configurador, "guardar_configuracion_modelo", MagicMock())
     return falso
+
+
+def _guardado():
+    return {
+        **RESULTADOS, "variable_objetivo": "rendimiento", "predictoras_seleccionadas": ["peso", "fecha"],
+        "huella_origen": entrenamiento.huella_de_origen(DF, ["fecha", "peso"], "rendimiento"),
+    }
 
 
 def _pagina(**estado):
@@ -119,10 +128,49 @@ def test_un_entrenamiento_guardado_de_otra_configuracion_no_cuenta_como_hecho(be
 
 
 def test_un_entrenamiento_guardado_de_la_misma_configuracion_se_muestra_como_anterior(benchmarking):
-    guardado = {**RESULTADOS, "variable_objetivo": "rendimiento", "predictoras_seleccionadas": ["peso", "fecha"]}
-    entrenador.obtener_ultimo_benchmarking.return_value = guardado
+    entrenador.obtener_ultimo_benchmarking.return_value = _guardado()
 
     pagina = _pagina()
 
     assert pagina.session_state["resultados_benchmarking"]["variable_objetivo"] == "rendimiento"
     assert any("Entrenamiento anterior" in i.value for i in pagina.info)
+
+
+@pytest.mark.parametrize("cambio", [{"peso": DF["peso"] + 1}, {"rendimiento": DF["rendimiento"] * 2}])
+def test_un_entrenamiento_guardado_con_otros_datos_no_se_recupera(benchmarking, cambio):
+    entrenador.obtener_ultimo_benchmarking.return_value = _guardado()
+
+    pagina = _pagina(df=DF.assign(**cambio))
+
+    assert "resultados_benchmarking" not in pagina.session_state
+    assert any("otros datos" in c.value for c in pagina.caption)
+
+
+def test_un_entrenamiento_guardado_sin_huella_no_se_puede_comprobar_y_no_se_recupera(benchmarking):
+    guardado = _guardado()
+    del guardado["huella_origen"]
+    entrenador.obtener_ultimo_benchmarking.return_value = guardado
+
+    assert "resultados_benchmarking" not in _pagina().session_state
+
+
+def test_con_el_entrenamiento_anterior_vuelve_el_modelo_elegido(benchmarking, monkeypatch):
+    entrenador.obtener_ultimo_benchmarking.return_value = {**_guardado(), "id": 4}
+    consulta = MagicMock(return_value={"modelo": "SVR", "criterio": "elección del usuario"})
+    monkeypatch.setattr(modelos_db, "obtener_ultima_seleccion", consulta)
+
+    pagina = _pagina()
+
+    assert not pagina.exception
+    consulta.assert_called_once_with(4, 7)
+    elegido = pagina.session_state["modelo_elegido"]
+    assert elegido["modelo_recomendado"]["nombre"] == "SVR"
+    assert elegido["criterio_usado"] == "elección del usuario"
+
+
+def test_entrenar_guarda_la_huella_de_los_datos_sin_tratar_las_fechas(benchmarking):
+    pagina = _pulsar(_pagina(), "Iniciar entrenamiento")
+    _pulsar(pagina, "Confirmar y continuar")
+
+    esperada = entrenamiento.huella_de_origen(DF, ["peso", "fecha"], "rendimiento")
+    assert benchmarking.call_args.kwargs["huella_origen"] == esperada

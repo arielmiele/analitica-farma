@@ -25,8 +25,9 @@ def _s(valor) -> str:
 class _PDF(FPDF):
     """FPDF personalizado con encabezado y pie de página."""
 
-    def set_meta(self, usuario: str, fecha: str) -> None:
+    def set_meta(self, usuario: str, fecha: str, id_sesion: str) -> None:
         self._meta_usuario = usuario
+        self._meta_id_sesion = id_sesion
         self._meta_fecha = fecha
 
     def footer(self):
@@ -82,6 +83,7 @@ def _avisar_grafico_fallido(pdf, grafico: str, error: Exception, usuario: str) -
         entidad="generador",
         id_entidad=grafico,
         detalles=f"No se pudo generar el gráfico: {error}",
+        id_sesion=pdf._meta_id_sesion,
     )
     pdf.set_x(pdf.l_margin)
     pdf.multi_cell(0, 7, _s(f"No se pudo generar el grafico de {grafico}."), new_x="LMARGIN", new_y="NEXT")

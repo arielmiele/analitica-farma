@@ -9,7 +9,7 @@ from typing import Dict, List, Any, Optional
 from src.audit.logger import log_audit
 from src.errores import ErrorDeOperacion
 
-def calcular_metricas_basicas(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any]:
+def calcular_metricas_basicas(df: pd.DataFrame, id_sesion: str, usuario) -> Dict[str, Any]:
     """
     Calcula métricas básicas de calidad del DataFrame.
     
@@ -50,7 +50,7 @@ def calcular_metricas_basicas(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any
         }
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_METRICAS_BASICAS",
             entidad="analizador",
             id_entidad="",
@@ -59,7 +59,7 @@ def calcular_metricas_basicas(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any
         )
         raise ErrorDeOperacion(f"No se pudieron calcular las métricas básicas: {e}") from e
 
-def analizar_nulos_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.DataFrame:
+def analizar_nulos_por_columna(df: pd.DataFrame, id_sesion: str, usuario) -> pd.DataFrame:
     """
     Analiza los valores nulos por columna.
     
@@ -95,7 +95,7 @@ def analizar_nulos_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.DataFrame
         return resultado
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_NULOS_POR_COLUMNA",
             entidad="analizador",
             id_entidad="",
@@ -104,7 +104,7 @@ def analizar_nulos_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.DataFrame
         )
         raise ErrorDeOperacion(f"No se pudieron analizar los valores nulos: {e}") from e
 
-def detectar_outliers(df: pd.DataFrame, metodo: str = 'iqr', umbral: float = 1.5, id_sesion: str = "sin_sesion") -> Dict[str, Dict[str, Any]]:
+def detectar_outliers(df: pd.DataFrame, metodo: str = 'iqr', umbral: float = 1.5, *, id_sesion: str, usuario) -> Dict[str, Dict[str, Any]]:
     """
     Detecta outliers en columnas numéricas usando diferentes métodos.
     
@@ -180,7 +180,7 @@ def detectar_outliers(df: pd.DataFrame, metodo: str = 'iqr', umbral: float = 1.5
     
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_OUTLIERS",
             entidad="analizador",
             id_entidad="",
@@ -191,7 +191,7 @@ def detectar_outliers(df: pd.DataFrame, metodo: str = 'iqr', umbral: float = 1.5
 
     return resultados
 
-def analizar_duplicados(df: pd.DataFrame, columnas: Optional[List[str]] = None, id_sesion: str = "sin_sesion") -> Dict[str, Any]:
+def analizar_duplicados(df: pd.DataFrame, columnas: Optional[List[str]] = None, *, id_sesion: str, usuario) -> Dict[str, Any]:
     """
     Analiza duplicados en el DataFrame, opcionalmente basado en columnas específicas.
     
@@ -234,7 +234,7 @@ def analizar_duplicados(df: pd.DataFrame, columnas: Optional[List[str]] = None, 
         }
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_DUPLICADOS",
             entidad="analizador",
             id_entidad="",
@@ -243,7 +243,7 @@ def analizar_duplicados(df: pd.DataFrame, columnas: Optional[List[str]] = None, 
         )
         raise ErrorDeOperacion(f"No se pudieron analizar los duplicados: {e}") from e
 
-def generar_estadisticas_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.DataFrame:
+def generar_estadisticas_por_columna(df: pd.DataFrame, id_sesion: str, usuario) -> pd.DataFrame:
     """
     Genera estadísticas descriptivas por columna, mostrando solo la información
     relevante para cada tipo de dato y evitando filas y columnas innecesarias.
@@ -385,7 +385,7 @@ def generar_estadisticas_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.Dat
         
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_ESTADISTICAS_COLUMNA",
             entidad="analizador",
             id_entidad="",
@@ -394,7 +394,7 @@ def generar_estadisticas_por_columna(df: pd.DataFrame, id_sesion: str) -> pd.Dat
         )
         raise ErrorDeOperacion(f"No se pudieron generar las estadísticas por columna: {e}") from e
 
-def evaluar_calidad_global(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any]:
+def evaluar_calidad_global(df: pd.DataFrame, id_sesion: str, usuario) -> Dict[str, Any]:
     """
     Evalúa la calidad global del dataset y asigna una calificación.
     
@@ -406,7 +406,7 @@ def evaluar_calidad_global(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any]:
     """
     try:
         # Obtener métricas básicas
-        metricas = calcular_metricas_basicas(df, id_sesion)
+        metricas = calcular_metricas_basicas(df, id_sesion, usuario)
         
         # Calcular puntaje de calidad (0-100)
         puntaje = 0
@@ -420,7 +420,7 @@ def evaluar_calidad_global(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any]:
         puntaje_duplicados = min(30, 30 * (1 - porcentaje_duplicados / 100))
         
         # Componente de outliers (0-30 puntos)
-        outliers = detectar_outliers(df, id_sesion=id_sesion)
+        outliers = detectar_outliers(df, id_sesion=id_sesion, usuario=usuario)
         porcentaje_outliers_promedio = np.mean([info.get('porcentaje', 0) for info in outliers.values()]) if outliers else 0
         puntaje_outliers = min(30.0, 30 * (1 - float(porcentaje_outliers_promedio) / 100))
         
@@ -447,7 +447,7 @@ def evaluar_calidad_global(df: pd.DataFrame, id_sesion: str) -> Dict[str, Any]:
         }
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_CALIDAD_GLOBAL",
             entidad="analizador",
             id_entidad="",

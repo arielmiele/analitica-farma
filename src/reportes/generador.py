@@ -17,6 +17,7 @@ def generar_reporte_completo(
     interpretabilidad: dict,
     nombre_dataset: str,
     usuario: str,
+    id_sesion: str,
     imagenes: dict | None = None,
 ) -> dict:
     """
@@ -29,6 +30,7 @@ def generar_reporte_completo(
         interpretabilidad: datos SHAP (de 09_Explicar_Modelo.py)
         nombre_dataset: nombre del dataset analizado
         usuario: usuario que ejecuta el análisis
+        id_sesion: sesión en la que se genera, para la auditoría
         imagenes: dict opcional con imágenes extra
 
     Returns:
@@ -40,7 +42,7 @@ def generar_reporte_completo(
     nombre_archivo = f"Reporte_{nombre_base}_{fecha_str}.pdf"
 
     pdf = _PDF()
-    pdf.set_meta(usuario=usuario, fecha=fecha_legible)
+    pdf.set_meta(usuario=usuario, fecha=fecha_legible, id_sesion=id_sesion)
     pdf.set_auto_page_break(auto=True, margin=18)
     pdf.add_page()
 

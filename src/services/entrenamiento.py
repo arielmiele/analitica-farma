@@ -6,6 +6,7 @@ import pandas as pd
 
 from src.audit.logger import log_audit
 from src.modelos import configurador, entrenador, preprocesamiento
+from src.modelos.modelo_serializer import huella_datos
 
 
 def plan_de_entrenamiento(
@@ -85,6 +86,7 @@ def entrenar(df: pd.DataFrame, plan: dict, id_usuario: int, usuario, id_sesion: 
             metrica_cv=config["metrica_cv"],
             predictoras=config["variables_predictoras"],
             al_avanzar=al_avanzar,
+            huella_origen=huella_de_origen(df, config["variables_predictoras"], objetivo),
         )
     except Exception as e:
         auditar("ERROR_BENCHMARKING", f"Error al ejecutar benchmarking: {e}")
@@ -101,14 +103,23 @@ def ultimo_benchmarking(id_usuario: int | None):
     return entrenador.obtener_ultimo_benchmarking(id_usuario=id_usuario)
 
 
-def es_de_esta_configuracion(benchmarking: dict, objetivo, tipo_problema, predictoras) -> bool:
+def huella_de_origen(df: pd.DataFrame, predictoras, objetivo) -> str:
     """
-    Si un entrenamiento guardado corresponde a la configuración actual. No guarda de qué
-    archivo salió; con el mismo objetivo, tipo y predictoras se lo considera el mismo trabajo.
+    Identifica los datos tal como están cargados, antes de tratar las fechas: así se puede
+    comparar sin saber qué opción se eligió al entrenar. El orden de selección no importa.
+    """
+    return huella_datos(df[sorted(predictoras, key=str)], df[objetivo])
+
+
+def es_de_esta_configuracion(benchmarking: dict, df: pd.DataFrame, objetivo, tipo_problema, predictoras) -> bool:
+    """
+    Si un entrenamiento guardado salió de estos mismos datos y configuración. Los guardados
+    sin huella no se pueden comprobar y no cuentan.
     """
     entrenadas = benchmarking.get("predictoras_seleccionadas") or benchmarking.get("columnas_originales") or []
     return (
         benchmarking.get("variable_objetivo") == objetivo
         and benchmarking.get("tipo_problema") == tipo_problema
         and set(entrenadas) == set(predictoras)
+        and benchmarking.get("huella_origen") == huella_de_origen(df, predictoras, objetivo)
     )

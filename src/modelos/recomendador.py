@@ -45,14 +45,6 @@ def recomendar_mejor_modelo(
                 key=lambda x: x['metricas'].get(criterio, float('inf'))
             )
         modelo_recomendado = modelos_ordenados[0]
-        log_audit(
-            usuario=usuario,
-            accion="RECOMENDACION_MODELO",
-            entidad="recomendador",
-            id_entidad=modelo_recomendado.get('nombre', 'N/A'),
-            detalles=f"Recomendación de modelo con criterio: {criterio}",
-            id_sesion=id_sesion
-        )
         return {
             "modelo_recomendado": modelo_recomendado,
             "criterio_usado": criterio,
@@ -71,53 +63,6 @@ def recomendar_mejor_modelo(
             id_sesion=id_sesion
         )
         return {"error": str(e)}
-
-def guardar_modelo_seleccionado(
-    nombre_modelo: str,
-    benchmarking: Dict,
-    comentarios: str,
-    id_sesion: str,
-    usuario: str
-) -> Dict:
-    """
-    Guarda el modelo seleccionado por el usuario (solo auditoría, no base de datos).
-    
-    Args:
-        nombre_modelo (str): Nombre del modelo seleccionado
-        benchmarking (Dict): Resultados del benchmarking
-        comentarios (str): Comentarios sobre la selección
-        id_sesion (str): ID de la sesión actual para trazabilidad
-        usuario (str): Usuario que ejecuta la operación
-    Returns:
-        Dict: Resultado de la operación
-    """
-    try:
-        log_audit(
-            usuario=usuario,
-            accion="SELECCION_MODELO",
-            entidad="recomendador",
-            id_entidad=nombre_modelo,
-            detalles=f"Modelo seleccionado: {nombre_modelo}. Comentarios: {comentarios}",
-            id_sesion=id_sesion
-        )
-        return {
-            "exito": True,
-            "mensaje": f"Modelo '{nombre_modelo}' seleccionado correctamente.",
-            "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-        }
-    except Exception as e:
-        log_audit(
-            usuario=usuario,
-            accion="ERROR_GUARDAR_MODELO",
-            entidad="recomendador",
-            id_entidad=nombre_modelo,
-            detalles=f"Error al guardar modelo seleccionado: {str(e)}",
-            id_sesion=id_sesion
-        )
-        return {
-            "exito": False,
-            "error": str(e)
-        }
 
 def generar_recomendaciones_diagnostico(tipo_diag: str) -> List[str]:
     """

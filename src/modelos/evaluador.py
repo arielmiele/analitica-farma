@@ -129,7 +129,7 @@ def diagnosticar_visualizaciones(resultados_benchmarking: Dict, modelo: Dict) ->
     
     return diagnostico
 
-def comparar_metricas_regresion(modelos_dict, X_test, y_test):
+def comparar_metricas_regresion(modelos_dict, X_test, y_test, *, id_sesion, usuario):
     """
     Compara métricas de regresión para múltiples modelos.
     
@@ -165,15 +165,16 @@ def comparar_metricas_regresion(modelos_dict, X_test, y_test):
         
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_COMPARAR_METRICAS_REGRESION",
             entidad="evaluador",
             id_entidad="N/A",
-            detalles=f"Error al comparar métricas de regresión: {str(e)}"
+            detalles=f"Error al comparar métricas de regresión: {str(e)}",
+            id_sesion=id_sesion
         )
         raise ErrorDeOperacion(f"No se pudieron comparar las métricas: {e}") from e
 
-def calcular_matriz_confusion_detallada(y_test, y_pred, normalize=None, etiquetas=None):
+def calcular_matriz_confusion_detallada(y_test, y_pred, normalize=None, etiquetas=None, *, id_sesion, usuario):
     """
     Calcula la matriz de confusión con normalización opcional.
 
@@ -193,11 +194,12 @@ def calcular_matriz_confusion_detallada(y_test, y_pred, normalize=None, etiqueta
         return confusion_matrix(y_test, y_pred, labels=etiquetas, normalize=normalize)
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_MATRIZ_CONFUSION",
             entidad="evaluador",
             id_entidad="N/A",
-            detalles=f"Error al calcular matriz de confusión: {str(e)}"
+            detalles=f"Error al calcular matriz de confusión: {str(e)}",
+            id_sesion=id_sesion
         )
         raise
 
@@ -214,7 +216,7 @@ def posiciones_con_curva(y_test, clases) -> list[int]:
     return [i for i in candidatas if 0 < np.sum(y_test == clases[i]) < len(y_test)]
 
 
-def calcular_curvas_roc_completas(y_test, y_prob, clases):
+def calcular_curvas_roc_completas(y_test, y_prob, clases, *, id_sesion, usuario):
     """
     Calcula curvas ROC para clasificación binaria y multiclase.
     
@@ -248,16 +250,17 @@ def calcular_curvas_roc_completas(y_test, y_prob, clases):
             
     except Exception as e:
         log_audit(
-            usuario="sistema",
+            usuario=usuario,
             accion="ERROR_CURVAS_ROC",
             entidad="evaluador",
             id_entidad="N/A",
-            detalles=f"Error al calcular curvas ROC: {str(e)}"
+            detalles=f"Error al calcular curvas ROC: {str(e)}",
+            id_sesion=id_sesion
         )
         raise
 
 
-def crear_dataframe_comparacion_regresion(modelos_dict, X_test, y_test):
+def crear_dataframe_comparacion_regresion(modelos_dict, X_test, y_test, *, id_sesion, usuario):
     """
     Crea un DataFrame para comparar predicciones de múltiples modelos de regresión.
     
@@ -289,18 +292,19 @@ def crear_dataframe_comparacion_regresion(modelos_dict, X_test, y_test):
             pred_df[nombre] = predicciones
         except Exception:
             log_audit(
-                usuario="sistema",
+                usuario=usuario,
                 accion="ERROR_PREDICCION_MODELO_REGRESION",
                 entidad="evaluador",
                 id_entidad=nombre,
-                detalles=f"Error al generar predicciones para {nombre}"
+                detalles=f"Error al generar predicciones para {nombre}",
+                id_sesion=id_sesion
             )
             # Continuar con otros modelos
             continue
     
     return pred_df
 
-def generar_datos_grafico_comparacion_regresion(modelos_dict, X_test, y_test):
+def generar_datos_grafico_comparacion_regresion(modelos_dict, X_test, y_test, *, id_sesion, usuario):
     """
     Genera los datos necesarios para crear gráficos de comparación de regresión.
     
@@ -314,7 +318,9 @@ def generar_datos_grafico_comparacion_regresion(modelos_dict, X_test, y_test):
     """
     
     # Crear DataFrame de comparación
-    pred_df = crear_dataframe_comparacion_regresion(modelos_dict, X_test, y_test)
+    pred_df = crear_dataframe_comparacion_regresion(
+        modelos_dict, X_test, y_test, id_sesion=id_sesion, usuario=usuario
+    )
     
     # Calcular rango para línea de referencia
     min_val = float(pred_df['Real'].min())
