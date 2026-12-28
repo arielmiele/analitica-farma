@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Los textos no dicen dónde se guarda (PEN-17)
+- **Contexto:** «Cargar datos» y el login decían «localmente» o «local» también con Supabase, en pantalla y en la auditoría.
+- **Decisión:** textos neutros («Guardar dataset», «Datasets guardados»), iguales en los dos backends.
+- **Descartado:** nombrar el lugar según el backend («en este equipo», «en la nube»): una condición más que mantener y probar.
+- **Consecuencias:** la pantalla no indica dónde quedan los datos. Las acciones `CARGA_LOCAL` y `ERROR_CARGA_LOCAL` conservan su nombre, para no partir el historial.
+
 ### Guardar menos y no perder un entrenamiento que no se pudo guardar (PEN-15)
 - **Contexto:** Supabase corta cada consulta a los 8 s. Un entrenamiento de 5,4 MB ocupó 2,3 s del servidor (los 5,5 s vistos antes incluían enviarlo y recibirlo de vuelta), así que el límite estaría cerca de 19 MB; es una estimación con un solo caso. Lo que más pesa es RandomForest en regresión (13,8 de 15,8 MB con 5000 × 10) y el mejor modelo se guardaba dos veces. Si el guardado fallaba, se perdía el entrenamiento.
 - **Decisión:** el mejor modelo se guarda una sola vez, Supabase devuelve solo el id y el reporte guarda el id de su entrenamiento en lugar de copiar datos y modelos. Si aun así falla, los resultados siguen en la sesión con un aviso. Explicar usa el entrenamiento de la sesión y no el último de la base, que podía ser otro.
