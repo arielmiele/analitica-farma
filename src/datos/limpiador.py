@@ -30,7 +30,7 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
             log_audit(
                 accion="ERROR_COLUMNAS_DUPLICADOS",
                 entidad="limpiador",
-                id_entidad=None,
+                id_entidad="N/A",
                 detalles="No se encontraron las columnas especificadas en el DataFrame",
                 id_sesion=id_sesion,
                 usuario=usuario
@@ -62,7 +62,7 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
             log_audit(
                 accion="DUPLICADOS_DETECTADOS",
                 entidad="limpiador",
-                id_entidad=None,
+                id_entidad="N/A",
                 detalles=f"{cantidad_duplicados} duplicados detectados en columnas {columnas_existentes}",
                 id_sesion=id_sesion,
                 usuario=usuario
@@ -71,7 +71,7 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
             log_audit(
                 accion="SIN_DUPLICADOS",
                 entidad="limpiador",
-                id_entidad=None,
+                id_entidad="N/A",
                 detalles=f"No se detectaron duplicados en columnas {columnas_existentes}",
                 id_sesion=id_sesion,
                 usuario=usuario
@@ -87,7 +87,7 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
         log_audit(
             accion="ERROR_DETECTAR_DUPLICADOS",
             entidad="limpiador",
-            id_entidad=None,
+            id_entidad="N/A",
             detalles=f"Error al detectar duplicados: {str(e)}",
             id_sesion=id_sesion,
             usuario=usuario

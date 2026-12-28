@@ -20,7 +20,7 @@ st.info(
     "a analizar, validar y transformar datos de producción, entrenar y comparar modelos de machine learning, "
     "y generar reportes de manera segura y centralizada.\n\n"
     "Se pueden cargar datos desde archivos CSV, hacer limpieza y transformación, evaluar modelos, "
-    "obtener recomendaciones y exportar resultados, todo con trazabilidad y control de acceso local."
+    "obtener recomendaciones y exportar resultados, todo con trazabilidad y control de acceso."
 )
 
 # Redirección automática si ya está logueado
@@ -88,7 +88,7 @@ if auth_status is True:
             accion="LOGIN_EXITO",
             entidad="USUARIO",
             id_entidad=str(user_data["id"]),
-            detalles="Login exitoso (local).",
+            detalles="Login exitoso.",
             id_sesion=estado.id_sesion
         )
         st.success("Login exitoso. Redirigiendo...")
