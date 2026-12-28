@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-28 · PEN-20 · Página «Usuarios»
+- Qué cambió: el administrador crea cuentas, las activa o desactiva, cambia su rol y restablece su contraseña. La contraseña temporal se muestra una sola vez y no queda guardada. Además, abrir `/mi_cuenta` o `/usuarios` sin sesión lleva al login, como las demás direcciones.
+- Por qué: segunda parte de la gestión de usuarios; hasta ahora solo existía el administrador inicial.
+- Resultado medible: tests 431 → 464.
+- Riesgo y verificación: el permiso se comprueba en el servicio y contra la base; los tests cubren a un usuario común, a un administrador desactivado y a quien perdió el rol con la sesión abierta. Recorrido en Edge sobre una copia: crear, entrar con la temporal, cambiarla, desactivar, reactivar y restablecer. No se probó contra el Supabase real.
+
 ### 2026-12-28 · PEN-19 · Cambiar la contraseña
 - Qué cambió: página «Mi cuenta» para cambiar la contraseña (actual, nueva y repetida; 12 caracteres como mínimo). Si la contraseña es temporal, no se puede hacer otra cosa hasta cambiarla.
 - Por qué: primera parte de la gestión de usuarios; la contraseña temporal de PEN-20 necesita poder cambiarse.

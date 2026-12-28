@@ -71,7 +71,7 @@ def _continuar(paginas, siguiente):
 def mostrar(paginas):
     """
     Args:
-        paginas (dict): st.Page de cada paso (por id) y la de 'inicio'
+        paginas (dict): st.Page de cada paso (por id), 'inicio', 'mi_cuenta' y, si es administrador, 'usuarios'
     """
     siguiente = flujo.primero_pendiente()
     with st.sidebar:
@@ -85,6 +85,8 @@ def mostrar(paginas):
                     _paso(datos.id, paginas, siguiente)
         st.divider()
         st.page_link(paginas["mi_cuenta"], label="Mi cuenta", icon=":material/account_circle:")
+        if "usuarios" in paginas:
+            st.page_link(paginas["usuarios"], label="Usuarios", icon=":material/group:")
         _salida()
 
 

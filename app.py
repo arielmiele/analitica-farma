@@ -2,6 +2,7 @@ import streamlit as st
 
 # Importar módulos del proyecto reorganizado
 from src.database.init_db import init_db
+from src.services.usuarios import ADMIN
 from src.state.secretos import SecretoFaltante, cargar_configuracion, leer_secreto
 from src.state.session_manager import SessionManager
 from src.state import flujo
@@ -55,27 +56,37 @@ def _pagina_de_cuenta(**opciones):
                    url_path="mi_cuenta", **opciones)
 
 
-def _navegar_a_una_sola(pagina):
-    """Las direcciones de los pasos llevan a la única página disponible; ocultas, sin menú."""
+def _navegar_a_una_sola(pagina, direccion=None):
+    """
+    Las demás direcciones de la app llevan a la única página disponible; ocultas, sin menú.
+
+    Args:
+        direccion (str): la de `pagina` si es una de las de la app; Streamlit no admite repetirla
+    """
     def volver():
         st.switch_page(pagina)
 
-    ocultas = [st.Page(volver, title=datos.titulo, url_path=datos.id, visibility="hidden") for datos in flujo.PASOS]
+    direcciones = {**{datos.id: datos.titulo for datos in flujo.PASOS}, "mi_cuenta": "Mi cuenta", "usuarios": "Usuarios"}
+    direcciones.pop(direccion, None)
+    ocultas = [st.Page(volver, title=titulo, url_path=ruta, visibility="hidden") for ruta, titulo in direcciones.items()]
     st.navigation([pagina, *ocultas], position="hidden").run()
 
 
 if SessionManager.is_logged_in() and estado.debe_cambiar_password:
     menu.mostrar_solo_salida()
-    _navegar_a_una_sola(_pagina_de_cuenta(default=True))
+    _navegar_a_una_sola(_pagina_de_cuenta(default=True), "mi_cuenta")
 elif SessionManager.is_logged_in():
     paginas = _paginas_del_flujo()
     paginas["mi_cuenta"] = _pagina_de_cuenta()
+    if estado.usuario_rol == ADMIN:  # solo ordena el menú: el permiso lo comprueba el servicio
+        paginas["usuarios"] = st.Page("pages/Cuenta/Usuarios.py", title="Usuarios", icon=":material/group:",
+                                      url_path="usuarios")
 
     def inicio():
         bienvenida.mostrar(paginas)
 
     paginas["inicio"] = st.Page(inicio, title="Bienvenida", icon=":material/home:", url_path="inicio", default=True)
-    otras = [paginas["inicio"], paginas["mi_cuenta"]]
+    otras = [paginas[clave] for clave in ("inicio", "mi_cuenta", "usuarios") if clave in paginas]
     pg = st.navigation([*otras, *[paginas[datos.id] for datos in flujo.PASOS]], position="hidden")
     # El menú va antes de la página: después de un st.stop() ya no se puede dibujar. Si la página
     # cambió algo de lo que muestra (hizo un paso, cargó un dataset), se redibuja con el estado nuevo.

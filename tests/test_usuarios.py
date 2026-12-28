@@ -132,3 +132,230 @@ def test_un_rechazo_se_muestra_en_la_pagina(base):
 
     assert any("al menos 12" in e.value for e in pagina.error)
     assert pagina.session_state["debe_cambiar_password"]
+
+
+# ── Gestión de usuarios (PEN-20) ─────────────────────────────────────────────
+
+ADMIN = {"id_actor": 1, "id_sesion": "s"}
+ANA = "ana@empresa.com"
+
+
+def _cuenta(email):
+    return next(c for c in usuarios_db.listar_usuarios() if c["email"] == email)
+
+
+@pytest.fixture
+def ana(base):
+    """Una cuenta común, con su contraseña temporal."""
+    temporal = usuarios.crear("Ana", ANA, "usuario", **ADMIN)
+    return {"id": _cuenta(ANA)["id"], "temporal": temporal}
+
+
+def test_crear_una_cuenta_genera_una_contrasena_temporal_que_sirve_para_entrar(base, auditoria):
+    temporal = usuarios.crear("  Ana ", " Ana@Empresa.com ", "usuario", **ADMIN)
+
+    cuenta = usuarios_db.obtener_usuario_por_email(ANA)
+    assert (cuenta["nombre"], cuenta["rol"], cuenta["activo"], cuenta["debe_cambiar_password"]) == ("Ana", "usuario", 1, 1)
+    assert bcrypt.checkpw(temporal.encode(), cuenta["hash_password"].encode())
+    assert ANA in usuarios_db.cargar_credentials_para_auth()["usernames"]
+    assert len(temporal) >= usuarios.LARGO_MINIMO
+    fila, = auditoria
+    assert (fila["usuario"], fila["accion"], fila["id_entidad"]) == ("1", "USUARIO_CREADO", str(cuenta["id"]))
+    assert temporal not in str(auditoria) and "$2b$" not in str(auditoria)
+
+
+@pytest.mark.parametrize("cambio, mensaje", [
+    ({"nombre": "  "}, "Falta el nombre"),
+    ({"email": "sin-arroba"}, "no es válido"),
+    ({"email": "ana@empresa.com, otra@empresa.com"}, "no es válido"),
+    ({"email": CORREO.upper()}, "Ya hay una cuenta"),
+    ({"rol": "superusuario"}, "rol"),
+])
+def test_un_alta_incorrecta_no_crea_nada(base, cambio, mensaje):
+    with pytest.raises(ErrorDeOperacion, match=mensaje):
+        usuarios.crear(**{"nombre": "Ana", "email": ANA, "rol": "usuario", **cambio}, **ADMIN)
+
+    assert len(usuarios_db.listar_usuarios()) == 1
+
+
+def test_desactivar_impide_entrar_y_activar_lo_devuelve(ana, auditoria):
+    usuarios.cambiar_activo(ana["id"], False, **ADMIN)
+    assert usuarios_db.obtener_usuario_por_email(ANA) is None
+    assert ANA not in usuarios_db.cargar_credentials_para_auth()["usernames"]
+    assert _cuenta(ANA)["activo"] == 0  # sigue en el listado
+
+    usuarios.cambiar_activo(ana["id"], True, **ADMIN)
+    assert usuarios_db.obtener_usuario_por_email(ANA)
+    assert [r["accion"] for r in auditoria][1:] == ["USUARIO_DESACTIVADO", "USUARIO_ACTIVADO"]
+
+
+def test_restablecer_reemplaza_la_contrasena_y_obliga_a_cambiarla(ana, auditoria):
+    usuarios.cambiar_password(ANA, ana["temporal"], NUEVA, NUEVA, "s")
+
+    temporal = usuarios.restablecer_password(ana["id"], **ADMIN)
+
+    cuenta = usuarios_db.obtener_usuario_por_email(ANA)
+    assert cuenta["debe_cambiar_password"] == 1
+    assert bcrypt.checkpw(temporal.encode(), cuenta["hash_password"].encode())
+    assert not bcrypt.checkpw(NUEVA.encode(), cuenta["hash_password"].encode())
+    assert auditoria[-1]["accion"] == "CONTRASENA_RESTABLECIDA" and temporal not in str(auditoria)
+
+
+def test_un_admin_nuevo_puede_gestionar_y_deja_de_poder_al_perder_el_rol(ana, auditoria):
+    como_ana = {"id_actor": ana["id"], "id_sesion": "s2"}
+    usuarios.cambiar_rol(ana["id"], "admin", **ADMIN)
+    assert auditoria[-1]["detalles"] == "De usuario a admin."
+    usuarios.crear("Beto", "beto@empresa.com", "usuario", **como_ana)
+
+    usuarios.cambiar_rol(ana["id"], "usuario", **ADMIN)
+
+    with pytest.raises(usuarios.SinPermiso):
+        usuarios.cambiar_rol(_cuenta("beto@empresa.com")["id"], "admin", **como_ana)
+    assert _cuenta("beto@empresa.com")["rol"] == "usuario"
+
+
+ACCIONES = {
+    "crear": lambda _id, **quien: usuarios.crear("Beto", "beto@empresa.com", "admin", **quien),
+    "activo": lambda id_usuario, **quien: usuarios.cambiar_activo(id_usuario, False, **quien),
+    "rol": lambda id_usuario, **quien: usuarios.cambiar_rol(id_usuario, "admin", **quien),
+    "restablecer": lambda id_usuario, **quien: usuarios.restablecer_password(id_usuario, **quien),
+}
+
+
+@pytest.mark.parametrize("accion", ACCIONES)
+@pytest.mark.parametrize("quien", ["usuario común", "admin desactivado", "id inexistente"])
+def test_solo_un_admin_activo_puede_actuar(ana, auditoria, accion, quien):
+    if quien == "admin desactivado":
+        usuarios.cambiar_rol(ana["id"], "admin", **ADMIN)
+        usuarios.cambiar_activo(ana["id"], False, **ADMIN)
+    actor = 99 if quien == "id inexistente" else ana["id"]
+    antes = usuarios_db.listar_usuarios()
+
+    with pytest.raises(usuarios.SinPermiso):
+        ACCIONES[accion](1, id_actor=actor, id_sesion="s")
+
+    assert usuarios_db.listar_usuarios() == antes
+    assert _coincide(ACTUAL)
+    assert auditoria[-1]["accion"] == "GESTION_USUARIOS_DENEGADA" and auditoria[-1]["usuario"] == str(actor)
+
+
+@pytest.mark.parametrize("accion", ["activo", "rol", "restablecer"])
+def test_nadie_gestiona_su_propia_cuenta(base, accion):
+    antes = usuarios_db.listar_usuarios()
+
+    with pytest.raises(ErrorDeOperacion, match="propia cuenta"):
+        ACCIONES[accion](1, **ADMIN)
+
+    assert usuarios_db.listar_usuarios() == antes and _coincide(ACTUAL)
+
+
+def test_un_fallo_al_guardar_se_informa_y_se_audita(ana, auditoria, monkeypatch):
+    monkeypatch.setattr(usuarios_db, "actualizar_rol", MagicMock(side_effect=OSError("disco lleno")))
+
+    with pytest.raises(ErrorDeOperacion, match="No se pudo cambiar el rol: disco lleno"):
+        usuarios.cambiar_rol(ana["id"], "admin", **ADMIN)
+
+    assert auditoria[-1]["accion"] == "ERROR_GESTION_USUARIOS"
+
+
+def test_la_gestion_en_supabase_usa_columnas_que_existen(monkeypatch):
+    from tests.test_datos import _Cliente
+
+    cliente = _Cliente()
+    cliente.filas = [{"id": 7}]
+    monkeypatch.setattr(backend, "get_backend", lambda: "supabase")
+    monkeypatch.setattr(supabase_conn, "get_client", lambda: cliente)
+
+    assert usuarios_db.listar_usuarios() == [{"id": 7}]
+    assert usuarios_db.crear_usuario("Ana", ANA, "hash", "usuario") == 7
+    usuarios_db.actualizar_activo(7, False)
+    usuarios_db.actualizar_rol(7, "admin")
+
+    assert cliente.escrituras == [
+        ("usuarios", {"nombre": "Ana", "email": ANA, "hash_password": "hash", "rol": "usuario",
+                      "activo": 1, "debe_cambiar_password": 1}),
+        ("usuarios", {"activo": 0}),
+        ("usuarios", {"rol": "admin"}),
+    ]
+
+
+def test_el_listado_no_trae_los_hashes(base):
+    assert "hash_password" not in usuarios.listar(1)[0]
+
+
+PAGINA = "pages/Cuenta/Usuarios.py"
+
+
+def _boton(pagina, etiqueta):
+    return next(b for b in pagina.button if b.label == etiqueta)
+
+
+def _pagina_usuarios():
+    pagina = _app().switch_page(PAGINA).run()
+    assert not pagina.exception
+    return pagina
+
+
+def test_la_pagina_solo_existe_para_un_admin(base):
+    assert "Usuarios" in [enlace.label for enlace in _app().page_link]
+
+    comun = _app(usuario_rol="usuario")
+    assert "Usuarios" not in [enlace.label for enlace in comun.page_link]
+    with pytest.raises(ValueError):
+        comun.switch_page(PAGINA)
+
+
+def test_la_pagina_no_se_fia_del_rol_de_la_sesion(ana):
+    # Perdió el rol con la sesión abierta: el menú todavía la muestra
+    pagina = _app(usuario_id=ana["id"], usuario_email=ANA).switch_page(PAGINA).run()
+
+    assert any("Solo un administrador activo" in e.value for e in pagina.error)
+    assert not pagina.dataframe and not pagina.text_input
+
+
+def test_el_alta_muestra_la_contrasena_una_sola_vez(base, auditoria):
+    pagina = _pagina_usuarios()
+    pagina.text_input(key="alta_nombre").input("Ana")
+    pagina.text_input(key="alta_email").input(ANA)
+    _boton(pagina, "Crear cuenta").click().run()
+
+    assert not pagina.exception
+    temporal = pagina.code[0].value
+    hash_guardado = usuarios_db.obtener_usuario_por_email(ANA)["hash_password"]
+    assert bcrypt.checkpw(temporal.encode(), hash_guardado.encode())
+    assert list(pagina.dataframe[0].value["Correo"]) == [CORREO, ANA]
+    assert pagina.text_input(key="alta_nombre").value == ""
+
+    pagina.run()
+    assert not pagina.code
+    assert temporal not in str(pagina.session_state.to_dict())
+    assert [r["accion"] for r in auditoria if r["entidad"] == "usuarios"] == ["USUARIO_CREADO"]
+
+
+def test_un_alta_rechazada_conserva_lo_escrito(base):
+    pagina = _pagina_usuarios()
+    pagina.text_input(key="alta_nombre").input("Ana")
+    pagina.text_input(key="alta_email").input("sin-arroba")
+    _boton(pagina, "Crear cuenta").click().run()
+
+    assert any("no es válido" in e.value for e in pagina.error)
+    assert pagina.text_input(key="alta_nombre").value == "Ana"
+
+
+def test_desactivar_pide_confirmacion(ana):
+    pagina = _pagina_usuarios()
+    pagina.selectbox(key="cuenta_elegida").set_value(ana["id"]).run()
+
+    _boton(pagina, "Desactivar cuenta").click().run()
+    assert _cuenta(ANA)["activo"] == 1
+
+    pagina.button(key=f"confirmar_desactivar_{ana['id']}").click().run()
+    assert not pagina.exception
+    assert _cuenta(ANA)["activo"] == 0
+    assert "Activar cuenta" in [b.label for b in pagina.button]
+
+
+def test_la_propia_cuenta_no_se_ofrece_para_gestionar(ana):
+    opciones = _pagina_usuarios().selectbox(key="cuenta_elegida").options
+
+    assert opciones == [f"Ana ({ANA})"]
