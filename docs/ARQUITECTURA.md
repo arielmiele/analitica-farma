@@ -45,7 +45,7 @@ Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_a
 
 ## Navegación y estado de la sesión
 
-`app.py` registra todas las páginas con `st.navigation(..., position="hidden")` y dibuja un menú propio (`src/ui/menu.py`) antes de ejecutar la página. Si no hay sesión, las direcciones internas llevan al login.
+`app.py` registra todas las páginas con `st.navigation(..., position="hidden")` y dibuja un menú propio (`src/ui/menu.py`) antes de ejecutar la página. Si no hay sesión, las direcciones internas llevan al login. Con una contraseña temporal (`usuarios.debe_cambiar_password`) solo se registra «Mi cuenta» (`pages/Cuenta/`), y cualquier otra dirección lleva ahí.
 
 | Pieza | Qué hace |
 | --- | --- |
@@ -96,6 +96,7 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 | Emisor | Acciones |
 | --- | --- |
 | `00_Logueo` | `LOGIN_*` |
+| `services/usuarios` | `CONTRASENA_CAMBIADA`, `CONTRASENA_ACTUAL_INCORRECTA`, `ERROR_CAMBIAR_CONTRASENA` |
 | `01_Cargar_Datos`, `cargador` | `CARGA_*`, `VALIDACION_*`, `GUARDAR_DATASET`, `ELIMINAR_DATASET` |
 | `02_Validar_Datos`, `validador`, `transformador`, `limpiador`, `formateador` (las fechas las lee `datos/fechas`, que no audita) | validación, corrección de tipos, fechas y duplicados |
 | `03_Analizar_Calidad`, `analizador` | `EDA_*`, `ERROR_*` |

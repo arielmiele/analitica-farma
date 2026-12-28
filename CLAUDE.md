@@ -27,7 +27,7 @@ La configuración de `pytest` y `ruff` está en `pyproject.toml`. El despliegue 
 ## Reglas de trabajo
 
 - No volver a auditar el proyecto; ST-3 y ST-4 revisan solo el uso de Streamlit y el flujo de usuario. No proponer reescribirlo ni cambiar de tecnología: la capa de datos sigue con `sqlite3` y el cliente de Supabase, sin ORM ni herramientas de migración.
-- No agregar funcionalidades nuevas. Mejorar navegación, textos y presentación de lo que ya existe sí entra.
+- No agregar funcionalidades nuevas. Mejorar navegación, textos y presentación de lo que ya existe sí entra. Única excepción: la gestión de usuarios (PEN-19 y PEN-20).
 - Sin Scrum, ceremonias ni documentación corporativa. Mantener los documentos breves.
 - Una tarea a la vez, respetando la columna "Depende de" del backlog.
 - Las tareas con decisión obligan a elegir. No decidir por cuenta propia: presentar las opciones y registrar la elegida en `docs/DECISIONES.md`.

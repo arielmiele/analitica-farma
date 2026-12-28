@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-28 · PEN-19 · Cambiar la contraseña
+- Qué cambió: página «Mi cuenta» para cambiar la contraseña (actual, nueva y repetida; 12 caracteres como mínimo). Si la contraseña es temporal, no se puede hacer otra cosa hasta cambiarla.
+- Por qué: primera parte de la gestión de usuarios; la contraseña temporal de PEN-20 necesita poder cambiarse.
+- Resultado medible: tests 420 → 431.
+- Riesgo y verificación: tests con datos sintéticos y recorrido en Edge sobre una copia, con una base anterior sin la columna. En Supabase la columna tiene que existir antes del merge o falla el login.
+
 ### 2026-12-28 · PEN-17 · Textos «localmente», `id_entidad` vacío y desplegables que se cerraban
 - Qué cambió: «Cargar datos» y el login ya no dicen «local»; las 6 llamadas de auditoría de `limpiador` y `formateador` usan `id_entidad` `N/A`; en «Cargar datos» los avisos van en un contenedor fijo.
 - Por qué: con Supabase los textos eran falsos, en pantalla y en la auditoría, y `None` no seguía el contrato (M1, M2). Al irse los avisos de la carga, lo de abajo cambiaba de lugar y el desplegable de guardar se cerraba, escondiendo su confirmación (M3).
