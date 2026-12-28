@@ -6,8 +6,6 @@ Así volver a la página, o tocar otro control, no recalcula (tarda minutos) ni 
 import streamlit as st
 
 from src.audit.logger import log_audit
-from src.errores import ErrorDeOperacion
-from src.modelos import entrenador
 from src.modelos.explicador import (
     alcance_explicacion,
     clases_explicadas,
@@ -16,8 +14,8 @@ from src.modelos.explicador import (
     tamano_muestra,
 )
 from src.modelos.preprocesamiento import preparar_datos_para_ml
-from src.services.entrenamiento import ultimo_benchmarking
 from src.state.estado import estado
+from src.ui.evaluacion.carga import asegurar_modelos
 from src.ui.explicacion import mostrar_grafico_importancias
 from src.ui.progreso import barra_de_progreso
 
@@ -50,29 +48,29 @@ def calcular(modelo_id, X, y):
     Returns:
         bool: True si quedó guardada; si no, ya mostró el motivo.
     """
-    try:
-        modelo = entrenador.cargar_modelo_entrenado(
-            modelo_id, id_usuario=estado.usuario_id, usuario=estado.usuario, id_sesion=estado.sesion
-        )
-    except ErrorDeOperacion as e:
-        st.error(f"{e}")
+    # El entrenamiento de la sesión, no el último de la base: puede ser otro, o no haberse guardado
+    benchmarking = asegurar_modelos(estado.resultados_benchmarking)
+    entrenado = next(m for m in benchmarking["modelos_exitosos"] if m["nombre"] == modelo_id)
+    if "modelo_objeto" not in entrenado:
+        motivo = entrenado.get("error_carga") or entrenado.get("error_serializacion") or "Volver a entrenar."
+        st.error(f"No se pudo cargar el modelo {modelo_id}: {motivo}")
+        _auditar_error(modelo_id, f"No se pudo cargar el modelo: {motivo}")
         return False
     if X is None or X.empty:
         st.error("No se pudieron cargar los datos de entrada. Verificar el dataset y volver a intentar.")
         _auditar_error(modelo_id, "No se pudieron cargar los datos de entrada para explicación.")
         return False
     try:
-        return _calcular_y_guardar(modelo_id, modelo, X, y)
+        return _calcular_y_guardar(modelo_id, entrenado["modelo_objeto"], X, y, benchmarking)
     except Exception as e:
         st.error(f"Error al calcular las importancias SHAP: {e}")
         _auditar_error(modelo_id, f"Error al calcular importancias SHAP: {str(e)}")
         return False
 
 
-def _calcular_y_guardar(modelo_id, modelo, X, y):
+def _calcular_y_guardar(modelo_id, modelo, X, y, benchmarking):
     X_pre = preparar_datos_para_ml(X, id_sesion=estado.sesion, usuario=estado.usuario)
-    # Mismo benchmarking del que sale el modelo: sus columnas, ya preprocesadas
-    benchmarking = ultimo_benchmarking(estado.usuario_id) or {}
+    # Las columnas con que se entrenó, ya preprocesadas
     feature_names = benchmarking.get("columnas_entrenamiento")
 
     # Se comparan las columnas elegidas, no las codificadas (linea_sur no es una elección)

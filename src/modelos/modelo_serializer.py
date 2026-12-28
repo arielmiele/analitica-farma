@@ -183,6 +183,10 @@ def _deserializar_en(modelo: Dict, id_sesion: str, usuario: str) -> None:
     del modelo['modelo_serializado']
 
 
+# Lo que ocupa un modelo guardado, frente a sus métricas
+_CONTENIDO_MODELO = ('modelo_objeto', 'modelo_serializado', 'firma', 'tiene_modelo_objeto')
+
+
 def serializar_modelos_benchmarking(resultados: Dict, id_sesion: str, usuario: str) -> Dict:
     """
     Prepara los resultados del benchmarking para serialización JSON,
@@ -200,9 +204,12 @@ def serializar_modelos_benchmarking(resultados: Dict, id_sesion: str, usuario: s
     for modelo in resultados_serializables.get('modelos_exitosos', []):
         if 'modelo_objeto' in modelo:
             _serializar_en(modelo, id_dataset, id_sesion, usuario)
+    # El mejor ya está en la lista: repetir su modelo podía duplicar lo que se guarda
     mejor_modelo = resultados_serializables.get('mejor_modelo')
-    if mejor_modelo and 'modelo_objeto' in mejor_modelo:
-        _serializar_en(mejor_modelo, id_dataset, id_sesion, usuario)
+    if mejor_modelo:
+        resultados_serializables['mejor_modelo'] = {
+            clave: valor for clave, valor in mejor_modelo.items() if clave not in _CONTENIDO_MODELO
+        }
     return resultados_serializables
 
 
@@ -221,5 +228,12 @@ def deserializar_modelos_benchmarking(resultados: Dict, id_sesion: str, usuario:
     resultados_reconstruidos = resultados.copy()
     for modelo in resultados_reconstruidos.get('modelos_exitosos', []):
         _deserializar_en(modelo, id_sesion, usuario)
-    _deserializar_en(resultados_reconstruidos.get('mejor_modelo', {}), id_sesion, usuario)
+    # El de la lista, que ya está cargado. Los guardados antes de PEN-15 repetían el modelo: se ignora
+    mejor_modelo = resultados_reconstruidos.get('mejor_modelo')
+    if mejor_modelo:
+        resultados_reconstruidos['mejor_modelo'] = next(
+            (m for m in resultados_reconstruidos.get('modelos_exitosos', [])
+             if m.get('nombre') == mejor_modelo.get('nombre')),
+            mejor_modelo,
+        )
     return resultados_reconstruidos

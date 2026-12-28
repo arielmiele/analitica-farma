@@ -61,25 +61,41 @@ def generar_reporte_completo(
     return {"nombre_archivo": nombre_archivo, "pdf_bytes": pdf_bytes}
 
 
+# Los datos y los modelos ya están en el entrenamiento guardado: el reporte lo señala con su id
+_NO_SE_COPIA = {
+    "X_train", "X_test", "y_train", "y_test",
+    "modelo_objeto", "modelo_serializado", "firma", "tiene_modelo_objeto",
+}
+
+
+def _sin_datos_ni_modelos(valor):
+    """Copia de `valor` sin lo que no hace falta guardar con el reporte, a cualquier profundidad."""
+    if isinstance(valor, dict):
+        return {k: _sin_datos_ni_modelos(v) for k, v in valor.items() if k not in _NO_SE_COPIA}
+    if isinstance(valor, list):
+        return [_sin_datos_ni_modelos(v) for v in valor]
+    return valor
+
+
 def guardar_reporte_local(
     nombre_archivo: str,
     tipo: str,
     usuario: str,
-    id_modelo: str,
+    id_benchmarking: int | None,
     id_dataset: str,
     resultados: dict,
     id_sesion: str,
 ) -> str:
     """
-    Guarda los metadatos y resultados del reporte en SQLite.
-    Mantiene la misma firma para compatibilidad con el código que la llama.
+    Guarda los metadatos y resultados del reporte; el PDF no se guarda.
+    `id_benchmarking` es None si el entrenamiento no se pudo guardar.
     """
     return guardar_reporte(
         nombre_archivo=nombre_archivo,
         tipo=tipo,
         id_usuario=usuario,
         id_sesion=id_sesion,
-        id_benchmarking=None,
+        id_benchmarking=id_benchmarking,
         id_dataset=id_dataset,
-        resultados=resultados,
+        resultados=_sin_datos_ni_modelos(resultados),
     )

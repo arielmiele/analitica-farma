@@ -149,7 +149,7 @@ def _obtener_benchmarking_por_id_sqlite(benchmarking_id) -> Optional[Dict]:
             (benchmarking_id,),
         ).fetchone()
         if row and row["resultados_completos"]:
-            return json.loads(row["resultados_completos"])
+            return {**json.loads(row["resultados_completos"]), "id": benchmarking_id}
         return None
 
 
@@ -276,6 +276,7 @@ def _insertar_benchmarking_supabase(resultados, id_usuario, id_sesion) -> int:
     if resultados.get("mejor_modelo"):
         mejor_modelo = resultados["mejor_modelo"].get("nombre", "")
 
+    # select("id"): sin él, Supabase devuelve la fila entera, con todos los modelos
     result = client.table("benchmarking_modelos").insert({
         "id_usuario": id_usuario,
         "id_sesion": id_sesion,
@@ -286,7 +287,7 @@ def _insertar_benchmarking_supabase(resultados, id_usuario, id_sesion) -> int:
         "cant_exitosos": len(resultados.get("modelos_exitosos", [])),
         "cant_fallidos": len(resultados.get("modelos_fallidos", [])),
         "resultados_completos": a_json(resultados),
-    }).execute()
+    }).select("id").execute()
     if result.data:
         return result.data[0].get("id", 0)
     return 0
@@ -315,7 +316,8 @@ def _obtener_benchmarking_por_id_supabase(benchmarking_id) -> Optional[Dict]:
         .select("resultados_completos").eq("id", benchmarking_id).limit(1).execute()
     if result.data and result.data[0].get("resultados_completos"):
         data = result.data[0]["resultados_completos"]
-        return data if isinstance(data, dict) else json.loads(data)
+        data = data if isinstance(data, dict) else json.loads(data)
+        return {**data, "id": benchmarking_id}
     return None
 
 

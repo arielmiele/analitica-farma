@@ -1,8 +1,6 @@
 import streamlit as st
-from src.modelos.entrenador import cargar_modelo_entrenado
 from src.datos.cargador import cargar_datos_entrada
 from src.audit.logger import log_audit
-from src.errores import ErrorDeOperacion
 from src.state.estado import estado
 from src.ui import explicar_modelo
 from src.ui.flujo import abrir_paso, cerrar_paso
@@ -34,15 +32,8 @@ if not modelo_recomendado or not isinstance(modelo_recomendado, dict) or not mod
 
 modelo_id = modelo_recomendado['modelo_recomendado'].get('nombre')
 
-# Cargar modelos disponibles y buscar el modelo recomendado
-try:
-    modelos_disponibles = cargar_modelo_entrenado(
-        listar=True, id_usuario=estado.usuario_id, usuario=estado.usuario, id_sesion=estado.sesion
-    )
-except ErrorDeOperacion as e:
-    st.error(f"{e}")
-    st.stop()
-if not modelos_disponibles or modelo_id not in modelos_disponibles:
+entrenados = (estado.resultados_benchmarking or {}).get('modelos_exitosos', [])
+if modelo_id not in [m['nombre'] for m in entrenados]:
     st.warning("El modelo elegido no está disponible entre los modelos entrenados. Hay que volver a entrenar o a recomendar un modelo.")
     st.stop()
 

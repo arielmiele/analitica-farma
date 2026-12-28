@@ -105,10 +105,20 @@ def test_un_entrenamiento_que_falla_se_audita_una_sola_vez(benchmarking, auditor
     assert _acciones(auditoria) == ["INICIAR_BENCHMARKING", "ERROR_BENCHMARKING"]
 
 
-def test_el_benchmarking_queda_a_nombre_de_quien_entrena(benchmarking):
-    _pulsar(_pagina(variables_predictoras=["peso"]), "Iniciar entrenamiento")
+def test_el_benchmarking_guarda_quien_entrena_y_con_que_archivo(benchmarking):
+    _pulsar(_pagina(variables_predictoras=["peso"], filename="lotes.csv"), "Iniciar entrenamiento")
 
-    assert benchmarking.call_args.kwargs["id_usuario"] == 7
+    recibido = benchmarking.call_args.kwargs
+    assert (recibido["id_usuario"], recibido["nombre_dataset"]) == (7, "lotes.csv")
+
+
+def test_el_aviso_de_que_no_se_guardo_sigue_al_redibujar(benchmarking):
+    benchmarking.return_value = {**RESULTADOS, "avisos": ["El entrenamiento no se pudo guardar"]}
+    pagina = _pulsar(_pagina(variables_predictoras=["peso"]), "Iniciar entrenamiento")
+
+    pagina.run()
+
+    assert any("no se pudo guardar" in a.value for a in pagina.warning)
 
 
 def test_solo_se_recupera_el_benchmarking_propio(benchmarking):
