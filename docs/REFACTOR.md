@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-28 · PEN-21 · `.gitignore` reducido
+- Qué cambió: se quitaron la plantilla de Visual Studio para .NET y las reglas repetidas; se agregó `.claude/settings.local.json`.
+- Por qué: casi nada de la plantilla aplicaba, reglas como `[Bb]in/` o `[Ll]ogs/` podían ocultar un archivo nuevo sin aviso y la configuración local de Claude solo la ignoraba git en una máquina.
+- Resultado medible: de unas 450 líneas a las de los archivos que el proyecto usa; la lista de archivos ignorados en la copia de trabajo es la misma.
+- Riesgo y verificación: ningún archivo versionado cae en una regla; `ruff` y `pytest` (464 tests) en verde.
+
 ### 2026-12-28 · PEN-18 · Cierre del proyecto
 - Qué cambió: README reescrito corto; CLAUDE.md y ARQUITECTURA.md describen un proyecto cerrado, con sus límites conocidos y la gestión de usuarios (PEN-19 y PEN-20); los tres backlogs pasan a `historico/`. Después del merge: versión 1.0.0, ramas mergeadas borradas y borrado automático al mergear.
 - Por qué: la documentación hablaba de un trabajo en curso y el README, en un repositorio público, anunciaba cosas que no existen (validación de unidades). Se publica después de PEN-20 para que la versión incluya la gestión de usuarios.
