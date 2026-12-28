@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-27 · PEN-14 · Configuración a medio editar
+- Qué cambió: Configurar edita un borrador y la configuración vigente solo cambia al confirmar. Si el borrador difiere, la página lo avisa, dice cuál sigue vigente y permite descartarlo.
+- Por qué: salir sin confirmar dejaba Entrenar habilitado con lo editado, hasta con tipo «Sin definir» o sin predictoras (J1).
+- Resultado medible: ediciones sin confirmar que llegaban a Entrenar, 5 → 0; tests 391 → 403.
+- Riesgo y verificación: `ruff` y `pytest`; recorrido en Edge sobre una copia aislada con datos sintéticos: confirmar, entrenar, editar, salir, volver, descartar y confirmar otra configuración.
+
 ### 2026-12-27 · PEN-13 · Recomendar: modelo elegido y confirmación a la vista
 - Qué cambió: los avisos que una página acaba de mostrar vuelven a mostrarse cuando `app.py` redibuja porque cambió el menú; Recomendar usa ese mecanismo para sus confirmaciones, debajo del botón, y dice arriba cuál es el modelo elegido y con qué criterio.
 - Por qué: los éxitos de Validar, de Recomendar y el aviso de Analizar calidad se borraban antes de leerse, y con un entrenamiento recuperado la página mostraba otro modelo que el menú (I1 a I3).
@@ -343,6 +349,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Con Supabase, guardar un entrenamiento grande se acerca al corte de 8 s por consulta: 5,4 MB (1000 filas × 163 columnas) tardaron 5,5 s (medido en PEN-11) | `modelos_db._insertar_benchmarking_supabase` | Con un dataset mayor, el guardado puede fallar |
 | Los reportes se guardan sin `id_benchmarking`, y el historial de ejecuciones con duración 0 y el nombre del objetivo en lugar del dataset (visto en PEN-11; igual en SQLite) | `reportes/generador`, `entrenador` | No se sabe a qué entrenamiento corresponde cada reporte |
 | `GUARDAR_BENCHMARKING` dice «guardados en SQLite» también con Supabase (visto en PEN-11) | `entrenador` | Detalle de auditoría inexacto |
+| Con un objetivo con hasta 20 % de nulos, `ADVERTENCIA_VARIABLE_OBJETIVO_NULOS` se audita en cada redibujo del paso de variables (visto en PEN-14, por lectura del código) | `04_Configurar_Datos`, `validador.validar_variable_objetivo` | Filas repetidas en `auditoria` |
 | `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
 
 ## Verificación manual después de cada refactor
@@ -357,5 +364,5 @@ Con un CSV sintético, nunca con datos reales. Obligatoria tras #8, #9, #10, #11
 6. Validación cruzada (barra por fases), recomendación y explicar el modelo (barra con las filas de SHAP). Salir de cada página y volver: el resultado sigue ahí, sin recalcular y sin filas nuevas en `auditoria`.
 7. Generar el reporte PDF.
 8. Volver a Entrenar: se ven los resultados y no se entrena de nuevo.
-9. En Configurar, cambiar una predictora y confirmar: el diálogo lista lo que se descarta; «Cancelar» no cambia nada. En Cargar, «Cargar un dataset diferente» pregunta antes de reemplazar. Sin trabajo hecho, ninguno de los dos pregunta. En Validar, con algo ya configurado, aplicar correcciones, extraer variables y eliminar duplicados dicen qué se descarta.
+9. En Configurar, cambiar una predictora y confirmar: el diálogo lista lo que se descarta; «Cancelar» no cambia nada. En Cargar, «Cargar un dataset diferente» pregunta antes de reemplazar. Sin trabajo hecho, ninguno de los dos pregunta. En Configurar, «Modificar configuración», cambiar algo y salir sin confirmar: Entrenar sigue con lo confirmado; al volver, la edición sigue ahí con un aviso y «Descartar cambios» vuelve al resumen. En Validar, con algo ya configurado, aplicar correcciones, extraer variables y eliminar duplicados dicen qué se descarta.
 10. Consultar la tabla `auditoria`: hay filas de cada paso con `usuario`, `accion`, `entidad` e `id_entidad` en su columna, y ninguna repetida por haber navegado o redibujado.

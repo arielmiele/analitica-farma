@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Lo que se edita en Configurar no vale hasta confirmarlo (PEN-14)
+- **Contexto:** la página escribía el tipo, el objetivo y las predictoras en la sesión mientras se elegían. Al salir sin confirmar, Entrenar usaba lo editado, incluso un tipo «Sin definir», y si el entrenamiento terminaba quedaba como vigente sin el diálogo de descarte ni su auditoría.
+- **Decisión:** un borrador aparte. La configuración vigente solo cambia al confirmar; el borrador se conserva al salir de la página, con un aviso de que falta confirmarlo y «Descartar cambios» para volver al resumen.
+- **Descartado:** borrar el borrador al salir (hay que detectar la salida desde `app.py`) y bloquear Entrenar mientras difiera (frena aunque solo se haya ido a mirar).
+- **Consecuencias:** fuera de Configurar se lee siempre lo confirmado. Una configuración que no pasa la validación ya no queda escrita en la sesión. Volver a Configurar puede mostrar una edición a medias en lugar del resumen.
+
 ### Confirmaciones que sobreviven al redibujo (PEN-13)
 - **Contexto:** `app.py` redibuja la página cuando cambia el menú y borraba los mensajes de éxito recién mostrados. Con un entrenamiento recuperado, Recomendar mostraba el mejor modelo mientras el menú nombraba el elegido.
 - **Decisión:** el estado recuerda los avisos mostrados en el dibujo y `app.py` los repone antes de su `st.rerun()`. Recomendar agrega arriba una línea «Modelo elegido», siempre que haya uno; el resto de la página no cambia.
