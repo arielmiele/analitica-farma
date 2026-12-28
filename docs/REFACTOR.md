@@ -1,6 +1,6 @@
 # Refactor
 
-Cuenta qué se refactoriza, por qué y qué cambió. Los criterios de aceptación de cada tarea están en `BACKLOG.md` y en el issue correspondiente.
+Cuenta qué se refactoriza, por qué y qué cambió. Los criterios de aceptación de cada tarea están en los backlogs de `historico/` y en el issue correspondiente.
 
 ## Cómo explicarlo
 
@@ -70,6 +70,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Riesgo y verificación: qué se probó y cómo
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
+
+### 2026-12-28 · PEN-18 · Cierre del proyecto
+- Qué cambió: README reescrito corto; CLAUDE.md y ARQUITECTURA.md describen un proyecto cerrado, con sus límites conocidos y la gestión de usuarios (PEN-19 y PEN-20); los tres backlogs pasan a `historico/`. Después del merge: versión 1.0.0, ramas mergeadas borradas y borrado automático al mergear.
+- Por qué: la documentación hablaba de un trabajo en curso y el README, en un repositorio público, anunciaba cosas que no existen (validación de unidades). Se publica después de PEN-20 para que la versión incluya la gestión de usuarios.
+- Resultado medible: README 566 → 130 líneas; documentos sueltos en `docs/` 6 → 3.
+- Riesgo y verificación: sin cambios de código. `ruff` y `pytest`; enlaces relativos de los `.md` y rutas citadas en el README comprobados.
 
 ### 2026-12-28 · PEN-20 · Página «Usuarios»
 - Qué cambió: el administrador crea cuentas, las activa o desactiva, cambia su rol y restablece su contraseña. La contraseña temporal se muestra una sola vez y no queda guardada. Además, abrir `/mi_cuenta` o `/usuarios` sin sesión lleva al login, como las demás direcciones.

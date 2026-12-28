@@ -4,7 +4,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 
 **Objetivo:** cerrar todo lo que quedó anotado, sin agregar funcionalidades ni cambiar de tecnología. Nada queda afuera: lo que no tiene prioridad está al final, no descartado.
 
-**Cómo se usa:** el orden de la tabla es el de ejecución y el número solo identifica la tarea (PEN-12 va antes de PEN-3). El backlog y el orden se ajustan a medida que aparecen cosas. Una tarea nueva se agrega al final con el siguiente número; si cambia el orden, se anota el motivo en la fila. Los hallazgos de origen están en «Hallazgos fuera de alcance» de [REFACTOR.md](REFACTOR.md); al cerrar una tarea se retiran de allí.
+**Cómo se usa:** el orden de la tabla es el de ejecución y el número solo identifica la tarea (PEN-12 va antes de PEN-3). El backlog y el orden se ajustan a medida que aparecen cosas. Una tarea nueva se agrega al final con el siguiente número; si cambia el orden, se anota el motivo en la fila. Los hallazgos de origen están en «Hallazgos fuera de alcance» de [REFACTOR.md](../REFACTOR.md); al cerrar una tarea se retiran de allí.
 
 **Punto de partida:** `main` en el PR #64, 312 tests, `ruff` limpio.
 
@@ -31,6 +31,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-17 | Textos «localmente» y `id_entidad` vacío en la auditoría | M1 a M3 | — | sí | Terminado |
 | PEN-19 | Cambiar la contraseña | — | — | sí | Terminado |
 | PEN-20 | Página «Usuarios» para el administrador | — | PEN-19 | sí | Terminado |
+| PEN-18 | Cierre del proyecto en la versión 1.0.0 | — | — | sí | Terminado |
 
 ## Detalle
 
@@ -131,7 +132,10 @@ Terminado; la decisión está en DECISIONES.md. Vistos al probar PEN-15 y PEN-16
 - **M3** La primera vez que se guardaba un dataset, el desplegable se cerraba y escondía la confirmación. Visto al probar la tarea.
 
 ### PEN-19 y PEN-20 · Gestión de usuarios
-Agregadas a pedido del desarrollador antes de la versión 1.0.0; son una excepción a «sin agregar funcionalidades». La decisión está en DECISIONES.md. El número PEN-18 es el cierre de la versión, que se publica después.
+Agregadas a pedido del desarrollador antes de la versión 1.0.0; son una excepción a «sin agregar funcionalidades». La decisión está en DECISIONES.md. Se hicieron antes que PEN-18, para que la versión las incluya.
+
+### PEN-18 · Cierre del proyecto
+Terminado; la decisión está en DECISIONES.md. Documentación al día, versión 1.0.0 y limpieza de ramas; sin cambios de código.
 
 ## Fuera de este backlog
 
