@@ -40,7 +40,7 @@ _TRAS_DATOS = (
     "duplicados_info", "calidad_datos", "error_calidad", "target_col", "comparativo_pedido",
     "variable_objetivo", "variables_predictoras", "tipo_problema",
     "paso_configuracion", "configuracion_validada", "configuracion_confirmada",
-    "borrador_tipo", "borrador_objetivo", "borrador_predictoras",
+    "borrador_tipo", "borrador_objetivo", "borrador_predictoras", "eventos_de_datos",
 ) + _TRAS_CONFIGURACION
 
 _DEPENDIENTES = {
@@ -230,11 +230,11 @@ class Estado:
         True solo la primera vez que se pide en la sesión. Es para auditar eventos de una
         página, que se redibuja con cada interacción. Se olvida al cerrar sesión.
         """
-        registrados = st.session_state.setdefault("eventos_registrados", set())
-        if evento in registrados:
-            return False
-        registrados.add(evento)
-        return True
+        return _anotar("eventos_registrados", evento)
+
+    def primera_vez_con_estos_datos(self, evento):
+        """Como primera_vez, pero se olvida además al cambiar los datos: lo dicho de ellos ya no vale."""
+        return _anotar("eventos_de_datos", evento)
 
     def guardar_aviso(self, seccion, tipo, mensaje):
         """Deja un mensaje para mostrar después de st.rerun(), que borra lo ya dibujado."""
@@ -256,6 +256,15 @@ class Estado:
         for seccion, avisos in st.session_state.pop("avisos_mostrados", {}).items():
             for tipo, mensaje in avisos:
                 self.guardar_aviso(seccion, tipo, mensaje)
+
+
+def _anotar(clave, evento):
+    """True si el evento no estaba anotado en la clave; lo anota."""
+    anotados = st.session_state.setdefault(clave, set())
+    if evento in anotados:
+        return False
+    anotados.add(evento)
+    return True
 
 
 def _modelo_y_criterio(seleccion):

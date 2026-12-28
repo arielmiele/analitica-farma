@@ -40,7 +40,8 @@ def confirmar_seleccion():
         estado.df,
         configuracion,
         usuario=usuario_id,
-        id_sesion=estado.sesion
+        id_sesion=estado.sesion,
+        es_nuevo=estado.primera_vez_con_estos_datos
     )
     if not estructura_valida:
         estado.guardar_aviso('configuracion', 'error', f"{mensaje_estructura}")
@@ -197,7 +198,8 @@ elif estado.paso_configuracion == 1:
                     variable_objetivo, 
                     estado.borrador_tipo,
                     usuario=usuario_id,
-                    id_sesion=estado.sesion
+                    id_sesion=estado.sesion,
+                    es_nuevo=estado.primera_vez_con_estos_datos
                 )
                 
                 if not es_valida:

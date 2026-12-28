@@ -11,7 +11,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.database import datasets_db, usuarios_db
-from src.modelos import entrenador
+from src.modelos import configurador, entrenador
+from src.state.estado import _firma
 
 RAIZ = Path(__file__).parent.parent
 PAGINAS = RAIZ / "pages"
@@ -237,3 +238,69 @@ def test_explicar_modelo_dibuja_la_explicacion_guardada_sin_recalcular(monkeypat
     pagina.session_state["modelo_recomendado"] = {"modelo_recomendado": {"nombre": "otro"}}
     pagina.run()
     assert len(dibujos) == 3
+
+
+# El objetivo tiene 10 % de nulos: se puede usar, pero deja una advertencia en la auditoría
+CON_NULOS = pd.DataFrame({
+    "a": [float(i) for i in range(40)],
+    "y": [None if i < 4 else float(i) for i in range(40)],
+    "z": [None if i < 2 else float(i % 9) for i in range(40)],
+    "listas": [[i % 2] for i in range(40)],
+})
+ADVERTENCIA = "ADVERTENCIA_VARIABLE_OBJETIVO_NULOS"
+
+
+def _elegir_variables(monkeypatch, **claves):
+    monkeypatch.setattr(configurador, "guardar_configuracion_modelo", lambda *a, **k: None)
+    return _pagina("Datos/04_Configurar_Datos.py", **{
+        "df": CON_NULOS, "filename": "x.csv", "validacion_realizada": True, "paso_configuracion": 1,
+        "borrador_tipo": "regresion", "borrador_objetivo": "y", **claves,
+    })
+
+
+def _pulsar(pagina, etiqueta):
+    next(b for b in pagina.button if b.label == etiqueta).click().run()
+    assert not pagina.exception
+
+
+@pytest.mark.parametrize("con_dialogo", [False, True])
+def test_configurar_avisa_de_los_nulos_una_sola_vez(monkeypatch, auditoria, con_dialogo):
+    entrenado = {
+        "tipo_problema": "regresion", "variable_objetivo": "y", "variables_predictoras": ["a"],
+        "configuracion_confirmada": _firma("regresion", "y", ["a"]), "resultados_benchmarking": {"m": 1},
+    }
+    pagina = _redibujar(_elegir_variables(monkeypatch, **(entrenado if con_dialogo else {})))
+
+    _pulsar(pagina, "Confirmar selección")
+    if con_dialogo:
+        _pulsar(pagina, "Confirmar y descartar")
+
+    assert pagina.session_state["paso_configuracion"] == 2
+    assert _acciones(auditoria).count(ADVERTENCIA) == 1
+
+
+def test_cada_objetivo_con_nulos_deja_su_advertencia(monkeypatch, auditoria):
+    pagina = _elegir_variables(monkeypatch)
+
+    for objetivo in ("z", "y", "z"):
+        pagina.selectbox[0].select(objetivo).run()
+        assert not pagina.exception
+
+    assert [r["id_entidad"] for r in auditoria if r["accion"] == ADVERTENCIA] == ["y", "z"]
+
+
+def test_con_datos_nuevos_la_advertencia_vuelve_a_registrarse(monkeypatch, auditoria):
+    pagina = _elegir_variables(monkeypatch)
+    # Lo que hace estado.invalidar("datos") al cargar o corregir los datos
+    del pagina.session_state["eventos_de_datos"]
+
+    _redibujar(pagina)
+
+    assert _acciones(auditoria).count(ADVERTENCIA) == 2
+
+
+def test_un_error_al_validar_el_objetivo_se_registra_una_vez(monkeypatch, auditoria):
+    # Contar las clases de una columna de listas lanza TypeError
+    _redibujar(_elegir_variables(monkeypatch, borrador_tipo="clasificacion", borrador_objetivo="listas"))
+
+    assert _acciones(auditoria).count("ERROR_VALIDAR_VARIABLE_OBJETIVO") == 1
