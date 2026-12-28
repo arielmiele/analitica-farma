@@ -67,18 +67,16 @@ def test_el_trabajo_hecho_sale_en_el_orden_del_menu():
 # --- Detectar el cambio sin ejecutarlo -----------------------------------------------------------
 
 def test_cambia_la_configuracion_no_modifica_nada(monkeypatch):
-    sesion = {"tipo_problema": "regresion", "variable_objetivo": "y", "variables_predictoras": ["a"],
-              "configuracion_confirmada": None, "resultados_benchmarking": {"m": 1}}
+    sesion = {"configuracion_confirmada": None, "resultados_benchmarking": {"m": 1}}
     from src.state import estado as modulo
     monkeypatch.setattr(modulo.st, "session_state", sesion)
 
-    assert estado.cambia_la_configuracion() is True
-    assert sesion["resultados_benchmarking"] == {"m": 1}  # solo mira
+    assert estado.cambia_la_configuracion("regresion", "y", ["a"]) is True
+    assert sesion == {"configuracion_confirmada": None, "resultados_benchmarking": {"m": 1}}  # solo mira
 
-    estado.confirmar_configuracion()
-    assert estado.cambia_la_configuracion() is False
-    sesion["variables_predictoras"] = ["a", "b"]
-    assert estado.cambia_la_configuracion() is True
+    estado.confirmar_configuracion("regresion", "y", ["a"])
+    assert estado.cambia_la_configuracion("regresion", "y", ["a"]) is False
+    assert estado.cambia_la_configuracion("regresion", "y", ["a", "b"]) is True
 
 
 # --- Cargar otro dataset -------------------------------------------------------------------------
@@ -128,6 +126,7 @@ def test_confirmar_descarta_el_trabajo_y_el_dataset():
 CONFIGURACION = {
     "df": DF, "filename": "x.csv", "validacion_realizada": True, "tipo_problema": "clasificacion",
     "variable_objetivo": "y", "paso_configuracion": 1,
+    "borrador_tipo": "clasificacion", "borrador_objetivo": "y", "borrador_predictoras": ["a", "b"],
 }
 
 

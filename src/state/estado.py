@@ -40,6 +40,7 @@ _TRAS_DATOS = (
     "duplicados_info", "calidad_datos", "error_calidad", "target_col", "comparativo_pedido",
     "variable_objetivo", "variables_predictoras", "tipo_problema",
     "paso_configuracion", "configuracion_validada", "configuracion_confirmada",
+    "borrador_tipo", "borrador_objetivo", "borrador_predictoras",
 ) + _TRAS_CONFIGURACION
 
 _DEPENDIENTES = {
@@ -84,6 +85,10 @@ class Estado:
     paso_configuracion = _Clave(0)  # 0: tipo, 1: variables, 2: resumen
     configuracion_validada = _Clave(False)
     configuracion_confirmada = _Clave()  # con la que valen los resultados actuales
+    # Lo que se está editando en Configurar. No vale para el resto de la app hasta confirmarlo
+    borrador_tipo = _Clave()
+    borrador_objetivo = _Clave()
+    borrador_predictoras = _Clave()  # None: sin elegir todavía; []: se vaciaron a propósito
 
     # Entrenamiento y lo que sale de él
     paso_entrenamiento = _Clave()
@@ -142,26 +147,41 @@ class Estado:
         self.metodo_carga = metodo_carga
         self.upload_timestamp = momento
 
-    def confirmar_configuracion(self):
+    def confirmar_configuracion(self, tipo_problema, variable_objetivo, predictoras):
         """
-        Si la configuración confirmada cambió, descarta los modelos entrenados con la anterior.
+        Deja como vigente la configuración elegida. Si es distinta de la anterior, descarta
+        los modelos entrenados con aquella.
 
         Returns:
             bool: True si había resultados y se descartaron
         """
-        if not self.cambia_la_configuracion():
+        cambia = self.cambia_la_configuracion(tipo_problema, variable_objetivo, predictoras)
+        self.tipo_problema = tipo_problema
+        self.variable_objetivo = variable_objetivo
+        self.variables_predictoras = predictoras
+        if not cambia:
             return False
         habia_resultados = bool(self.resultados_benchmarking)
         self.invalidar("configuracion")
-        self.configuracion_confirmada = self._firma_actual()
+        self.configuracion_confirmada = _firma(tipo_problema, variable_objetivo, predictoras)
         return habia_resultados
 
-    def _firma_actual(self):
-        return _firma(self.tipo_problema, self.variable_objetivo, self.variables_predictoras)
+    def cambia_la_configuracion(self, tipo_problema, variable_objetivo, predictoras):
+        """Si confirmar esto cambiaría la configuración vigente. No modifica nada."""
+        return _firma(tipo_problema, variable_objetivo, predictoras) != self.configuracion_confirmada
 
-    def cambia_la_configuracion(self):
-        """Si confirmar lo elegido ahora cambiaría la configuración vigente. No modifica nada."""
-        return self._firma_actual() != self.configuracion_confirmada
+    def copiar_vigente_al_borrador(self):
+        """Para editar a partir de lo confirmado, o para abandonar lo que se estaba editando."""
+        self.borrador_tipo = self.tipo_problema
+        self.borrador_objetivo = self.variable_objetivo
+        self.borrador_predictoras = list(self.variables_predictoras)
+
+    @property
+    def hay_cambios_sin_confirmar(self):
+        """Solo tiene sentido con una configuración vigente: sin ella no hay nada que contradecir."""
+        return self.configuracion_confirmada is not None and self.cambia_la_configuracion(
+            self.borrador_tipo, self.borrador_objetivo, self.borrador_predictoras or []
+        )
 
     def registrar_resultados(self, resultados, configuracion):
         """Guarda un entrenamiento nuevo y descarta lo que salía del anterior."""

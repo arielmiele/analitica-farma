@@ -13,6 +13,7 @@ from src.modelos.configurador import guardar_configuracion_modelo
 from src.state import flujo
 from src.state.estado import estado
 from src.ui.avisos import mostrar_avisos
+from src.ui.configuracion import aviso_sin_confirmar
 from src.ui.confirmacion import boton_con_confirmacion, mensaje_de_descarte
 from src.ui.flujo import abrir_paso, cerrar_paso
 from src.ui import etiquetas
@@ -30,9 +31,9 @@ def confirmar_seleccion():
     así que un error queda como aviso.
     """
     configuracion = {
-        "tipo_problema": estado.tipo_problema,
-        "variable_objetivo": estado.variable_objetivo,
-        "variables_predictoras": estado.variables_predictoras,
+        "tipo_problema": estado.borrador_tipo,
+        "variable_objetivo": estado.borrador_objetivo,
+        "variables_predictoras": estado.borrador_predictoras,
         "fecha_configuracion": datetime.now().isoformat()
     }
     estructura_valida, mensaje_estructura = validar_estructura(
@@ -46,7 +47,9 @@ def confirmar_seleccion():
         return
 
     # Los modelos entrenados con otra configuración dejan de valer
-    if estado.confirmar_configuracion():
+    if estado.confirmar_configuracion(
+        configuracion["tipo_problema"], configuracion["variable_objetivo"], configuracion["variables_predictoras"]
+    ):
         log_audit(
             usuario=usuario_id,
             accion="INVALIDAR_BENCHMARKING",
@@ -95,25 +98,25 @@ if estado.paso_configuracion == 0:
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Regresión", icon=":material/show_chart:", width="stretch"):
-            estado.tipo_problema = "regresion"
+            estado.borrador_tipo = "regresion"
             estado.paso_configuracion = 1
             log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=estado.filename, detalles="Usuario seleccionó problema de regresión", id_sesion=estado.sesion)
             st.rerun()
             
     with col2:
         if st.button("Clasificación", icon=":material/category:", width="stretch"):
-            estado.tipo_problema = "clasificacion"
+            estado.borrador_tipo = "clasificacion"
             estado.paso_configuracion = 1
             log_audit(usuario=usuario_id, accion="SELECCION_TIPO_PROBLEMA", entidad="configurar_datos", id_entidad=estado.filename, detalles="Usuario seleccionó problema de clasificación", id_sesion=estado.sesion)
             st.rerun()
             
 elif estado.paso_configuracion == 1:        
     # Paso de mapeo: Selección de variable objetivo y variables predictoras
-    tipo_problema_cap = etiquetas.problema(estado.tipo_problema)
+    tipo_problema_cap = etiquetas.problema(estado.borrador_tipo)
     st.write(f"### Variables para {tipo_problema_cap}")
     
     # Información específica según el tipo de problema
-    if estado.tipo_problema == "regresion":
+    if estado.borrador_tipo == "regresion":
         st.info("Seleccionar una variable numérica continua como objetivo del modelo de regresión.")
         # Filtrar solo columnas numéricas para regresión
         columnas_candidatas = estado.df.select_dtypes(include=['number']).columns.tolist()
@@ -121,6 +124,7 @@ elif estado.paso_configuracion == 1:
             st.error("No se encontraron columnas numéricas en el dataset. Una regresión requiere una variable objetivo numérica.")
             if st.button("Volver atrás", icon=":material/arrow_back:", width="stretch"):
                 estado.paso_configuracion = 0
+                estado.borrador_tipo = None
                 st.rerun()
     else:  # clasificación
         st.info("Seleccionar una variable categórica como objetivo del modelo de clasificación.")
@@ -130,8 +134,8 @@ elif estado.paso_configuracion == 1:
     # Selección de variable objetivo (solo una)
     st.write("#### Variable objetivo")
     # Al volver a este paso, los selectores arrancan con lo que ya se había elegido
-    if "config_objetivo" not in st.session_state and estado.variable_objetivo in columnas_candidatas:
-        st.session_state.config_objetivo = estado.variable_objetivo
+    if "config_objetivo" not in st.session_state and estado.borrador_objetivo in columnas_candidatas:
+        st.session_state.config_objetivo = estado.borrador_objetivo
     variable_objetivo = st.selectbox(
         "Variable a predecir:",
         options=columnas_candidatas,
@@ -142,8 +146,7 @@ elif estado.paso_configuracion == 1:
     
     # Si se seleccionó una variable objetivo
     if variable_objetivo:
-        # Guardar en session_state
-        estado.variable_objetivo = variable_objetivo
+        estado.borrador_objetivo = variable_objetivo
         
         # Mostrar variables predictoras disponibles (excluyendo la objetivo)
         st.write("#### Variables predictoras")
@@ -155,8 +158,11 @@ elif estado.paso_configuracion == 1:
         identificadores = [e["columna"] for e in estado.errores_fecha
                            if e.get("es_identificador") and e["columna"] in variables_disponibles]
         if clave_predictoras not in st.session_state:
-            previas = [c for c in estado.variables_predictoras if c in variables_disponibles]
-            st.session_state[clave_predictoras] = previas or [c for c in variables_disponibles if c not in identificadores]
+            previas = [c for c in estado.borrador_predictoras or [] if c in variables_disponibles]
+            sugeridas = [c for c in variables_disponibles if c not in identificadores]
+            # Si se habían vaciado, al volver siguen vacías
+            vaciadas = estado.borrador_predictoras == []
+            st.session_state[clave_predictoras] = [] if vaciadas else previas or sugeridas
 
         # Multiselect para variables predictoras
         variables_seleccionadas = st.multiselect(
@@ -170,15 +176,14 @@ elif estado.paso_configuracion == 1:
         if omitidas:
             st.caption(f"No se preseleccionó {', '.join(f'`{c}`' for c in omitidas)}: todos sus valores son únicos, parece un identificador.")
 
-        # Guardar en session_state
-        estado.variables_predictoras = variables_seleccionadas
+        estado.borrador_predictoras = variables_seleccionadas
         
         # Botones de navegación
         col1, col2 = st.columns([1, 2])
         with col1:
             if st.button("Cambiar tipo de problema", icon=":material/arrow_back:", width="stretch"):
                 estado.paso_configuracion = 0
-                estado.tipo_problema = None
+                estado.borrador_tipo = None
                 st.rerun()
         
         with col2:
@@ -190,7 +195,7 @@ elif estado.paso_configuracion == 1:
                 es_valida, mensaje = validar_variable_objetivo(
                     estado.df, 
                     variable_objetivo, 
-                    estado.tipo_problema,
+                    estado.borrador_tipo,
                     usuario=usuario_id,
                     id_sesion=estado.sesion
                 )
@@ -198,7 +203,10 @@ elif estado.paso_configuracion == 1:
                 if not es_valida:
                     st.error(f"{mensaje}")
                 else:
-                    perdido = flujo.trabajo_hecho_desde("configurar") if estado.cambia_la_configuracion() else []
+                    cambia = estado.cambia_la_configuracion(
+                        estado.borrador_tipo, variable_objetivo, variables_seleccionadas
+                    )
+                    perdido = flujo.trabajo_hecho_desde("configurar") if cambia else []
                     boton_con_confirmacion(
                         "Confirmar selección", icon=":material/check:",
                         key="confirmar_configuracion",
@@ -246,8 +254,13 @@ elif estado.paso_configuracion == 2:
         st.write(", ".join(estado.variables_predictoras))
       
     if st.button("Modificar configuración", icon=":material/edit:"):
+        estado.copiar_vigente_al_borrador()
         estado.paso_configuracion = 1
         estado.configuracion_validada = False
         st.rerun()
+
+# Después de los controles, para que no quede un redibujo atrasado respecto de lo elegido
+if estado.paso_configuracion < 2:
+    aviso_sin_confirmar()
 
 cerrar_paso("configurar")

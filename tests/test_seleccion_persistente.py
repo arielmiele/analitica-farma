@@ -101,12 +101,13 @@ def test_modificar_la_configuracion_conserva_la_seleccion():
 
     pagina.multiselect[0].set_value(["nivel", "lote"]).run()
     pagina.run()
-    assert pagina.session_state["variables_predictoras"] == ["nivel", "lote"]
+    assert pagina.session_state["borrador_predictoras"] == ["nivel", "lote"]
+    assert pagina.session_state["variables_predictoras"] == ["nivel"]  # sin confirmar
 
 
 def test_al_elegir_la_objetivo_por_primera_vez_vienen_todas_las_predictoras():
     pagina = _pagina(
-        CONFIGURAR, df=DF, filename="x.csv", validacion_realizada=True, tipo_problema="regresion", paso_configuracion=1
+        CONFIGURAR, df=DF, filename="x.csv", validacion_realizada=True, borrador_tipo="regresion", paso_configuracion=1
     )
 
     _selector(pagina, "predecir").select("peso").run()
