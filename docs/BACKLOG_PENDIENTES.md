@@ -30,7 +30,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-16 | Auditoría repetida al configurar | L1 | — | no | Terminado |
 | PEN-17 | Textos «localmente» y `id_entidad` vacío en la auditoría | M1 a M3 | — | sí | Terminado |
 | PEN-19 | Cambiar la contraseña | — | — | sí | Terminado |
-| PEN-20 | Página «Usuarios» para el administrador | — | PEN-19 | sí | Pendiente |
+| PEN-20 | Página «Usuarios» para el administrador | — | PEN-19 | sí | Terminado |
 
 ## Detalle
 
