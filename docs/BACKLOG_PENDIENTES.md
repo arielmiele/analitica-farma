@@ -27,7 +27,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-13 | Recomendar: modelo elegido y confirmación a la vista | I1 a I3 | — | no | Terminado |
 | PEN-14 | Configuración a medio editar | J1 | — | sí | Terminado |
 | PEN-15 | Guardado de entrenamientos y reportes | K1 a K3 | — | sí | Terminado |
-| PEN-16 | Auditoría repetida al configurar | L1 | — | no | Pendiente |
+| PEN-16 | Auditoría repetida al configurar | L1 | — | no | Terminado |
 
 ## Detalle
 
@@ -118,7 +118,7 @@ Terminado; la decisión está en DECISIONES.md. Vistos al probar PEN-11 con el S
 - **K3** `GUARDAR_BENCHMARKING` dice «guardados en SQLite» también con Supabase.
 
 ### PEN-16 · Auditoría repetida al configurar
-Visto al planificar PEN-14, por lectura del código; falta probarlo.
+Terminado. Visto al planificar PEN-14 y reproducido al empezar la tarea.
 - **L1** La validación de la variable objetivo corre en cada redibujo y, con hasta 20 % de nulos, repite `ADVERTENCIA_VARIABLE_OBJETIVO_NULOS`.
 
 ## Fuera de este backlog

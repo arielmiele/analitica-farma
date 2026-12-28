@@ -62,7 +62,7 @@ Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenami
 
 Configurar edita sobre `borrador_tipo`, `borrador_objetivo` y `borrador_predictoras`; `tipo_problema`, `variable_objetivo` y `variables_predictoras` solo cambian al confirmar (`confirmar_configuracion`) o al entrenar con esa misma configuración, así que el resto de la app no ve una edición a medias.
 
-Claves que sostienen que los resultados sobrevivan a navegar: `calidad_datos` (resumen para el reporte, una vez por dataset), `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría.
+Claves que sostienen que los resultados sobrevivan a navegar: `calidad_datos` (resumen para el reporte, una vez por dataset), `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría. Lo que se audita en cada dibujo se anota con `estado.primera_vez` (una vez por sesión) o `primera_vez_con_estos_datos` (se olvida al cambiar los datos).
 
 ## Persistencia
 

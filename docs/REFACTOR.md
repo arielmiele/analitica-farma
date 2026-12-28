@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-28 · PEN-16 · Auditoría repetida al configurar
+- Qué cambió: la advertencia de nulos en el objetivo (y el error de esa validación) se audita una vez por objetivo mientras no cambien los datos; `validador` recibe un `es_nuevo(evento)` y el estado recuerda lo ya auditado.
+- Por qué: la página valida en cada redibujo y cada uno dejaba una fila en una tabla de solo altas; confirmar dejaba dos (L1).
+- Resultado medible: primer dibujo y tres redibujos, 4 filas → 1; confirmar, 2 filas más → 0; tests 410 → 415.
+- Riesgo y verificación: `ruff` y `pytest`; recorrido en Edge sobre una copia aislada (SQLite, CSV sintético con nulos): elegir objetivo, quitar una predictora, confirmar, salir y volver, cambiar de objetivo y volver a cargar los datos, contando las filas tras cada paso.
+
 ### 2026-12-28 · PEN-15 · Guardado de entrenamientos y reportes
 - Qué cambió: el mejor modelo se guarda una vez, Supabase devuelve solo el id y el reporte no copia datos ni modelos. Si el guardado falla, el entrenamiento sigue en la sesión con un aviso. Explicar usa el entrenamiento de la sesión. Los reportes guardan `id_benchmarking`; el historial, el archivo y la duración. La auditoría del guardado ya no nombra SQLite.
 - Por qué: un entrenamiento grande podía superar el corte de 8 s de Supabase y perderse, y no se sabía a qué entrenamiento correspondía cada reporte (K1 a K3). Explicar leía el último entrenamiento de la base aunque el de la sesión fuera otro.
@@ -354,7 +360,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
 | «Cargar datos» dice «localmente» («Guardar localmente», «guardado localmente») también con Supabase, y así queda en la auditoría de `GUARDAR_DATASET` (visto en PEN-15) | `01_Cargar_Datos` | Texto inexacto en la app publicada |
-| Con un objetivo con hasta 20 % de nulos, `ADVERTENCIA_VARIABLE_OBJETIVO_NULOS` se audita en cada redibujo del paso de variables (visto en PEN-14, por lectura del código) | `04_Configurar_Datos`, `validador.validar_variable_objetivo` | Filas repetidas en `auditoria` |
+| `SIN_DUPLICADOS` se audita con `id_entidad` `None` en lugar de `N/A` (visto en PEN-16) | `limpiador.detectar_duplicados` | Una fila con el texto `None` |
 | `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
 
 ## Verificación manual después de cada refactor
