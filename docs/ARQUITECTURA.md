@@ -1,6 +1,6 @@
 # Arquitectura
 
-Proyecto final de Licenciatura (aprobado), en refactor incremental. Este documento describe cómo está organizado el sistema, hacia dónde se lo lleva y qué brechas quedan. Se ajusta cuando un issue cambia una capa o cierra una brecha.
+Proyecto final de Licenciatura (aprobado). Este documento describe cómo está organizado el sistema y qué límites tiene. Se ajusta cuando un cambio toca una capa o un límite.
 
 ## En dos minutos
 
@@ -127,9 +127,18 @@ FROM auditoria
 WHERE id_sesion IS NULL AND entidad = upper(entidad) AND instr(entidad, '_') > 0;
 ```
 
-## Brechas conocidas
+## Límites conocidos
 
-Ninguna abierta: el backlog está completo.
+Aceptados a propósito; el porqué está en [DECISIONES.md](DECISIONES.md).
+
+- El login no limita los intentos fallidos: la app publicada es privada.
+- Supabase corta cada consulta a los 8 s. Un entrenamiento que no se puede guardar sigue en la sesión, con un aviso, pero no se recupera al volver a entrar.
+- El plan gratuito de Supabase pausa el proyecto tras unos 7 días sin uso.
+- El rol solo decide quién gestiona usuarios; no hay otros permisos.
+- Desactivar una cuenta impide volver a entrar, pero no corta la sesión abierta.
+- No hay recuperación de contraseña por correo: la restablece un administrador. Las cuentas no se borran.
+- La sesión no sobrevive a recargar el navegador.
+- Solo se prueba con Python 3.13.
 
 ## Reglas para código nuevo
 

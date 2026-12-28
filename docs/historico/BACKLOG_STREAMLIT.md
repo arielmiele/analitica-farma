@@ -30,7 +30,7 @@ Abierto el 19/12/2026, después de cerrar el refactor de [BACKLOG.md](BACKLOG.md
 **Criterios de aceptación:**
 - [ ] `pytest` y `ruff` en verde en las dos versiones de Python de la CI.
 - [ ] La app arranca sin avisos de funciones obsoletas en la consola.
-- [ ] Checklist manual de [REFACTOR.md](REFACTOR.md) completa, incluidos login y logout.
+- [ ] Checklist manual de [REFACTOR.md](../REFACTOR.md) completa, incluidos login y logout.
 - [ ] Entrada en `DECISIONES.md` por el cambio de dependencias.
 
 ## ST-2 · Instalar las skills de Streamlit
@@ -94,7 +94,7 @@ Recorrer la app funcionando, con datos sintéticos, de punta a punta. **No cambi
 - [x] Mapa del flujo actual y problemas, por prioridad.
 - [x] Maquetas simples del flujo propuesto, aprobadas antes de implementar.
 
-**Elegido (20/12/2026):** nivel 2, flujo guiado, con las maquetas de abajo. Ver [DECISIONES.md](DECISIONES.md).
+**Elegido (20/12/2026):** nivel 2, flujo guiado, con las maquetas de abajo. Ver [DECISIONES.md](../DECISIONES.md).
 
 ### Recorrido (20/12/2026)
 
@@ -253,4 +253,4 @@ El nivel elegido en ST-4 (2, flujo guiado), por etapas con prueba manual en cada
 
 ## Fuera de este backlog
 
-Candidatos para después, ya anotados en «Hallazgos fuera de alcance» de [REFACTOR.md](REFACTOR.md): fechas día/mes leídas como mes/día. Si ST-4 toca esas pantallas, proponer incluirlas.
+Candidatos para después, ya anotados en «Hallazgos fuera de alcance» de [REFACTOR.md](../REFACTOR.md): fechas día/mes leídas como mes/día. Si ST-4 toca esas pantallas, proponer incluirlas.

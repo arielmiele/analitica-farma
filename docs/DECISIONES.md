@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Cierre en la versión 1.0.0 (PEN-18)
+- **Contexto:** el backlog estaba completo y sin hallazgos, con documentos que hablaban de un trabajo en curso, un README desactualizado y más de 70 ramas ya mergeadas.
+- **Decisión:** README corto para quien llega desde GitHub; tag y release v1.0.0; se borran las ramas mergeadas, locales y remotas; los backlogs cerrados van a `docs/historico/`.
+- **Descartado:** solo corregir lo falso del README o sumarle capturas; marcar solo el tag o nada; conservar las ramas remotas; dejar los backlogs en `docs/`.
+- **Consecuencias:** los nombres de las ramas se pierden, no sus commits. Un trabajo nuevo abre un backlog nuevo.
+
 ### Gestión de usuarios (PEN-19 y PEN-20)
 - **Contexto:** solo existía el administrador que crea `init_db`, y hay que poder mostrar cómo se dan de alta usuarios.
 - **Decisión:** el administrador crea las cuentas; la app genera una contraseña temporal que hay que cambiar al entrar. Mínimo 12 caracteres. El administrador elige y cambia roles (`admin` o `usuario`), y solo gestiona usuarios. Nadie gestiona su propia cuenta, así siempre queda un administrador activo. Las cuentas no se borran, porque la auditoría y los datos apuntan a ellas. Es una excepción a «no agregar funcionalidades», y el rol deja de ser solo informativo.

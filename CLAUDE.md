@@ -4,14 +4,14 @@ Responder en español, de forma breve y práctica.
 
 ## Proyecto
 
-analitica-farma: aplicación Streamlit de analítica para datos de procesos farmacéuticos (carga y validación de datos, modelos de ML, reportes, auditoría). Fue el proyecto final de Licenciatura del desarrollador, ya aprobado. Un único desarrollador, sin equipo ni QA. El refactor incremental terminó (18 issues). El objetivo actual es actualizar Streamlit y hacer la aplicación más fácil de usar, sin perder calidad ni capacidad de explicación.
+analitica-farma: aplicación Streamlit de analítica para datos de procesos farmacéuticos (carga y validación de datos, modelos de ML, reportes, auditoría). Fue el proyecto final de Licenciatura del desarrollador, ya aprobado. Un único desarrollador, sin equipo ni QA. Está cerrado en la versión 1.0.0: el refactor (18 issues), la actualización de Streamlit, las mejoras de uso y la gestión de usuarios terminaron. Lo que se sume tiene que conservar la calidad y la capacidad de explicación.
 
 ## Fuente de verdad
 
-- El backlog vigente es `docs/BACKLOG_PENDIENTES.md` (PEN-1 a PEN-11). `docs/BACKLOG_STREAMLIT.md` (ST-1 a ST-6), `docs/BACKLOG.md` y los 18 issues anteriores están cerrados.
+- No hay backlog abierto. Si aparece trabajo nuevo, se anota en un `docs/BACKLOG.md` nuevo, con la numeración desde PEN-21. Los anteriores (18 issues, ST-1 a ST-6 y PEN-1 a PEN-20) están en `docs/historico/`.
 - Antes de tocar código leer `docs/ARQUITECTURA.md` y `docs/DECISIONES.md`.
 - El registro de cambios terminados y los hallazgos pendientes están en `docs/REFACTOR.md`.
-- La auditoría y su validación están en `docs/historico/` y no se editan.
+- La auditoría y su validación, en `docs/historico/`, no se editan.
 
 ## Comandos
 
@@ -26,8 +26,8 @@ La configuración de `pytest` y `ruff` está en `pyproject.toml`. El despliegue 
 
 ## Reglas de trabajo
 
-- No volver a auditar el proyecto; ST-3 y ST-4 revisan solo el uso de Streamlit y el flujo de usuario. No proponer reescribirlo ni cambiar de tecnología: la capa de datos sigue con `sqlite3` y el cliente de Supabase, sin ORM ni herramientas de migración.
-- No agregar funcionalidades nuevas. Mejorar navegación, textos y presentación de lo que ya existe sí entra. Única excepción: la gestión de usuarios (PEN-19 y PEN-20).
+- No volver a auditar el proyecto. No proponer reescribirlo ni cambiar de tecnología: la capa de datos sigue con `sqlite3` y el cliente de Supabase, sin ORM ni herramientas de migración.
+- No agregar funcionalidades nuevas. Mejorar navegación, textos y presentación de lo que ya existe sí entra.
 - Sin Scrum, ceremonias ni documentación corporativa. Mantener los documentos breves.
 - Una tarea a la vez, respetando la columna "Depende de" del backlog.
 - Las tareas con decisión obligan a elegir. No decidir por cuenta propia: presentar las opciones y registrar la elegida en `docs/DECISIONES.md`.
@@ -46,17 +46,17 @@ La configuración de `pytest` y `ruff` está en `pyproject.toml`. El despliegue 
 - Sin `st.cache_data` en funciones que auditan o leen la sesión.
 - Las páginas orquestan: la presentación va en `src/ui/`, el cálculo en el dominio y los casos de uso con auditoría en `src/services/`.
 - Redibujar una página no debe reentrenar ni duplicar auditoría.
-- Estimadores de scikit-learn: copias nuevas en cada entrenamiento. Sin literales `random_state=42` nuevos; usar la semilla única cuando exista (#14).
-- No llamar a `joblib.load` sobre un modelo sin verificar su hash (desde #13).
+- Estimadores de scikit-learn: copias nuevas en cada entrenamiento. Sin literales `random_state=42`: usar `SEMILLA` de `src/config/ajustes.py`.
+- No llamar a `joblib.load` sobre un modelo sin verificar su firma HMAC.
 - Fechas en UTC.
 - Clave de sesión canónica: `variables_predictoras`; no usar `predictores`.
 - No usar ni revivir las 28 funciones sin referencias identificadas en #6; se verifican con `vulture`. `footer` de `src/reportes/generador.py` no es código muerto.
 - No agregar dependencias sin una entrada en `docs/DECISIONES.md`.
 - Ninguna función de `pages/` con complejidad mayor que 15; ningún módulo con más de 600 líneas.
-- Tests con datos sintéticos, nunca con el parquet versionado ni con datos reales.
+- Tests con datos sintéticos, nunca con datos reales.
 
 ## Datos y secretos
 
 - Nunca subir ni imprimir secretos, claves de Supabase, `.streamlit/secrets.toml`, datasets reales, modelos entrenados, `*.db`, logs ni exportaciones de auditoría.
 - El valor anterior del `cookie_key` está en el historial de un repositorio público y se considera comprometido.
-- Antes de decidir qué hacer con `data/datasets/*.parquet`, inspeccionarlo con el desarrollador (#5).
+- Antes de borrar o mover `data/datasets/*.parquet`, inspeccionarlo con el desarrollador.
