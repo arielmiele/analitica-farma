@@ -59,6 +59,7 @@ class Estado:
     usuario_nombre = _Clave()
     usuario_rol = _Clave()
     usuario_email = _Clave()
+    debe_cambiar_password = _Clave(False)  # entró con una contraseña temporal
     id_sesion = _Clave()
 
     # Dataset activo

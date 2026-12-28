@@ -50,14 +50,33 @@ def _paginas_del_flujo():
     }
 
 
-if SessionManager.is_logged_in():
+def _pagina_de_cuenta(**opciones):
+    return st.Page("pages/Cuenta/Mi_Cuenta.py", title="Mi cuenta", icon=":material/account_circle:",
+                   url_path="mi_cuenta", **opciones)
+
+
+def _navegar_a_una_sola(pagina):
+    """Las direcciones de los pasos llevan a la única página disponible; ocultas, sin menú."""
+    def volver():
+        st.switch_page(pagina)
+
+    ocultas = [st.Page(volver, title=datos.titulo, url_path=datos.id, visibility="hidden") for datos in flujo.PASOS]
+    st.navigation([pagina, *ocultas], position="hidden").run()
+
+
+if SessionManager.is_logged_in() and estado.debe_cambiar_password:
+    menu.mostrar_solo_salida()
+    _navegar_a_una_sola(_pagina_de_cuenta(default=True))
+elif SessionManager.is_logged_in():
     paginas = _paginas_del_flujo()
+    paginas["mi_cuenta"] = _pagina_de_cuenta()
 
     def inicio():
         bienvenida.mostrar(paginas)
 
     paginas["inicio"] = st.Page(inicio, title="Bienvenida", icon=":material/home:", url_path="inicio", default=True)
-    pg = st.navigation([paginas["inicio"], *[paginas[datos.id] for datos in flujo.PASOS]], position="hidden")
+    otras = [paginas["inicio"], paginas["mi_cuenta"]]
+    pg = st.navigation([*otras, *[paginas[datos.id] for datos in flujo.PASOS]], position="hidden")
     # El menú va antes de la página: después de un st.stop() ya no se puede dibujar. Si la página
     # cambió algo de lo que muestra (hizo un paso, cargó un dataset), se redibuja con el estado nuevo.
     # Ese redibujo borraría los avisos que la página acaba de mostrar, así que se reponen.
@@ -69,13 +88,6 @@ if SessionManager.is_logged_in():
         estado.reponer_avisos()
         st.rerun()
 else:
-    pagina_logueo = st.Page("pages/00_Logueo.py", title="Iniciar sesión", icon=":material/login:", default=True)
-
-    def a_login():
-        st.switch_page(pagina_logueo)
-
-    # Las demás direcciones llevan al login; ocultas, sin menú
-    ocultas = [
-        st.Page(a_login, title=datos.titulo, url_path=datos.id, visibility="hidden") for datos in flujo.PASOS
-    ]
-    st.navigation([pagina_logueo, *ocultas], position="hidden").run()
+    _navegar_a_una_sola(
+        st.Page("pages/00_Logueo.py", title="Iniciar sesión", icon=":material/login:", default=True)
+    )

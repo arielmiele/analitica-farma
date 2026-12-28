@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Gestión de usuarios (PEN-19 y PEN-20)
+- **Contexto:** solo existía el administrador que crea `init_db`, y hay que poder mostrar cómo se dan de alta usuarios.
+- **Decisión:** el administrador crea las cuentas; la app genera una contraseña temporal que hay que cambiar al entrar. Mínimo 12 caracteres. El administrador elige y cambia roles (`admin` o `usuario`), y solo gestiona usuarios. Es una excepción a «no agregar funcionalidades», y el rol deja de ser solo informativo.
+- **Descartado:** auto-registro con aprobación; que el administrador escriba las contraseñas; cortar la sesión abierta al desactivar (alcanza con que no se pueda volver a entrar).
+- **Consecuencias:** columna nueva `usuarios.debe_cambiar_password`. SQLite la agrega sola; en Supabase hay que ejecutar el `ALTER TABLE` de `schema_supabase.sql` antes de publicar. No hay recuperación por correo.
+
 ### Los textos no dicen dónde se guarda (PEN-17)
 - **Contexto:** «Cargar datos» y el login decían «localmente» o «local» también con Supabase, en pantalla y en la auditoría.
 - **Decisión:** textos neutros («Guardar dataset», «Datasets guardados»), iguales en los dos backends.

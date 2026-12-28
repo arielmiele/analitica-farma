@@ -29,6 +29,8 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-15 | Guardado de entrenamientos y reportes | K1 a K3 | — | sí | Terminado |
 | PEN-16 | Auditoría repetida al configurar | L1 | — | no | Terminado |
 | PEN-17 | Textos «localmente» y `id_entidad` vacío en la auditoría | M1 a M3 | — | sí | Terminado |
+| PEN-19 | Cambiar la contraseña | — | — | sí | Terminado |
+| PEN-20 | Página «Usuarios» para el administrador | — | PEN-19 | sí | Pendiente |
 
 ## Detalle
 
@@ -127,6 +129,9 @@ Terminado; la decisión está en DECISIONES.md. Vistos al probar PEN-15 y PEN-16
 - **M1** «Cargar datos» dice «localmente» también con Supabase, en pantalla y en la auditoría.
 - **M2** `SIN_DUPLICADOS` se audita con `id_entidad` `None` en lugar de `N/A`.
 - **M3** La primera vez que se guardaba un dataset, el desplegable se cerraba y escondía la confirmación. Visto al probar la tarea.
+
+### PEN-19 y PEN-20 · Gestión de usuarios
+Agregadas a pedido del desarrollador antes de la versión 1.0.0; son una excepción a «sin agregar funcionalidades». La decisión está en DECISIONES.md. El número PEN-18 es el cierre de la versión, que se publica después.
 
 ## Fuera de este backlog
 

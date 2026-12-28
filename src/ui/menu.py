@@ -84,8 +84,19 @@ def mostrar(paginas):
                 if datos.seccion == seccion:
                     _paso(datos.id, paginas, siguiente)
         st.divider()
-        usuario = SessionManager.get_user_info()
-        st.caption(f"{usuario['usuario_nombre']} · {usuario['usuario_rol']}")
-        if st.button("Cerrar sesión", key="cerrar_sesion", icon=":material/logout:"):
-            SessionManager.logout()
-            st.rerun()
+        st.page_link(paginas["mi_cuenta"], label="Mi cuenta", icon=":material/account_circle:")
+        _salida()
+
+
+def _salida():
+    usuario = SessionManager.get_user_info()
+    st.caption(f"{usuario['usuario_nombre']} · {usuario['usuario_rol']}")
+    if st.button("Cerrar sesión", key="cerrar_sesion", icon=":material/logout:"):
+        SessionManager.logout()
+        st.rerun()
+
+
+def mostrar_solo_salida():
+    """Con una contraseña temporal no hay a dónde ir: solo cambiarla o salir."""
+    with st.sidebar:
+        _salida()

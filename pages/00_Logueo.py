@@ -81,6 +81,7 @@ if auth_status is True:
             usuario_nombre=user_data["nombre"],
             usuario_rol=user_data["rol"],
             usuario_email=user_data["email"],
+            debe_cambiar_password=bool(user_data["debe_cambiar_password"]),
         )
         SessionManager.crear_sesion(str(user_data["id"]))
         log_audit(
