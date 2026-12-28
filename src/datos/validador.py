@@ -5,7 +5,7 @@ import pandas as pd
 from src.audit.logger import log_audit
 from src.datos.fechas import casi_fecha, es_ambigua, es_columna_fecha, leer_fechas
 
-def validar_variable_objetivo(df, variable_objetivo, tipo_problema, id_sesion, usuario):
+def validar_variable_objetivo(df, variable_objetivo, tipo_problema, id_sesion, usuario, es_nuevo=None):
     """
     Valida que la variable objetivo sea adecuada para el tipo de problema.
     
@@ -15,10 +15,23 @@ def validar_variable_objetivo(df, variable_objetivo, tipo_problema, id_sesion, u
         tipo_problema (str): 'regresion' o 'clasificacion'
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
+        es_nuevo (callable): es_nuevo(evento) dice si todavía no se auditó. La página llama
+            en cada redibujo; sin este argumento se audita siempre
     
     Returns:
         tuple: (bool, str) indicando si es válida y un mensaje
     """
+    def auditar(accion, id_entidad, detalles):
+        if es_nuevo is None or es_nuevo(f"{accion}:{variable_objetivo}:{detalles}"):
+            log_audit(
+                usuario=usuario,
+                accion=accion,
+                entidad="validador",
+                id_entidad=id_entidad,
+                detalles=detalles,
+                id_sesion=id_sesion
+            )
+
     try:
         # Verificar que la variable existe
         if variable_objetivo not in df.columns:
@@ -31,13 +44,10 @@ def validar_variable_objetivo(df, variable_objetivo, tipo_problema, id_sesion, u
             if porcentaje > 20:
                 return False, f"La variable objetivo tiene {nulos} valores nulos ({porcentaje:.1f}%). Se recomienda seleccionar otra variable o imputar los valores faltantes."
             else:
-                log_audit(
-                    usuario=usuario,
-                    accion="ADVERTENCIA_VARIABLE_OBJETIVO_NULOS",
-                    entidad="validador",
-                    id_entidad=variable_objetivo,
-                    detalles=f"La variable objetivo tiene {nulos} valores nulos ({porcentaje:.1f}%)",
-                    id_sesion=id_sesion
+                auditar(
+                    "ADVERTENCIA_VARIABLE_OBJETIVO_NULOS",
+                    variable_objetivo,
+                    f"La variable objetivo tiene {nulos} valores nulos ({porcentaje:.1f}%)",
                 )
         
         # Validaciones específicas según el tipo de problema
@@ -70,18 +80,11 @@ def validar_variable_objetivo(df, variable_objetivo, tipo_problema, id_sesion, u
         return True, "Variable objetivo válida"
         
     except Exception as e:
-        log_audit(
-            usuario=usuario,
-            accion="ERROR_VALIDAR_VARIABLE_OBJETIVO",
-            entidad="validador",
-            id_entidad="N/A",
-            detalles=f"Error al validar variable objetivo: {str(e)}",
-            id_sesion=id_sesion
-        )
+        auditar("ERROR_VALIDAR_VARIABLE_OBJETIVO", "N/A", f"Error al validar variable objetivo: {str(e)}")
         return False, f"Error al validar la variable objetivo: {str(e)}"
 
 
-def validar_estructura(df, configuracion, id_sesion, usuario):
+def validar_estructura(df, configuracion, id_sesion, usuario, es_nuevo=None):
     """
     Valida la estructura completa del dataset para el problema especificado.
     
@@ -90,6 +93,7 @@ def validar_estructura(df, configuracion, id_sesion, usuario):
         configuracion (dict): Diccionario con la configuración del modelo
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
+        es_nuevo (callable): se pasa a validar_variable_objetivo
     
     Returns:
         tuple: (bool, str) indicando si es válida y un mensaje
@@ -104,7 +108,9 @@ def validar_estructura(df, configuracion, id_sesion, usuario):
             return False, "La configuración está incompleta"
         
         # Validar variable objetivo
-        objetivo_valida, mensaje = validar_variable_objetivo(df, variable_objetivo, tipo_problema, id_sesion, usuario)
+        objetivo_valida, mensaje = validar_variable_objetivo(
+            df, variable_objetivo, tipo_problema, id_sesion, usuario, es_nuevo
+        )
         if not objetivo_valida:
             return False, mensaje
         

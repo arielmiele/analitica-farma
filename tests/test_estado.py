@@ -27,6 +27,7 @@ DERIVADO = {
     "modelo_recomendado": {"modelo_recomendado": {}},
     "interpretabilidad": {"importancias": {}},
     "reporte_generado": True,
+    "eventos_de_datos": {"evento"},  # lo ya auditado sobre estos datos
 }
 
 
@@ -45,9 +46,10 @@ def sesion(monkeypatch):
     "desde, se_conservan",
     [
         ("datos", set()),
-        ("configuracion", {"validacion_realizada", "calidad_datos", "variable_objetivo", "variables_predictoras"}),
+        ("configuracion", {"validacion_realizada", "calidad_datos", "variable_objetivo", "variables_predictoras",
+                           "eventos_de_datos"}),
         ("entrenamiento", {"validacion_realizada", "calidad_datos", "variable_objetivo", "variables_predictoras",
-                           "resultados_benchmarking"}),
+                           "resultados_benchmarking", "eventos_de_datos"}),
     ],
 )
 def test_cada_nivel_borra_lo_suyo_y_conserva_lo_anterior(sesion, desde, se_conservan):
