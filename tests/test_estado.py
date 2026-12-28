@@ -73,13 +73,12 @@ def test_confirmar_la_misma_configuracion_conserva_los_modelos(sesion):
         {"id": 1}, {"tipo_problema": "regresion", "variable_objetivo": "y", "variables_predictoras": ["a"]}
     )
 
-    assert estado.confirmar_configuracion() is False
+    assert estado.confirmar_configuracion("regresion", "y", ["a"]) is False
     assert estado.resultados_benchmarking == {"id": 1}
 
-    estado.variables_predictoras = ["a", "b"]
-
-    assert estado.confirmar_configuracion() is True
+    assert estado.confirmar_configuracion("regresion", "y", ["a", "b"]) is True
     assert estado.resultados_benchmarking is None
+    assert estado.variables_predictoras == ["a", "b"]
 
 
 def test_cerrar_sesion_no_deja_nada_para_el_siguiente_usuario(sesion, monkeypatch):
