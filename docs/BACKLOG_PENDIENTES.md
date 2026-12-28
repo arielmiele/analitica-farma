@@ -28,6 +28,7 @@ Abierto el 21/12/2026, después de cerrar ST-1 a ST-6 ([BACKLOG_STREAMLIT.md](BA
 | PEN-14 | Configuración a medio editar | J1 | — | sí | Terminado |
 | PEN-15 | Guardado de entrenamientos y reportes | K1 a K3 | — | sí | Terminado |
 | PEN-16 | Auditoría repetida al configurar | L1 | — | no | Terminado |
+| PEN-17 | Textos «localmente» y `id_entidad` vacío en la auditoría | M1 a M3 | — | sí | Terminado |
 
 ## Detalle
 
@@ -120,6 +121,12 @@ Terminado; la decisión está en DECISIONES.md. Vistos al probar PEN-11 con el S
 ### PEN-16 · Auditoría repetida al configurar
 Terminado. Visto al planificar PEN-14 y reproducido al empezar la tarea.
 - **L1** La validación de la variable objetivo corre en cada redibujo y, con hasta 20 % de nulos, repite `ADVERTENCIA_VARIABLE_OBJETIVO_NULOS`.
+
+### PEN-17 · Textos «localmente» y `id_entidad` vacío
+Terminado; la decisión está en DECISIONES.md. Vistos al probar PEN-15 y PEN-16; agregada a pedido del desarrollador.
+- **M1** «Cargar datos» dice «localmente» también con Supabase, en pantalla y en la auditoría.
+- **M2** `SIN_DUPLICADOS` se audita con `id_entidad` `None` en lugar de `N/A`.
+- **M3** La primera vez que se guardaba un dataset, el desplegable se cerraba y escondía la confirmación. Visto al probar la tarea.
 
 ## Fuera de este backlog
 

@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-28 · PEN-17 · Textos «localmente», `id_entidad` vacío y desplegables que se cerraban
+- Qué cambió: «Cargar datos» y el login ya no dicen «local»; las 6 llamadas de auditoría de `limpiador` y `formateador` usan `id_entidad` `N/A`; en «Cargar datos» los avisos van en un contenedor fijo.
+- Por qué: con Supabase los textos eran falsos, en pantalla y en la auditoría, y `None` no seguía el contrato (M1, M2). Al irse los avisos de la carga, lo de abajo cambiaba de lugar y el desplegable de guardar se cerraba, escondiendo su confirmación (M3).
+- Resultado medible: textos de `pages/` que anuncian almacenamiento local, todos → 0; llamadas con `id_entidad=None`, 6 → 0; tests 415 → 420.
+- Riesgo y verificación: `ruff` y `pytest`; en Edge sobre una copia aislada (SQLite, CSV sintético): login, cargar, guardar, abrir lo guardado y eliminar, revisando pantalla y auditoría; la confirmación del primer guardado se ve. Se retiró el hallazgo de `pytest tests/test_ml_correcto.py` solo (caída `0x80000003` en Windows, visto en PEN-3): no se reprodujo en 8 corridas, ni en 3 sobre el código anterior a PEN-15; no se conoce la causa.
+
 ### 2026-12-28 · PEN-16 · Auditoría repetida al configurar
 - Qué cambió: la advertencia de nulos en el objetivo (y el error de esa validación) se audita una vez por objetivo mientras no cambien los datos; `validador` recibe un `es_nuevo(evento)` y el estado recuerda lo ya auditado.
 - Por qué: la página valida en cada redibujo y cada uno dejaba una fila en una tabla de solo altas; confirmar dejaba dos (L1).
@@ -355,13 +361,7 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 
 ## Hallazgos fuera de alcance
 
-Comportamientos detectados durante #4. No se corrigieron: hay un test que fija cada uno como está, salvo donde se indica.
-
-| Hallazgo | Dónde | Efecto |
-|---|---|---|
-| «Cargar datos» dice «localmente» («Guardar localmente», «guardado localmente») también con Supabase, y así queda en la auditoría de `GUARDAR_DATASET` (visto en PEN-15) | `01_Cargar_Datos` | Texto inexacto en la app publicada |
-| `SIN_DUPLICADOS` se audita con `id_entidad` `None` en lugar de `N/A` (visto en PEN-16) | `limpiador.detectar_duplicados` | Una fila con el texto `None` |
-| `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
+Ninguno pendiente. Lo que se detecte fuera del alcance de una tarea se anota acá.
 
 ## Verificación manual después de cada refactor
 

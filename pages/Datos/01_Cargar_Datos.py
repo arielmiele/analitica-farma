@@ -53,7 +53,7 @@ def borrar_dataset(ds):
         accion="ELIMINAR_DATASET",
         entidad="carga_datos",
         id_entidad=str(ds['id_dataset']),
-        detalles=f"Dataset '{ds['nombre']}' eliminado del almacenamiento local.",
+        detalles=f"Dataset '{ds['nombre']}' eliminado.",
         id_sesion=id_sesion
     )
 
@@ -89,13 +89,13 @@ def cargar_guardado(seleccion, dataset_id):
         auditar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
         return
     estado.cargar_dataset(df, seleccion, 'existente', datetime.now())
-    estado.guardar_aviso('carga', 'success', f"Dataset '{seleccion}' cargado localmente.")
+    estado.guardar_aviso('carga', 'success', f"Dataset '{seleccion}' cargado.")
     log_audit(
         usuario=str(usuario_id),
         accion="CARGA_LOCAL",
         entidad="carga_datos",
         id_entidad=str(dataset_id),
-        detalles=f"Dataset '{seleccion}' cargado desde almacenamiento local.",
+        detalles=f"Dataset '{seleccion}' cargado desde los guardados.",
         id_sesion=id_sesion
     )
 
@@ -121,7 +121,7 @@ def confirmar_reemplazo(etiqueta, key, que_cambia, al_confirmar, **opciones):
 
 abrir_paso("cargar")
 
-st.write("Cargar los datos del análisis: subir un archivo CSV nuevo o abrir un dataset guardado localmente.")
+st.write("Cargar los datos del análisis: subir un archivo CSV nuevo o abrir un dataset guardado.")
 
 # Sin caché: cada carga se audita y queda a nombre de la sesión que la hace
 def procesar_archivo_csv(uploaded_file, **kwargs):
@@ -167,12 +167,15 @@ def procesar_archivo_csv(uploaded_file, **kwargs):
 st.header("1. Selección del origen de datos")
 tipo_carga = st.selectbox(
     "Origen de los datos:",
-    options=["Seleccionar una opción...", "Subir archivo CSV", "Seleccionar dataset guardado localmente"],
+    options=["Seleccionar una opción...", "Subir archivo CSV", "Seleccionar dataset guardado"],
     index=0,
-    help="Se puede subir un archivo CSV o abrir un dataset guardado localmente."
+    help="Se puede subir un archivo CSV o abrir un dataset guardado."
 )
 st.divider()
-mostrar_avisos('carga')
+# Los avisos van en un contenedor: si no, al irse corren de lugar lo que sigue y los
+# desplegables se cierran solos, escondiendo el mensaje que acaban de recibir
+with st.container():
+    mostrar_avisos('carga')
 
 if tipo_carga == "Subir archivo CSV":
     st.header("2. Subir archivo CSV")
@@ -183,9 +186,9 @@ if tipo_carga == "Subir archivo CSV":
     )
     st.divider()
 
-elif tipo_carga == "Seleccionar dataset guardado localmente":
-    # Sección de selección de datasets almacenados localmente
-    st.header("2. Selección de dataset local")
+elif tipo_carga == "Seleccionar dataset guardado":
+    # Sección de selección de datasets guardados
+    st.header("2. Selección de dataset guardado")
     datasets = listar_datasets(id_usuario=usuario_id if isinstance(usuario_id, int) else None)
     if datasets:
         opciones = {f"{ds['nombre']} ({ds['id_dataset'][:8]}...)": ds['id_dataset'] for ds in datasets}
@@ -196,7 +199,7 @@ elif tipo_carga == "Seleccionar dataset guardado localmente":
                 partial(cargar_guardado, seleccion, opciones[seleccion]), width="stretch",
             )
     else:
-        st.info("No hay datasets guardados localmente para este usuario.")
+        st.info("No hay datasets guardados para este usuario.")
     st.divider()
 
 # 3. Vista previa del dataset cargado
@@ -211,12 +214,12 @@ if estado.df is not None:
         st.write(f"- **Filas:** {df.shape[0]}  |  **Columnas:** {df.shape[1]}")
         st.dataframe(df.head(10), width="stretch", hide_index=True, alt="Primeras filas del dataset cargado")
         st.divider()
-        # Opción para guardar el dataset cargado localmente
+        # Opción para guardar el dataset cargado
         if tipo_carga == "Subir archivo CSV":
-            with st.expander("Guardar dataset localmente", icon=":material/save:", expanded=False):
+            with st.expander("Guardar dataset", icon=":material/save:", expanded=False):
                 nombre_dataset = st.text_input("Nombre del dataset", value=estado.filename or "")
                 descripcion_dataset = st.text_area("Descripción", value="")
-                guardar_btn = st.button("Guardar localmente", width="stretch", disabled=not nombre_dataset)
+                guardar_btn = st.button("Guardar", width="stretch", disabled=not nombre_dataset)
                 if guardar_btn:
                     id_usuario_creador = estado.usuario_id or 1
                     df = estado.df
@@ -233,21 +236,22 @@ if estado.df is not None:
                         except ErrorDeOperacion as e:
                             informar_fallo("ERROR_GUARDAR_DATASET", nombre_dataset, e)
                         else:
-                            st.success("Dataset guardado exitosamente en almacenamiento local.")
+                            st.success("Dataset guardado exitosamente.")
                             log_audit(
                                 usuario=str(usuario_id),
                                 accion="GUARDAR_DATASET",
                                 entidad="carga_datos",
                                 id_entidad=nombre_dataset,
-                                detalles="Dataset guardado localmente.",
+                                detalles="Dataset guardado.",
                                 id_sesion=id_sesion
                             )
                     else:
                         st.error("No hay datos cargados para guardar.")
 
-        # Mostrar datasets disponibles localmente (listado y opción de eliminar)
-        mostrar_avisos('datasets')
-        with st.expander("Datasets guardados localmente", icon=":material/folder_open:", expanded=False):
+        # Mostrar los datasets guardados (listado y opción de eliminar)
+        with st.container():
+            mostrar_avisos('datasets')
+        with st.expander("Datasets guardados", icon=":material/folder_open:", expanded=False):
             id_usuario_creador = estado.usuario_id
             datasets = listar_datasets(id_usuario=id_usuario_creador)
             if datasets:
@@ -266,7 +270,7 @@ if estado.df is not None:
                         al_confirmar=partial(borrar_dataset, ds),
                     )
             else:
-                st.info("No hay datasets guardados localmente para este usuario.")
+                st.info("No hay datasets guardados para este usuario.")
     # Botones de acción al final de la página
     st.divider()
     confirmar_reemplazo("Cargar un dataset diferente", "soltar_dataset", "Cambiar de dataset", soltar_dataset,

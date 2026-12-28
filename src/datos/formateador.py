@@ -20,7 +20,7 @@ def persistir_dataframe(df, estado: MutableMapping, id_sesion, usuario):
         log_audit(
             accion="PERSISTIR_DATAFRAME",
             entidad="formateador",
-            id_entidad=None,
+            id_entidad="N/A",
             detalles="DataFrame actualizado en memoria correctamente.",
             id_sesion=id_sesion,
             usuario=usuario
@@ -33,7 +33,7 @@ def persistir_dataframe(df, estado: MutableMapping, id_sesion, usuario):
         log_audit(
             accion="ERROR_PERSISTIR_DATAFRAME",
             entidad="formateador",
-            id_entidad=None,
+            id_entidad="N/A",
             detalles=f"Error al actualizar el DataFrame en memoria: {str(e)}",
             id_sesion=id_sesion,
             usuario=usuario

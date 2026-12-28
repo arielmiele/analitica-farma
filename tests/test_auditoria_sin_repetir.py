@@ -92,12 +92,12 @@ def test_el_mensaje_de_dataset_cargado_sigue_visible(monkeypatch, auditoria):
                         lambda **_: [{"nombre": "uno", "id_dataset": "abcdefgh123", "descripcion": ""}])
     monkeypatch.setattr(datasets_db, "cargar_dataset_fisico", lambda _: DF)
     pagina = _pagina("Datos/01_Cargar_Datos.py")
-    pagina.selectbox[0].select("Seleccionar dataset guardado localmente").run()
+    pagina.selectbox[0].select("Seleccionar dataset guardado").run()
 
     next(b for b in pagina.button if b.label == "Cargar dataset seleccionado").click().run()
 
     assert not pagina.exception
-    assert any("cargado localmente" in s.value for s in pagina.success)
+    assert any("cargado" in s.value for s in pagina.success)
 
 
 @pytest.fixture
@@ -304,3 +304,24 @@ def test_un_error_al_validar_el_objetivo_se_registra_una_vez(monkeypatch, audito
     _redibujar(_elegir_variables(monkeypatch, borrador_tipo="clasificacion", borrador_objetivo="listas"))
 
     assert _acciones(auditoria).count("ERROR_VALIDAR_VARIABLE_OBJETIVO") == 1
+
+
+def _lugar_de_los_desplegables(pagina):
+    return {nodo.label: indice for indice, nodo in pagina.main.children.items() if nodo.type == "expander"}
+
+
+@pytest.mark.parametrize("seccion", ["carga", "datasets"])
+def test_los_desplegables_de_carga_no_se_mueven_cuando_se_van_los_avisos(monkeypatch, auditoria, seccion):
+    # Si cambian de lugar, el navegador los trata como nuevos, los cierra y esconde lo que dicen adentro
+    monkeypatch.setattr(datasets_db, "listar_datasets", lambda **k: [])
+    pagina = AppTest.from_file(str(PAGINAS / "Datos/01_Cargar_Datos.py"), default_timeout=60)
+    for clave, valor in {"usuario_id": 7, "id_sesion": "s", "df": DF, "filename": "x.csv",
+                         f"avisos_{seccion}": [("success", "Listo."), ("info", "Otro.")]}.items():
+        pagina.session_state[clave] = valor
+    pagina.run()
+    con_avisos = _lugar_de_los_desplegables(pagina)
+
+    pagina.run()
+
+    assert not pagina.success
+    assert con_avisos and _lugar_de_los_desplegables(pagina) == con_avisos
