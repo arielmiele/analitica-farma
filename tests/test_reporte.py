@@ -111,9 +111,11 @@ def test_sin_archivo_cargado_el_pdf_conserva_un_nombre_corto(monkeypatch):
 
 def test_la_pagina_de_reporte_usa_el_archivo_cargado_y_el_criterio_elegido(monkeypatch):
     # Sin esto, un secrets.toml local podría mandar el reporte a Supabase
-    monkeypatch.setattr(generador, "guardar_reporte", lambda **campos: "reporte-test")
+    guardado = {}
+    monkeypatch.setattr(generador, "guardar_reporte", lambda **campos: guardado.update(campos) or "reporte-test")
     pagina = AppTest.from_file(PAGINA, default_timeout=60)
     pagina.session_state["filename"] = "lotes.csv"
+    pagina.session_state["resultados_benchmarking"] = {"id": 4, "tipo_problema": "regresion", "modelos_exitosos": []}
     pagina.session_state["modelo_recomendado"] = {
         "modelo_recomendado": {"nombre": "Regresion Lineal", "metricas": {"r2": 0.9}},
         "criterio_usado": "rmse",
@@ -128,6 +130,7 @@ def test_la_pagina_de_reporte_usa_el_archivo_cargado_y_el_criterio_elegido(monke
     texto = _texto(resultado["pdf_bytes"])
     assert "Dataset: lotes.csv" in texto
     assert "rmse" in texto
+    assert guardado["id_benchmarking"] == 4
     assert re.fullmatch(r"Reporte_lotes_\d{8}_\d{6}\.pdf", resultado["nombre_archivo"])
 
 

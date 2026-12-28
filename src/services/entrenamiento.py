@@ -43,10 +43,13 @@ def plan_de_entrenamiento(
     }
 
 
-def entrenar(df: pd.DataFrame, plan: dict, id_usuario: int, usuario, id_sesion: str, al_avanzar=None):
+def entrenar(
+    df: pd.DataFrame, plan: dict, id_usuario: int, usuario, id_sesion: str, al_avanzar=None, nombre_dataset=None
+):
     """
     Guarda la configuración y entrena los modelos según el plan.
     `al_avanzar(hechos, total, texto)` es opcional y se llama antes de cada modelo.
+    `nombre_dataset` es el archivo cargado, para el historial.
 
     Returns:
         tuple: (resultados del benchmarking, qué se hizo con las columnas de fecha)
@@ -87,6 +90,7 @@ def entrenar(df: pd.DataFrame, plan: dict, id_usuario: int, usuario, id_sesion: 
             predictoras=config["variables_predictoras"],
             al_avanzar=al_avanzar,
             huella_origen=huella_de_origen(df, config["variables_predictoras"], objetivo),
+            nombre_dataset=nombre_dataset,
         )
     except Exception as e:
         auditar("ERROR_BENCHMARKING", f"Error al ejecutar benchmarking: {e}")

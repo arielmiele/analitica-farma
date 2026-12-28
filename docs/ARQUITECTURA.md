@@ -37,8 +37,8 @@ Reglas:
 
 1. `01_Cargar_Datos` lee el CSV y deja el DataFrame en el estado de sesión.
 2. `02`, `03` y `04` validan, analizan y configuran. La configuración se guarda en `configuraciones_modelo`.
-3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar entrenamiento» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64; cada uno es un `Pipeline` de imputación, escalado y estimador) y la huella de los datos: solo se recupera con los mismos datos y configuración.
-4. `06` a `09` leen esos resultados. El modelo que se elige en `08` se guarda en `selecciones_modelo` y vuelve con su entrenamiento. `10_Reporte` genera el PDF.
+3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar entrenamiento» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64; cada uno es un `Pipeline` de imputación, escalado y estimador) y la huella de los datos: solo se recupera con los mismos datos y configuración. El mejor modelo va una sola vez, en `modelos_exitosos`. Si no se puede guardar, los resultados siguen en la sesión sin `id` y con un aviso.
+4. `06` a `09` leen esos resultados de la sesión, no de la base. El modelo que se elige en `08` se guarda en `selecciones_modelo` y vuelve con su entrenamiento. `10_Reporte` genera el PDF y guarda en `reportes` sus métricas y el id del entrenamiento, sin datos ni modelos.
 5. La auditoría atraviesa todos los pasos. Los datasets persistidos se guardan como parquet con nombre UUID en `data/datasets/`.
 
 Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_avanzar(hecho, total, texto)` opcional: el dominio informa su avance sin importar Streamlit y la UI lo conecta a una barra (`src/ui/progreso.py`). Sin ese argumento se comportan igual que antes y la auditoría no cambia.

@@ -294,7 +294,7 @@ def test_la_pagina_de_entrenamiento_usa_solo_las_predictoras_elegidas(datos, mon
 
 
 @pytest.mark.parametrize("seleccion, avisa", [(["presion", "linea"], False), (["presion"], True)])
-def test_explicar_solo_avisa_si_cambio_la_seleccion(datos, monkeypatch, seleccion, avisa):
+def test_explicar_solo_avisa_si_cambio_la_seleccion(datos, seleccion, avisa):
     X, y = datos
     df = X[["presion"]].assign(linea=["norte", "sur"] * 50, estado=y)
     codificadas = preprocesamiento.preparar_datos_para_ml(df[["presion", "linea"]], "s", "u")
@@ -302,14 +302,12 @@ def test_explicar_solo_avisa_si_cambio_la_seleccion(datos, monkeypatch, seleccio
     benchmarking = {
         "columnas_entrenamiento": list(codificadas.columns),
         "predictoras_seleccionadas": ["presion", "linea"],
+        "modelos_exitosos": [{"nombre": "m", "modelo_objeto": modelo}],
     }
-    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda *_, **__: benchmarking)
-    monkeypatch.setattr(entrenador, "cargar_modelo_entrenado",
-                        lambda nombre=None, listar=False, **_: {"m": {}} if listar else modelo)
 
     pagina = _pagina(
         "09_Explicar_Modelo.py",
-        df=df, variable_objetivo="estado", variables_predictoras=seleccion,
+        df=df, variable_objetivo="estado", variables_predictoras=seleccion, resultados_benchmarking=benchmarking,
         modelo_recomendado={"modelo_recomendado": {"nombre": "m"}},
     )
     next(b for b in pagina.button if b.label == "Explicar modelo").click().run()

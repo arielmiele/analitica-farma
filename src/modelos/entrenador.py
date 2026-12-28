@@ -13,7 +13,6 @@ from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
 from src.modelos.preprocesamiento import detectar_tipo_problema, preparar_datos, preparar_datos_para_ml
 from src.modelos.particion import PLIEGUES_CV
-from src.errores import ErrorDeOperacion
 from sklearn.base import clone
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import cross_val_score
@@ -202,7 +201,8 @@ def ejecutar_benchmarking(
     metrica_cv: str = 'f1_macro',
     predictoras: Optional[List[str]] = None,
     al_avanzar=None,
-    huella_origen: Optional[str] = None
+    huella_origen: Optional[str] = None,
+    nombre_dataset: Optional[str] = None
 ) -> Dict:
     """
     Ejecuta un benchmarking de múltiples modelos de ML.
@@ -220,10 +220,12 @@ def ejecutar_benchmarking(
         predictoras (list, opcional): Columnas elegidas por el usuario, antes de transformar fechas
         al_avanzar (callable, opcional): al_avanzar(hechos, total, texto) antes de cada modelo y al terminar
         huella_origen (str, opcional): huella de los datos antes de tratar las fechas; se guarda para reconocerlos
+        nombre_dataset (str, opcional): archivo de donde salen los datos, para el historial
         
     Returns:
-        Dict: Resultados del benchmarking
+        Dict: Resultados del benchmarking. Si no se pudo guardar no tiene 'id', y lo dice en 'avisos'
     """
+    inicio = time.time()
     # Detectar tipo de problema si no se especificó
     if tipo_problema is None:
         tipo_problema = detectar_tipo_problema(y)
@@ -272,6 +274,7 @@ def ejecutar_benchmarking(
         'variable_objetivo': y.name,
         'id_dataset': huella_datos(X, y),
         'huella_origen': huella_origen,
+        'nombre_dataset': nombre_dataset,
         'total_filas': len(X),
         'porcentaje_test': test_size * 100,
         # La validación cruzada usa los de entrenamiento; las visualizaciones, los de prueba
@@ -366,8 +369,15 @@ def ejecutar_benchmarking(
         # Guardar el mejor modelo
         resultados['mejor_modelo'] = resultados['modelos_exitosos'][0]
     
-    # Guardar resultados en la base de datos
-    resultados['id'] = guardar_resultados_benchmarking(resultados, id_usuario, id_sesion, usuario, db_path)
+    resultados['duracion_segundos'] = round(time.time() - inicio, 2)
+    try:
+        resultados['id'] = guardar_resultados_benchmarking(resultados, id_usuario, id_sesion, usuario, db_path)
+    except Exception as e:
+        # Ya quedó auditado. Entrenar pudo llevar minutos: los resultados sirven igual para esta sesión
+        resultados['avisos'].append(
+            "El entrenamiento no se pudo guardar: vale para esta sesión, pero al salir se pierde "
+            f"y habrá que volver a entrenar. Detalle: {e}"
+        )
     
     log_audit(
         usuario=usuario,
@@ -424,7 +434,8 @@ def guardar_resultados_benchmarking(
                 resultados=resultados,
                 id_usuario=id_usuario,
                 id_sesion=id_sesion,
-                dataset_nombre=resultados.get("variable_objetivo", ""),
+                dataset_nombre=resultados.get("nombre_dataset") or "",
+                duracion_segundos=resultados.get("duracion_segundos", 0.0),
             )
         except Exception as e:
             # El historial es secundario: el benchmarking ya se guardó y no debe fallar por esto
@@ -441,7 +452,7 @@ def guardar_resultados_benchmarking(
             accion="GUARDAR_BENCHMARKING",
             entidad="entrenador",
             id_entidad=str(benchmarking_id),
-            detalles=f"Resultados de benchmarking guardados en SQLite con ID {benchmarking_id}",
+            detalles=f"Resultados de benchmarking guardados con ID {benchmarking_id}",
             id_sesion=id_sesion
         )
         return benchmarking_id
@@ -461,7 +472,7 @@ def obtener_ultimo_benchmarking(
     db_path: Optional[str] = None
 ) -> Optional[Dict]:
     """
-    Obtiene los resultados del último benchmarking realizado desde SQLite.
+    Obtiene los resultados del último benchmarking realizado.
 
     Args:
         id_usuario (int, opcional): ID del usuario para filtrar
@@ -478,7 +489,7 @@ def obtener_benchmarking_por_id(
     usuario: str
 ) -> Optional[Dict]:
     """
-    Obtiene los resultados de un benchmarking específico por su ID desde SQLite.
+    Obtiene los resultados de un benchmarking específico por su ID.
 
     Args:
         benchmarking_id (int): ID del benchmarking a obtener
@@ -501,66 +512,3 @@ def obtener_benchmarking_por_id(
             id_sesion=id_sesion,
         )
     return resultados
-
-def cargar_modelo_entrenado(modelo_id: Optional[str] = None, listar: bool = False, id_usuario: Optional[int] = None, db_path: Optional[str] = None, id_sesion: str = "", usuario: str = ""):
-    """
-    Lista modelos entrenados disponibles o carga un modelo específico por nombre.
-    Args:
-        modelo_id (str): Nombre del modelo a cargar (opcional)
-        listar (bool): Si True, retorna un diccionario de modelos disponibles
-        id_usuario (int): Filtra por usuario (opcional)
-        db_path (str): Ruta a la base de datos (opcional)
-        id_sesion (str): ID de sesión para trazabilidad
-        usuario (str): Usuario que ejecuta la acción
-    Returns:
-        Si listar: dict {nombre: {'nombre': str, ...}}
-        Si modelo_id: modelo deserializado
-    """
-    try:
-        # Obtener el último benchmarking (puede mejorarse para listar todos)
-        resultados = obtener_ultimo_benchmarking(id_usuario=id_usuario, db_path=db_path)
-        if not resultados:
-            log_audit(
-                usuario=usuario,
-                accion="WARNING_NO_BENCHMARKING",
-                entidad="entrenador",
-                id_entidad="N/A",
-                detalles="No se encontraron resultados de benchmarking.",
-                id_sesion=id_sesion
-            )
-            return {} if listar else None
-        modelos = resultados.get('modelos_exitosos', [])
-        if listar:
-            # Solo los nombres: cargar los modelos audita y tarda
-            return {m['nombre']: {'nombre': m['nombre'], 'score': m.get('score')} for m in modelos if 'nombre' in m}
-        if modelo_id is not None:
-            modelo = next((m for m in modelos if m.get('nombre') == modelo_id), None)
-            if modelo:
-                deserializar_modelos_benchmarking({'modelos_exitosos': [modelo]}, id_sesion=id_sesion, usuario=usuario)
-            if modelo and 'error_carga' in modelo:
-                raise ErrorDeOperacion(modelo['error_carga'])
-            if modelo and 'modelo_objeto' in modelo:
-                return modelo['modelo_objeto']
-            else:
-                log_audit(
-                    usuario=usuario,
-                    accion="ERROR_MODELO_NO_ENCONTRADO",
-                    entidad="entrenador",
-                    id_entidad=modelo_id,
-                    detalles=f"No se encontró el modelo con nombre {modelo_id}.",
-                    id_sesion=id_sesion
-                )
-                return None
-        return None
-    except Exception as e:
-        log_audit(
-            usuario=usuario,
-            accion="ERROR_CARGAR_MODELO_ENTRENADO",
-            entidad="entrenador",
-            id_entidad="N/A",
-            detalles=f"Error en cargar_modelo_entrenado: {str(e)}",
-            id_sesion=id_sesion
-        )
-        if isinstance(e, ErrorDeOperacion):
-            raise
-        raise ErrorDeOperacion(f"No se pudo cargar el modelo entrenado: {e}") from e

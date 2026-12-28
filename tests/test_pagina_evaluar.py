@@ -7,7 +7,7 @@ import pytest
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from streamlit.testing.v1 import AppTest
 
-from src.modelos import entrenador, evaluador, graficos_clasificacion, interpretaciones, modelo_serializer
+from src.modelos import evaluador, graficos_clasificacion, interpretaciones, modelo_serializer
 from src.services import evaluacion
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Machine Learning" / "06_Evaluar_Modelos.py")
@@ -256,15 +256,6 @@ def test_con_una_sola_clase_en_el_test_se_avisa_en_lugar_de_dibujar(auditoria):
     assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]
 
 
-def test_listar_los_modelos_no_los_carga(monkeypatch, auditoria):
-    guardado = {"modelos_exitosos": [{"nombre": "m", "modelo_serializado": "x", "tiene_modelo_objeto": True}]}
-    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda **_: guardado)
-    monkeypatch.setattr(modelo_serializer, "deserializar_modelo", lambda *_, **__: pytest.fail("no debe cargar"))
-
-    assert list(entrenador.cargar_modelo_entrenado(listar=True)) == ["m"]
-    assert auditoria == []
-
-
 def test_solo_se_listan_los_benchmarkings_del_usuario(monkeypatch):
     recibido = {}
     monkeypatch.setattr(evaluacion.evaluador, "listar_benchmarkings",
@@ -278,11 +269,12 @@ def test_solo_se_listan_los_benchmarkings_del_usuario(monkeypatch):
 
 def test_redibujar_explicar_modelo_no_vuelve_a_cargar_modelos(monkeypatch, auditoria):
     guardado = {"modelos_exitosos": [{"nombre": "m", "modelo_serializado": "x", "tiene_modelo_objeto": True}]}
-    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda **_: guardado)
+    monkeypatch.setattr(modelo_serializer, "deserializar_modelo", lambda *_, **__: pytest.fail("no debe cargar"))
     pagina = AppTest.from_file(PAGINA.replace("06_Evaluar_Modelos", "09_Explicar_Modelo"), default_timeout=60)
     pagina.session_state["usuario_id"] = 7
     pagina.session_state["df"] = pd.DataFrame({"a": [1, 2], "y": [0, 1]})
     pagina.session_state["variable_objetivo"] = "y"
+    pagina.session_state["resultados_benchmarking"] = guardado
     pagina.session_state["modelo_recomendado"] = {"modelo_recomendado": {"nombre": "m"}}
     pagina.run()
     auditoria.clear()

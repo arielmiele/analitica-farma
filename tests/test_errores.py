@@ -126,19 +126,20 @@ def test_un_modelo_que_falla_no_arrastra_a_los_demas(ids):
     assert "error_carga" in cargado[1]
 
 
-def test_cargar_modelo_entrenado_lanza_si_falla_la_consulta(monkeypatch):
-    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", MagicMock(side_effect=OSError("sin base")))
+def test_explicar_dice_por_que_no_se_puede_cargar_el_modelo(auditoria):
+    pagina = AppTest.from_file(str(PAGINAS / "Machine Learning" / "09_Explicar_Modelo.py"), default_timeout=60)
+    for clave, valor in {
+        "df": pd.DataFrame({"a": [1, 2], "y": [0, 1]}), "variable_objetivo": "y",
+        "modelo_recomendado": {"modelo_recomendado": {"nombre": "m"}},
+        "resultados_benchmarking": {"modelos_exitosos": [{"nombre": "m", "error_carga": "versión incompatible"}]},
+    }.items():
+        pagina.session_state[clave] = valor
 
-    with pytest.raises(ErrorDeOperacion, match="sin base"):
-        entrenador.cargar_modelo_entrenado(listar=True)
+    next(b for b in pagina.run().button if b.label == "Explicar modelo").click().run()
 
-
-def test_cargar_modelo_entrenado_dice_por_que_un_modelo_no_esta(monkeypatch):
-    resultados = {"modelos_exitosos": [{"nombre": "m", "error_carga": "versión incompatible"}]}
-    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda **_: resultados)
-
-    with pytest.raises(ErrorDeOperacion, match="versión incompatible"):
-        entrenador.cargar_modelo_entrenado("m")
+    assert not pagina.exception
+    assert any("versión incompatible" in e.value for e in pagina.error)
+    assert "ERROR_EXPLICACION" in _acciones(auditoria)
 
 
 def test_un_fallo_del_historial_no_corta_el_guardado_pero_queda_auditado(monkeypatch, ids, auditoria):

@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Guardar menos y no perder un entrenamiento que no se pudo guardar (PEN-15)
+- **Contexto:** Supabase corta cada consulta a los 8 s. Un entrenamiento de 5,4 MB ocupó 2,3 s del servidor (los 5,5 s vistos antes incluían enviarlo y recibirlo de vuelta), así que el límite estaría cerca de 19 MB; es una estimación con un solo caso. Lo que más pesa es RandomForest en regresión (13,8 de 15,8 MB con 5000 × 10) y el mejor modelo se guardaba dos veces. Si el guardado fallaba, se perdía el entrenamiento.
+- **Decisión:** el mejor modelo se guarda una sola vez, Supabase devuelve solo el id y el reporte guarda el id de su entrenamiento en lugar de copiar datos y modelos. Si aun así falla, los resultados siguen en la sesión con un aviso. Explicar usa el entrenamiento de la sesión y no el último de la base, que podía ser otro.
+- **Descartado:** subir el límite en el servidor (el plan gratuito tiene 500 MB en total y pasado el nuevo límite se perdía igual); solo avisar del tamaño (no evita el fallo); comprimir los datos de entrenamiento (pesan poco frente a los modelos).
+- **Consecuencias:** un entrenamiento sin guardar no se recupera al volver a entrar, y su reporte y su elección quedan sin id. Los guardados antes se cargan igual. Las filas anteriores de `reportes` e `historial_ejecuciones` no se corrigen.
+
 ### Lo que se edita en Configurar no vale hasta confirmarlo (PEN-14)
 - **Contexto:** la página escribía el tipo, el objetivo y las predictoras en la sesión mientras se elegían. Al salir sin confirmar, Entrenar usaba lo editado, incluso un tipo «Sin definir», y si el entrenamiento terminaba quedaba como vigente sin el diálogo de descarte ni su auditoría.
 - **Decisión:** un borrador aparte. La configuración vigente solo cambia al confirmar; el borrador se conserva al salir de la página, con un aviso de que falta confirmarlo y «Descartar cambios» para volver al resumen.

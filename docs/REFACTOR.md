@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-28 · PEN-15 · Guardado de entrenamientos y reportes
+- Qué cambió: el mejor modelo se guarda una vez, Supabase devuelve solo el id y el reporte no copia datos ni modelos. Si el guardado falla, el entrenamiento sigue en la sesión con un aviso. Explicar usa el entrenamiento de la sesión. Los reportes guardan `id_benchmarking`; el historial, el archivo y la duración. La auditoría del guardado ya no nombra SQLite.
+- Por qué: un entrenamiento grande podía superar el corte de 8 s de Supabase y perderse, y no se sabía a qué entrenamiento correspondía cada reporte (K1 a K3). Explicar leía el último entrenamiento de la base aunque el de la sesión fuera otro.
+- Resultado medible: con RandomForest como mejor modelo (regresión, 1000 × 20), 6,4 → 3,5 MB (calculado sobre la medición anterior al cambio); tests 403 → 410.
+- Riesgo y verificación: `ruff` y `pytest`; recorrido en Edge sobre una copia aislada (SQLite, CSV sintéticos de 400 filas): regresión y clasificación hasta el reporte, un entrenamiento guardado con el código anterior, y un guardado que falla a propósito. La petición a Supabase se probó con un servidor falso, no con el real.
+- Rompe: desaparece `entrenador.cargar_modelo_entrenado`; `guardar_reporte_local` recibe `id_benchmarking` en lugar de `id_modelo`.
+
 ### 2026-12-27 · PEN-14 · Configuración a medio editar
 - Qué cambió: Configurar edita un borrador y la configuración vigente solo cambia al confirmar. Si el borrador difiere, la página lo avisa, dice cuál sigue vigente y permite descartarlo.
 - Por qué: salir sin confirmar dejaba Entrenar habilitado con lo editado, hasta con tipo «Sin definir» o sin predictoras (J1).
@@ -346,9 +353,7 @@ Comportamientos detectados durante #4. No se corrigieron: hay un test que fija c
 
 | Hallazgo | Dónde | Efecto |
 |---|---|---|
-| Con Supabase, guardar un entrenamiento grande se acerca al corte de 8 s por consulta: 5,4 MB (1000 filas × 163 columnas) tardaron 5,5 s (medido en PEN-11) | `modelos_db._insertar_benchmarking_supabase` | Con un dataset mayor, el guardado puede fallar |
-| Los reportes se guardan sin `id_benchmarking`, y el historial de ejecuciones con duración 0 y el nombre del objetivo en lugar del dataset (visto en PEN-11; igual en SQLite) | `reportes/generador`, `entrenador` | No se sabe a qué entrenamiento corresponde cada reporte |
-| `GUARDAR_BENCHMARKING` dice «guardados en SQLite» también con Supabase (visto en PEN-11) | `entrenador` | Detalle de auditoría inexacto |
+| «Cargar datos» dice «localmente» («Guardar localmente», «guardado localmente») también con Supabase, y así queda en la auditoría de `GUARDAR_DATASET` (visto en PEN-15) | `01_Cargar_Datos` | Texto inexacto en la app publicada |
 | Con un objetivo con hasta 20 % de nulos, `ADVERTENCIA_VARIABLE_OBJETIVO_NULOS` se audita en cada redibujo del paso de variables (visto en PEN-14, por lectura del código) | `04_Configurar_Datos`, `validador.validar_variable_objetivo` | Filas repetidas en `auditoria` |
 | `pytest tests/test_ml_correcto.py` solo cae con `Windows fatal exception 0x80000003` en `test_explicar_solo_avisa_si_cambio_la_seleccion`; la suite completa pasa (visto en PEN-3; ocurre igual en `main` antes del cambio) | `tests/test_ml_correcto.py` | No se puede correr ese archivo aislado en Windows |
 

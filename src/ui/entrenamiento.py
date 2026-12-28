@@ -192,6 +192,7 @@ def ejecutar(df, plan: dict) -> None:
                 usuario=estado.usuario,
                 id_sesion=estado.sesion,
                 al_avanzar=al_avanzar,
+                nombre_dataset=estado.filename,
             )
     except Exception as e:  # el servicio ya lo auditó
         estado.paso_entrenamiento = None  # si no, cada recarga reintentaría

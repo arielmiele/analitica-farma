@@ -36,7 +36,7 @@ def tabla_benchmarkings(previos: list) -> pd.DataFrame:
 def tabla_historial(historial: list) -> pd.DataFrame:
     return pd.DataFrame(historial).rename(columns={
         "id": "ID",
-        "dataset_nombre": "Dataset / Objetivo",
+        "dataset_nombre": "Dataset",
         "tipo_problema": "Tipo",
         "variable_objetivo": "Variable objetivo",
         "modelo_ganador": "Mejor modelo",

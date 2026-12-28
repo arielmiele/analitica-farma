@@ -62,7 +62,6 @@ def _generar():
                 detalles=f"Reporte generado y listo para descarga. Sesión: {id_sesion}",
                 id_sesion=id_sesion
             )
-            # Guardar el reporte localmente
             id_reporte = None
             error_guardar = None
             try:
@@ -78,7 +77,7 @@ def _generar():
                     nombre_archivo=resultado['nombre_archivo'],
                     tipo='PDF',
                     usuario=usuario,
-                    id_modelo=modelo_seleccionado.get('id_modelo', '') if isinstance(modelo_seleccionado, dict) else '',
+                    id_benchmarking=benchmarking.get('id'),
                     id_dataset=nombre_dataset,
                     resultados=resultados_reporte,
                     id_sesion=id_sesion
@@ -90,7 +89,7 @@ def _generar():
                     accion="ERROR_GUARDAR_REPORTE",
                     entidad="reporte_completo",
                     id_entidad=nombre_dataset,
-                    detalles=f"Error al guardar reporte localmente: {str(e)}",
+                    detalles=f"Error al guardar reporte: {str(e)}",
                     id_sesion=id_sesion
                 )
             estado.reporte_generado = True
@@ -116,7 +115,7 @@ if estado.reporte_generado and estado.resultado_reporte:
     id_reporte = estado.id_reporte
     error_guardar = estado.error_guardar
     if id_reporte:
-        st.info(f"Reporte almacenado localmente con ID: {id_reporte}")
+        st.info(f"Reporte guardado con ID: {id_reporte}")
     if error_guardar:
         st.warning(f"No se pudo almacenar el reporte. El PDF se generó correctamente y se puede descargar. Detalle: {error_guardar}")
     st.success("Reporte generado correctamente. Se puede descargar a continuación.")

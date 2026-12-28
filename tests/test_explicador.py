@@ -65,12 +65,15 @@ def test_la_muestra_de_regresion_no_cambia():
 def test_la_pagina_explica_y_dice_que_explica(monkeypatch, n_clases, esperado):
     X, y = _datos(n_clases)
     modelo = _entrenar(LogisticRegression(), X, y)
-    benchmarking = {"columnas_entrenamiento": list(X.columns), "clases": sorted(set(y))}
-    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda *_, **__: benchmarking)
-    monkeypatch.setattr(entrenador, "cargar_modelo_entrenado",
-                        lambda nombre=None, listar=False, **_: {"m": {}} if listar else modelo)
+    benchmarking = {
+        "columnas_entrenamiento": list(X.columns), "clases": sorted(set(y)),
+        "modelos_exitosos": [{"nombre": "m", "modelo_objeto": modelo}],
+    }
+    # El último de la base puede ser otro entrenamiento: se explica el de la sesión
+    monkeypatch.setattr(entrenador, "obtener_ultimo_benchmarking", lambda **_: pytest.fail("no se lee la base"))
     pagina = AppTest.from_file(PAGINA, default_timeout=60)
     for clave, valor in {"df": X.assign(estado=y), "variable_objetivo": "estado",
+                         "resultados_benchmarking": benchmarking,
                          "modelo_recomendado": {"modelo_recomendado": {"nombre": "m"}}}.items():
         pagina.session_state[clave] = valor
 

@@ -217,7 +217,6 @@ def test_explicar_modelo_dibuja_la_explicacion_guardada_sin_recalcular(monkeypat
     from src.ui import explicar_modelo
 
     dibujos = []
-    monkeypatch.setattr(entrenador, "cargar_modelo_entrenado", lambda *a, **k: {"m": object()})
     monkeypatch.setattr(explicar_modelo, "mostrar_grafico_importancias", lambda *a: dibujos.append(a))
     vista = {"modelo_id": "m", "importancias": "tabla", "shap_values": "valores", "clases": None,
              "minoritaria": 0, "alcance": "", "avisos": ["aviso guardado"]}
@@ -226,6 +225,7 @@ def test_explicar_modelo_dibuja_la_explicacion_guardada_sin_recalcular(monkeypat
     pagina = _pagina(
         "Machine Learning/09_Explicar_Modelo.py", df=df, variable_objetivo="y",
         modelo_recomendado={"modelo_recomendado": {"nombre": "m"}}, explicacion_vista=vista,
+        resultados_benchmarking={"modelos_exitosos": [{"nombre": "m"}, {"nombre": "otro"}]},
     )
     _redibujar(pagina)
 
@@ -235,6 +235,5 @@ def test_explicar_modelo_dibuja_la_explicacion_guardada_sin_recalcular(monkeypat
 
     # Con otro modelo elegido, la explicación guardada no corresponde y no se muestra
     pagina.session_state["modelo_recomendado"] = {"modelo_recomendado": {"nombre": "otro"}}
-    monkeypatch.setattr(entrenador, "cargar_modelo_entrenado", lambda *a, **k: {"otro": object()})
     pagina.run()
     assert len(dibujos) == 3
