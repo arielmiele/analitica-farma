@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     hash_password   TEXT    NOT NULL,
     rol             TEXT    NOT NULL DEFAULT 'usuario',
     activo          INTEGER NOT NULL DEFAULT 1,
+    debe_cambiar_password INTEGER NOT NULL DEFAULT 0,
     fecha_creacion  TEXT    NOT NULL
 );
 
@@ -151,6 +152,7 @@ def _init_sqlite(obtener_password_admin) -> None:
     """Inicialización SQLite: crea tablas y usuario admin."""
     with conexion() as conn:
         conn.executescript(_CREATE_TABLES)
+        _agregar_columnas_nuevas_sqlite(conn)
         _crear_usuario_admin_sqlite(conn, obtener_password_admin)
 
 
@@ -169,6 +171,13 @@ def _init_supabase(obtener_password_admin) -> None:
             "rol": "admin",
             "activo": 1,
         }).execute()
+
+
+def _agregar_columnas_nuevas_sqlite(conn) -> None:
+    """CREATE TABLE IF NOT EXISTS no toca una tabla que ya existe: lo agregado después va aparte."""
+    columnas = {fila[1] for fila in conn.execute("PRAGMA table_info(usuarios)")}
+    if "debe_cambiar_password" not in columnas:
+        conn.execute("ALTER TABLE usuarios ADD COLUMN debe_cambiar_password INTEGER NOT NULL DEFAULT 0")
 
 
 def _crear_usuario_admin_sqlite(conn, obtener_password_admin) -> None:

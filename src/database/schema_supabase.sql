@@ -11,8 +11,11 @@ CREATE TABLE IF NOT EXISTS usuarios (
     hash_password   TEXT NOT NULL,
     rol             TEXT NOT NULL DEFAULT 'usuario',
     activo          INTEGER NOT NULL DEFAULT 1,
+    debe_cambiar_password INTEGER NOT NULL DEFAULT 0,
     fecha_creacion  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- Para un proyecto creado antes de que existiera la columna
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS debe_cambiar_password INTEGER NOT NULL DEFAULT 0;
 
 -- Tabla de sesiones
 CREATE TABLE IF NOT EXISTS sesiones (

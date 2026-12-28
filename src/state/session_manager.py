@@ -40,7 +40,8 @@ class SessionManager:
         st.session_state.logged_in = False
     
     @staticmethod
-    def set_user(usuario_id: int, usuario_nombre: str, usuario_rol: str, usuario_email: str):
+    def set_user(usuario_id: int, usuario_nombre: str, usuario_rol: str, usuario_email: str,
+                 debe_cambiar_password: bool = False):
         """
         Guarda los datos mínimos del usuario en la sesión.
         """
@@ -49,6 +50,7 @@ class SessionManager:
         st.session_state.usuario_nombre = usuario_nombre
         st.session_state.usuario_rol = usuario_rol
         st.session_state.usuario_email = usuario_email
+        st.session_state.debe_cambiar_password = debe_cambiar_password
 
     @staticmethod
     def get_user_info() -> dict:
