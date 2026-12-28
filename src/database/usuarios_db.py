@@ -4,7 +4,11 @@ Soporta SQLite (local) y Supabase (cloud) según DB_BACKEND.
 """
 from typing import Optional, Dict
 from src.database.backend import elegir
+from src.database.formatos import ahora_utc
 from src.database.sqlite_conn import conexion
+
+# Sin hash_password: el listado llega hasta la pantalla
+_COLUMNAS_LISTADO = "id, nombre, email, rol, activo, debe_cambiar_password, fecha_creacion"
 
 
 def obtener_usuario_por_email(email: str) -> Optional[Dict]:
@@ -18,6 +22,29 @@ def actualizar_password(id_usuario: int, hash_password: str, *, debe_cambiar: bo
         debe_cambiar (bool): si es temporal, y hay que cambiarla al entrar
     """
     elegir(_actualizar_password_sqlite, _actualizar_password_supabase)(id_usuario, hash_password, int(debe_cambiar))
+
+
+def listar_usuarios() -> list[Dict]:
+    """Todas las cuentas, también las desactivadas, en el orden en que se crearon."""
+    return elegir(_listar_usuarios_sqlite, _listar_usuarios_supabase)()
+
+
+def crear_usuario(nombre: str, email: str, hash_password: str, rol: str) -> int:
+    """
+    Crea una cuenta activa, con una contraseña temporal que hay que cambiar al entrar.
+
+    Returns:
+        int: el id de la cuenta
+    """
+    return elegir(_crear_usuario_sqlite, _crear_usuario_supabase)(nombre, email, hash_password, rol)
+
+
+def actualizar_activo(id_usuario: int, activo: bool) -> None:
+    elegir(_actualizar_activo_sqlite, _actualizar_activo_supabase)(id_usuario, int(activo))
+
+
+def actualizar_rol(id_usuario: int, rol: str) -> None:
+    elegir(_actualizar_rol_sqlite, _actualizar_rol_supabase)(id_usuario, rol)
 
 
 def cargar_credentials_para_auth() -> Dict:
@@ -46,6 +73,30 @@ def _actualizar_password_sqlite(id_usuario, hash_password, debe_cambiar) -> None
             "UPDATE usuarios SET hash_password = ?, debe_cambiar_password = ? WHERE id = ?",
             (hash_password, debe_cambiar, id_usuario),
         )
+
+
+def _listar_usuarios_sqlite() -> list[Dict]:
+    with conexion() as conn:
+        return [dict(fila) for fila in conn.execute(f"SELECT {_COLUMNAS_LISTADO} FROM usuarios ORDER BY id")]
+
+
+def _crear_usuario_sqlite(nombre, email, hash_password, rol) -> int:
+    with conexion() as conn:
+        return conn.execute(
+            """INSERT INTO usuarios (nombre, email, hash_password, rol, activo, debe_cambiar_password, fecha_creacion)
+               VALUES (?, ?, ?, ?, 1, 1, ?)""",
+            (nombre, email, hash_password, rol, ahora_utc()),
+        ).lastrowid
+
+
+def _actualizar_activo_sqlite(id_usuario, activo) -> None:
+    with conexion() as conn:
+        conn.execute("UPDATE usuarios SET activo = ? WHERE id = ?", (activo, id_usuario))
+
+
+def _actualizar_rol_sqlite(id_usuario, rol) -> None:
+    with conexion() as conn:
+        conn.execute("UPDATE usuarios SET rol = ? WHERE id = ?", (rol, id_usuario))
 
 
 def _cargar_credentials_sqlite() -> Dict:
@@ -81,6 +132,34 @@ def _actualizar_password_supabase(id_usuario, hash_password, debe_cambiar) -> No
     get_client().table("usuarios") \
         .update({"hash_password": hash_password, "debe_cambiar_password": debe_cambiar}) \
         .eq("id", id_usuario).execute()
+
+
+def _listar_usuarios_supabase() -> list[Dict]:
+    from src.database.supabase_conn import get_client
+    return get_client().table("usuarios").select(_COLUMNAS_LISTADO).order("id").execute().data
+
+
+def _crear_usuario_supabase(nombre, email, hash_password, rol) -> int:
+    from src.database.supabase_conn import get_client
+    result = get_client().table("usuarios").insert({
+        "nombre": nombre,
+        "email": email,
+        "hash_password": hash_password,
+        "rol": rol,
+        "activo": 1,
+        "debe_cambiar_password": 1,
+    }).execute()
+    return result.data[0]["id"]
+
+
+def _actualizar_activo_supabase(id_usuario, activo) -> None:
+    from src.database.supabase_conn import get_client
+    get_client().table("usuarios").update({"activo": activo}).eq("id", id_usuario).execute()
+
+
+def _actualizar_rol_supabase(id_usuario, rol) -> None:
+    from src.database.supabase_conn import get_client
+    get_client().table("usuarios").update({"rol": rol}).eq("id", id_usuario).execute()
 
 
 def _cargar_credentials_supabase() -> Dict:

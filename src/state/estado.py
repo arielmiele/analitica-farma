@@ -61,6 +61,7 @@ class Estado:
     usuario_email = _Clave()
     debe_cambiar_password = _Clave(False)  # entró con una contraseña temporal
     id_sesion = _Clave()
+    password_temporal = _Clave()  # (correo, contraseña) recién generada; se borra al mostrarla
 
     # Dataset activo
     df = _Clave()
