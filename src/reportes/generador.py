@@ -6,7 +6,7 @@ import re
 from datetime import datetime
 
 from src.database.reportes_db import guardar_reporte
-from src.reportes import secciones
+from src.reportes import ficha, secciones
 from src.reportes.pdf import _PDF
 
 
@@ -56,6 +56,8 @@ def generar_reporte_completo(
     secciones.interpretabilidad_shap(pdf, interpretabilidad, usuario, imagenes)
     pdf.ln(4)
     secciones.conclusiones(pdf, calidad_datos, benchmarking)
+    pdf.ln(4)
+    ficha.reproducibilidad(pdf, benchmarking, modelo_seleccionado)
 
     pdf_bytes = bytes(pdf.output())
     return {"nombre_archivo": nombre_archivo, "pdf_bytes": pdf_bytes}

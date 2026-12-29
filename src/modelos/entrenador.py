@@ -14,6 +14,7 @@ from src.config.ajustes import SEMILLA
 from src.modelos import criterios
 from src.modelos.preprocesamiento import detectar_tipo_problema, preparar_datos, preparar_datos_para_ml
 from src.modelos.particion import PLIEGUES_CV
+from src.modelos.reproducibilidad import ficha_de_entrenamiento
 from sklearn.base import clone
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import cross_validate
@@ -193,7 +194,8 @@ def ejecutar_benchmarking(
     predictoras: Optional[List[str]] = None,
     al_avanzar=None,
     huella_origen: Optional[str] = None,
-    nombre_dataset: Optional[str] = None
+    nombre_dataset: Optional[str] = None,
+    fechas: Optional[Dict] = None
 ) -> Dict:
     """
     Ejecuta un benchmarking de múltiples modelos de ML.
@@ -212,6 +214,7 @@ def ejecutar_benchmarking(
         al_avanzar (callable, opcional): al_avanzar(hechos, total, texto) antes de cada modelo y al terminar
         huella_origen (str, opcional): huella de los datos antes de tratar las fechas; se guarda para reconocerlos
         nombre_dataset (str, opcional): archivo de donde salen los datos, para el historial
+        fechas (dict, opcional): cómo se trataron las columnas de fecha, para la ficha de reproducibilidad
         
     Returns:
         Dict: Resultados del benchmarking. Si no se pudo guardar no tiene 'id', y lo dice en 'avisos'
@@ -283,6 +286,7 @@ def ejecutar_benchmarking(
         'columnas_entrenamiento': X_preprocesado.columns.tolist(),
         'tiene_label_encoder': le is not None,
         'metrica_cv': metrica_cv,
+        'ficha': ficha_de_entrenamiento(fechas),
         'avisos': avisos,
         'predictoras_seleccionadas': list(predictoras or X.columns)
     }
