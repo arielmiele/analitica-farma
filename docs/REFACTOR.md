@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-29 · PEN-27 · Errores del recorrido de la interfaz
+- Qué cambió: la heterocedasticidad se mide a lo largo de las predicciones; los identificadores de texto no se preseleccionan; Validación cruzada explica por qué su puntaje difiere; el aviso de nulos y los plurales se leen como texto normal.
+- Por qué: un recorrido de todas las páginas mostró una conclusión estadística errónea, el lote usado como predictora y texto técnico a la vista.
+- Resultado medible: falsos avisos de heterocedasticidad con varianza constante, de 200 de 200 a alrededor del 5 % esperado del test.
+- Riesgo y verificación: cambian las predictoras sugeridas en datasets con columnas de texto casi sin repetidos. `ruff` y `pytest` (547 tests) en verde.
+
 ### 2026-12-29 · PEN-26 · Predecir con datos nuevos
 - Qué cambió: página nueva (paso 11, opcional) que aplica el modelo elegido a un CSV y permite descargar las predicciones con sus observaciones. Cada entrenamiento guarda cómo se codificó cada predictora (`src/modelos/codificacion.py`).
 - Por qué: no había forma de usar el modelo elegido, y repetir la codificación deduciéndola del archivo nuevo daba predicciones equivocadas sin aviso.

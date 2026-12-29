@@ -4,6 +4,15 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Heterocedasticidad, identificadores de texto y puntajes de validación cruzada (PEN-27)
+- **Contexto:** Evaluar agrupaba los residuos ordenados por su propio valor y avisaba heterocedasticidad casi siempre (200 de 200 casos con varianza constante). Un texto distinto en cada fila, como el lote, quedaba preseleccionado como predictora. Validación cruzada muestra un puntaje distinto del entrenamiento sin decir por qué.
+- **Decisión:**
+  - Test de Levene (p < 0,05) sobre cinco grupos ordenados por el valor predicho; con menos de 10 filas no se evalúa.
+  - Un texto con 95 % o más de valores distintos, sin contar filas repetidas, no se preselecciona; se puede agregar a mano. Solo se evalúa con 20 valores o más.
+  - La página explica que sus particiones son otras y que el ranking usa el puntaje del entrenamiento.
+- **Descartado:** corregir solo el orden y mantener el cociente de varianzas (24 % de falsos positivos con 80 filas, 63 % con 40; Levene, 4 % y 3 % en la misma simulación); exigir 100 % de valores distintos (un lote repetido lo deja pasar); marcar también los enteros sin repetir (puede ser una medición); usar en la página las particiones del entrenamiento (coinciden solo con 5 folds y sin mezclar depende del orden del archivo).
+- **Consecuencias:** una columna de texto libre tampoco se preselecciona. Las configuraciones ya confirmadas no cambian.
+
 ### Cómo se predice con datos nuevos (PEN-26)
 - **Contexto:** el modelo guardado incluye la imputación y el escalado, pero no la codificación previa, que se deducía de los datos. Aplicada a un CSV nuevo fallaba sin aviso: si solo traía la línea L3, L3 pasaba a ser la categoría de referencia y se predecía como L1 (20 en lugar de 120 en la prueba).
 - **Decisión:**
