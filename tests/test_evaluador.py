@@ -112,6 +112,18 @@ def test_la_interpretacion_del_auc(auc, calificacion):
 def test_la_interpretacion_de_residuos_avisa_el_sesgo():
     residuos = np.random.default_rng(0).normal(loc=5, scale=1, size=100)
 
-    texto = interpretaciones.generar_interpretacion_residuos(residuos)
+    texto = interpretaciones.generar_interpretacion_residuos(residuos, np.arange(100))
 
     assert "**subestimar**" in texto
+
+
+@pytest.mark.parametrize("crece, esperado", [(False, "**No hay evidencia"), (True, "Hay **evidencia")])
+def test_la_heterocedasticidad_se_mide_a_lo_largo_de_las_predicciones(crece, esperado):
+    rng = np.random.default_rng(0)
+    predicciones = rng.uniform(40, 60, 200)
+    desviacion = (predicciones - 38) / 6 if crece else 2
+    residuos = rng.normal(0, desviacion, 200)
+
+    texto = interpretaciones.generar_interpretacion_residuos(residuos, predicciones)
+
+    assert f"{esperado} de heterocedasticidad**" in texto

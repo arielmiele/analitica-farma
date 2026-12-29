@@ -21,6 +21,7 @@ from src.services.validacion import validar_dataset
 from src.state import flujo
 from src.state.estado import estado
 from src.ui.avisos import mostrar_avisos
+from src.ui.etiquetas import contar
 from src.ui.confirmacion import boton_con_confirmacion, confirmar_accion, mensaje_de_descarte
 from src.ui.flujo import abrir_paso, cerrar_paso
 
@@ -160,13 +161,13 @@ if estado.validacion_realizada:
         st.success("No se detectaron problemas en la estructura de los datos. La validación es correcta.")
         estado.validacion_completa = True
     else:
-        st.error(f"Se detectaron {total_errores} problemas que requieren atención.")
+        st.error(f"Hay {contar(total_errores, 'problema', 'problemas')} para revisar.")
     # Mostrar detalles de errores por tipo
     with st.expander("Problemas de tipos de datos", expanded=len(estado.errores_tipo) > 0):
         if len(estado.errores_tipo) == 0:
             st.info("No se detectaron problemas en los tipos de datos.")
         else:
-            st.write(f"Se encontraron {len(estado.errores_tipo)} problemas:")
+            st.write(f"{contar(len(estado.errores_tipo), 'problema', 'problemas')}:")
             for error in estado.errores_tipo:
                 st.warning(f"**{error['columna']}**: {error['mensaje']}")
                 if 'sugerencia' in error:
@@ -177,7 +178,7 @@ if estado.validacion_realizada:
         else:
             advertencias = problemas(estado.errores_fecha)
             if advertencias:
-                st.write(f"Se encontraron {len(advertencias)} advertencias:")
+                st.write(f"{contar(len(advertencias), 'advertencia', 'advertencias')}:")
             for error in estado.errores_fecha:
                 if error.get('informativo'):
                     st.info(f"**{error['columna']}**: {error['mensaje']}")
@@ -348,7 +349,8 @@ duplicadas = (estado.duplicados_info or {}).get("cantidad", 0)
 avisos = len(problemas(estado.errores_tipo + estado.errores_fecha))
 if avisos or duplicadas:
     st.warning(
-        f"Quedan {avisos} avisos de validación y {duplicadas} filas duplicadas. "
+        f"Pendiente de revisar: {contar(avisos, 'aviso', 'avisos')} de validación y "
+        f"{contar(duplicadas, 'fila duplicada', 'filas duplicadas')}. "
         "Se puede continuar igualmente, pero conviene revisarlos antes de configurar el modelo."
     )
 cerrar_paso("validar")

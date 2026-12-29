@@ -44,7 +44,9 @@ def _residuos(datos: dict, modelo: dict) -> None:
         )
     with col2:
         try:
-            st.markdown(interpretaciones.generar_interpretacion_residuos(datos["y_test"] - datos["y_pred"]))
+            st.markdown(interpretaciones.generar_interpretacion_residuos(
+                datos["y_test"] - datos["y_pred"], datos["y_pred"]
+            ))
         except Exception as e:
             general.informar_error("ERROR_CALCULO_RESIDUOS", modelo, "Error al calcular residuos", e)
 

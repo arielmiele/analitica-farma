@@ -32,3 +32,8 @@ def tipo_de_dato(dtype) -> str:
     if isinstance(dtype, pd.CategoricalDtype):
         return "categoría"
     return "texto"
+
+
+def contar(cantidad: int, singular: str, plural: str) -> str:
+    """contar(1, "fila", "filas") -> '1 fila'."""
+    return f"{cantidad} {singular if cantidad == 1 else plural}"
