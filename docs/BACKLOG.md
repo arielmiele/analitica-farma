@@ -7,7 +7,7 @@ Trabajo posterior a la versión 1.0.0. Los backlogs anteriores están en [histor
 | PEN-21 | Reducir `.gitignore` a las reglas que el proyecto usa | — | no | Terminado |
 | PEN-22 | Anotar qué clave de Supabase usa el despliegue | — | no | Terminado |
 | PEN-23 | Mejorar el criterio para elegir el mejor modelo | — | sí | Terminado |
-| PEN-24 | Test de reproducibilidad del entrenamiento | PEN-23 | no | Pendiente |
+| PEN-24 | Test de reproducibilidad del entrenamiento | PEN-23 | no | Terminado |
 | PEN-25 | Ficha de reproducibilidad en el PDF | PEN-24 | no | Pendiente |
 | PEN-26 | Predecir con datos nuevos usando el modelo elegido | PEN-23 | sí | Pendiente |
 

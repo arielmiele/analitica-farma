@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Qué significa que un entrenamiento sea reproducible (PEN-24)
+- **Contexto:** con la semilla fija, dos entrenamientos iguales daban lo mismo, pero elegir las mismas predictoras en otro orden cambiaba las métricas (en datos sintéticos, el F1 macro de prueba de RandomForest pasó de 0,55 a 0,37). Los árboles sortean y desempatan columnas por posición. La app, en cambio, lo trata como la misma configuración.
+- **Decisión:** las predictoras se ordenan por nombre antes de entrenar, el mismo criterio de la huella de los datos. El test exige igualdad exacta. El alcance es: mismo archivo, con las filas en el mismo orden, misma configuración y mismas versiones de las librerías.
+- **Descartado:** el orden de las columnas del CSV (moverlas cambiaba el resultado); no corregir y solo anotarlo; comparar con tolerancia, que hay que justificar y puede ocultar un cambio real.
+- **Consecuencias:** al repetir un entrenamiento anterior, algunas métricas pueden diferir de las guardadas. Las columnas derivadas de fechas y categorías se siguen agregando al final. Con las filas en otro orden cambian la partición y los resultados.
+
 ### Con qué se elige el mejor modelo (PEN-23)
 - **Contexto:** se ordenaba por accuracy o R² de prueba. Accuracy engaña con clases desbalanceadas, y elegir con la prueba infla la métrica informada del ganador. Recomendar ofrecía criterios repetidos: recall ponderado siempre es igual a accuracy, y R², RMSE y MSE de prueba dan el mismo orden.
 - **Decisión:**

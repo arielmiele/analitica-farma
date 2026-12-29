@@ -230,6 +230,10 @@ def ejecutar_benchmarking(
         id_sesion=id_sesion
     )
     
+    # Orden fijo: los árboles sortean y desempatan columnas por posición, así que el orden en que
+    # se eligieron las predictoras cambiaría las métricas
+    X = X[sorted(X.columns, key=str)]
+
     # Preprocesar los datos para que sean compatibles con ML
     X_preprocesado = preparar_datos_para_ml(X, id_sesion, usuario)
     

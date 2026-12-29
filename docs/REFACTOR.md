@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-29 · PEN-24 · Entrenamiento reproducible
+- Qué cambió: las predictoras se ordenan por nombre antes de entrenar y hay un test que entrena tres veces el catálogo completo y exige igualdad exacta.
+- Por qué: el test mostró que elegir las mismas predictoras en otro orden cambiaba las métricas, aunque la app lo trata como la misma configuración.
+- Resultado medible: en datos sintéticos, la diferencia de F1 macro de prueba de RandomForest por el orden pasa de 0,18 a 0; tests 483 → 485; el test nuevo tarda unos 27 s.
+- Riesgo y verificación: el test fallaba antes de corregir, en clasificación y en regresión. A mano, entre procesos distintos, el resultado también fue idéntico. `ruff` y `pytest` en verde.
+- Rompe: al repetir un entrenamiento anterior, algunas métricas pueden diferir de las guardadas.
+
 ### 2026-12-29 · PEN-23 · Criterio para elegir el mejor modelo
 - Qué cambió: los modelos se ordenan por validación cruzada con la métrica elegida al entrenar (`src/modelos/criterios.py`), y Entrenar, Evaluar, Recomendar, el historial y el PDF dicen con qué se eligió. Recomendar ofrece cuatro criterios en clasificación y tres en regresión, todos por validación cruzada. Las métricas de prueba pasan a macro. Un modelo sin puntaje va al final y se avisa. En el gráfico de Entrenar, precision y recall arrancan de mayor a menor. En el PDF, una fila al borde de la página ya no se parte en dos.
 - Por qué: accuracy premia a un modelo que ignora la clase minoritaria, y elegir con los datos de prueba infla la métrica informada. Había criterios que daban siempre el mismo orden y justificaciones que no correspondían a promedios ponderados.
