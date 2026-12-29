@@ -17,6 +17,17 @@ FECHAS_CONVERTIR = "Convertir automáticamente"
 FECHAS_ELIMINAR = "Eliminar columnas de fecha"
 FECHAS_MANTENER = "Mantener como están (podría causar errores)"
 
+# Con más categorías que estas, las menos frecuentes se agrupan
+MAX_CATEGORIAS = 10
+OTROS = "OTROS"
+
+
+def categorias_principales(columna: pd.Series) -> Optional[pd.Index]:
+    """Las más frecuentes si hay que agrupar las demás en «OTROS»; None si entran todas."""
+    if columna.nunique() <= MAX_CATEGORIAS:
+        return None
+    return columna.value_counts().nlargest(MAX_CATEGORIAS).index
+
 
 def detectar_columnas_fecha(X: pd.DataFrame) -> List[str]:
     """Columnas de fecha, ya sea por tipo o porque todos sus textos se leen como fecha."""
@@ -188,11 +199,11 @@ def preparar_datos_para_ml(X: pd.DataFrame, id_sesion: str, usuario: str) -> pd.
             detalles=f"Aplicando one-hot encoding a columna categórica: {columna}",
             id_sesion=id_sesion
         )
-        # Limitar cardinalidad a 10 categorías más frecuentes
-        if X_preprocesado[columna].nunique() > 10:
-            top_categorias = X_preprocesado[columna].value_counts().nlargest(10).index
+        # Un cambio en esta codificación hay que repetirlo en `codificacion`, que la aplica al predecir
+        principales = categorias_principales(X_preprocesado[columna])
+        if principales is not None:
             X_preprocesado[columna] = X_preprocesado[columna].apply(
-                lambda x, top=top_categorias: x if x in top else 'OTROS'
+                lambda x, top=principales: x if x in top else OTROS
             )
         
         # Aplicar one-hot encoding

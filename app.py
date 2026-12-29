@@ -38,7 +38,7 @@ _ICONOS = {
     "cargar": "database_upload", "validar": "wand_stars", "analizar": "analytics",
     "configurar": "check_circle", "entrenar": "model_training", "evaluar": "network_intel_node",
     "validacion_cruzada": "science", "recomendar": "network_intelligence", "explicar": "psychology",
-    "reporte": "report",
+    "reporte": "report", "predecir": "online_prediction",
 }
 
 

@@ -4,7 +4,7 @@ Proyecto final de Licenciatura (aprobado). Este documento describe cómo está o
 
 ## En dos minutos
 
-Aplicación Streamlit. El usuario inicia sesión, carga un CSV, lo valida y configura el problema (variable objetivo y predictoras), entrena un benchmarking de modelos de scikit-learn, los evalúa, recibe una recomendación, los explica y genera un reporte PDF. Cada acción relevante deja una fila en la tabla `auditoria`. La persistencia usa SQLite (por defecto) o Supabase.
+Aplicación Streamlit. El usuario inicia sesión, carga un CSV, lo valida y configura el problema (variable objetivo y predictoras), entrena un benchmarking de modelos de scikit-learn, los evalúa, recibe una recomendación, los explica, genera un reporte PDF y puede predecir con un CSV nuevo. Cada acción relevante deja una fila en la tabla `auditoria`. La persistencia usa SQLite (por defecto) o Supabase.
 
 ## Lo que funciona y se conserva
 
@@ -39,7 +39,8 @@ Reglas:
 2. `02`, `03` y `04` validan, analizan y configuran. La configuración se guarda en `configuraciones_modelo`.
 3. `05_Entrenar_Modelos` entrena solo al pulsar «Iniciar entrenamiento» (`services/entrenamiento`, sin caché) y guarda el benchmarking en `benchmarking_modelos.resultados_completos`, que incluye los modelos serializados (joblib en base64; cada uno es un `Pipeline` de imputación, escalado y estimador) y la huella de los datos: solo se recupera con los mismos datos y configuración. Las predictoras se ordenan por nombre antes de entrenar: el orden en que se eligen no cambia el resultado. Los modelos se ordenan por validación cruzada y los datos de prueba solo informan (`src/modelos/criterios.py`); `ficha` guarda la semilla, las versiones y el tratamiento de fechas con que se entrenó, para el reporte (`src/modelos/reproducibilidad.py`). `regla_orden` guarda con qué métrica, y los entrenamientos que no la tienen son anteriores y conservan su orden por accuracy o R² de prueba. El mejor modelo va una sola vez, en `modelos_exitosos`. Si no se puede guardar, los resultados siguen en la sesión sin `id` y con un aviso.
 4. `06` a `09` leen esos resultados de la sesión, no de la base. El modelo que se elige en `08` se guarda en `selecciones_modelo` y vuelve con su entrenamiento. `10_Reporte` genera el PDF y guarda en `reportes` sus métricas y el id del entrenamiento, sin datos ni modelos.
-5. La auditoría atraviesa todos los pasos. Los datasets persistidos se guardan como parquet con nombre UUID en `data/datasets/`.
+5. `11_Predecir` aplica el modelo elegido a un CSV nuevo. `codificacion`, guardada con el entrenamiento, dice el tipo, el formato de fecha y las categorías de cada predictora: el archivo se lee como texto y no se deduce nada de él. Un cambio en `preprocesamiento.preparar_datos_para_ml` hay que repetirlo en `src/modelos/codificacion.py`; un test compara las dos matrices. Las predicciones quedan en la sesión, no en la base.
+6. La auditoría atraviesa todos los pasos. Los datasets persistidos se guardan como parquet con nombre UUID en `data/datasets/`.
 
 Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_avanzar(hecho, total, texto)` opcional: el dominio informa su avance sin importar Streamlit y la UI lo conecta a una barra (`src/ui/progreso.py`). Sin ese argumento se comportan igual que antes y la auditoría no cambia.
 
@@ -49,7 +50,7 @@ Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_a
 
 | Pieza | Qué hace |
 | --- | --- |
-| `src/state/flujo.py` | Los 10 pasos, qué paso necesita a cuál, cuáles son opcionales y qué cuenta como hecho (`hecho`, `faltante`, `siguiente`, `trabajo_hecho_desde`). Es la única fuente: la usan el menú, el encabezado y los avisos de descarte |
+| `src/state/flujo.py` | Los 11 pasos, qué paso necesita a cuál, cuáles son opcionales y qué cuenta como hecho (`hecho`, `faltante`, `siguiente`, `trabajo_hecho_desde`). Es la única fuente: la usan el menú, el encabezado y los avisos de descarte |
 | `src/ui/menu.py` | Menú con el progreso, los pasos bloqueados y el botón «Continuar» siempre a la vista |
 | `src/ui/flujo.py` | `abrir_paso` (título, posición y bloqueo si falta el paso previo) y `cerrar_paso` (pie con «← anterior», «siguiente →» y «Omitir lo opcional») en cada página |
 | `src/ui/pestanas.py` | Pestañas que dibujan solo la visible. Un control dentro de una necesita `key` y `persist_state` para conservar su valor al cambiar de pestaña |
@@ -62,7 +63,7 @@ Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenami
 
 Configurar edita sobre `borrador_tipo`, `borrador_objetivo` y `borrador_predictoras`; `tipo_problema`, `variable_objetivo` y `variables_predictoras` solo cambian al confirmar (`confirmar_configuracion`) o al entrenar con esa misma configuración, así que el resto de la app no ve una edición a medias.
 
-Claves que sostienen que los resultados sobrevivan a navegar: `calidad_datos` (resumen para el reporte, una vez por dataset), `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría. Lo que se audita en cada dibujo se anota con `estado.primera_vez` (una vez por sesión) o `primera_vez_con_estos_datos` (se olvida al cambiar los datos).
+Claves que sostienen que los resultados sobrevivan a navegar: `calidad_datos` (resumen para el reporte, una vez por dataset), `configuracion_confirmada` (con qué configuración valen los modelos), `resultados_benchmarking`, `validacion_cruzada` (resultado por modelo), `explicacion_vista` (lo que se dibuja en Explicar), `predicciones` (las últimas, hasta cambiar de modelo) y `pasos_vistos` (Evaluar y Validación cruzada, que no dejan otro rastro). Las páginas dibujan siempre desde esas claves: volver a una página no recalcula ni repite la auditoría. Lo que se audita en cada dibujo se anota con `estado.primera_vez` (una vez por sesión) o `primera_vez_con_estos_datos` (se olvida al cambiar los datos).
 
 ## Persistencia
 
@@ -107,6 +108,7 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 | `services/recomendacion` (como `Recomendar_Modelo`) | `RECOMENDACION_MODELO`, `SELECCION_MODELO*`, sus errores |
 | `recomendador` | recomendaciones del diagnóstico y `ERROR_RECOMENDAR_MODELO` |
 | `09_Explicar_Modelo`, `explicador` | explicación SHAP |
+| `services/prediccion` (como `Predecir`) | `PREDECIR_DATOS_NUEVOS`, `ERROR_PREDICCION`; no copian valores del archivo |
 | `10_Reporte`, `reportes/pdf` | `GENERAR_REPORTE`, `ERROR_REPORTE`, `ERROR_GUARDAR_REPORTE`, `ERROR_GRAFICO_REPORTE` |
 
 Excepciones en `entidad`: el login exitoso guarda `USUARIO`, y `04_Configurar_Datos` usa `entrenar_modelos` al navegar. Desde #11 algunos módulos conservan el nombre de `entidad` de su archivo de origen: `preprocesamiento` usa `entrenador`, los gráficos `visualizador` y `reportes/pdf` `generador`.
@@ -138,6 +140,7 @@ Aceptados a propósito; el porqué está en [DECISIONES.md](DECISIONES.md).
 - Desactivar una cuenta impide volver a entrar, pero no corta la sesión abierta.
 - No hay recuperación de contraseña por correo: la restablece un administrador. Las cuentas no se borran.
 - La sesión no sobrevive a recargar el navegador.
+- Las predicciones no se guardan: hay que descargarlas.
 - Solo se prueba con Python 3.13.
 
 ## Reglas para código nuevo

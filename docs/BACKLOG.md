@@ -9,7 +9,7 @@ Trabajo posterior a la versión 1.0.0. Los backlogs anteriores están en [histor
 | PEN-23 | Mejorar el criterio para elegir el mejor modelo | — | sí | Terminado |
 | PEN-24 | Test de reproducibilidad del entrenamiento | PEN-23 | no | Terminado |
 | PEN-25 | Ficha de reproducibilidad en el PDF | PEN-24 | sí | Terminado |
-| PEN-26 | Predecir con datos nuevos usando el modelo elegido | PEN-23 | sí | Pendiente |
+| PEN-26 | Predecir con datos nuevos usando el modelo elegido | PEN-23 | sí | Terminado |
 
 PEN-25 y PEN-26 son funcionalidades nuevas, pedidas como excepción a «no agregar funcionalidades».
 

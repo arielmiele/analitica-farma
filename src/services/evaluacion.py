@@ -106,9 +106,9 @@ def datos_de_prueba(resultados: dict, modelo: dict) -> dict | None:
         "y_test": y_test,
         "y_pred": y_pred,
         "clases": clases,
-        "nombres": _nombres_de_clases(clases, resultados.get("clases")),
+        "nombres": nombres_de_clases(clases, resultados.get("clases")),
         "etiquetas_matriz": etiquetas_matriz,
-        "nombres_matriz": _nombres_de_clases(etiquetas_matriz, resultados.get("clases")),
+        "nombres_matriz": nombres_de_clases(etiquetas_matriz, resultados.get("clases")),
         "y_prob": None,
     }
     if resultados["tipo_problema"] == "clasificacion" and hasattr(estimador, "predict_proba"):
@@ -116,7 +116,7 @@ def datos_de_prueba(resultados: dict, modelo: dict) -> dict | None:
     return datos
 
 
-def _nombres_de_clases(clases, originales) -> list[str]:
+def nombres_de_clases(clases, originales) -> list[str]:
     """
     Cómo se llama cada etiqueta. El benchmarking codifica el objetivo como 0, 1, 2…, y guarda los
     nombres originales en ese orden; sin ellos (benchmarkings anteriores) se muestra la etiqueta.

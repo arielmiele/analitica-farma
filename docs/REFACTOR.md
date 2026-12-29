@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-29 · PEN-26 · Predecir con datos nuevos
+- Qué cambió: página nueva (paso 11, opcional) que aplica el modelo elegido a un CSV y permite descargar las predicciones con sus observaciones. Cada entrenamiento guarda cómo se codificó cada predictora (`src/modelos/codificacion.py`).
+- Por qué: no había forma de usar el modelo elegido, y repetir la codificación deduciéndola del archivo nuevo daba predicciones equivocadas sin aviso.
+- Resultado medible: tests 492 → 542; 100.000 filas se predicen en 0,4 s (regresión logística, datos sintéticos).
+- Riesgo y verificación: `ruff` y `pytest`. El entrenamiento no cambia. Con un CSV sintético de fechas, categorías, más de 10 categorías, sí/no y vacíos, los 8 modelos de clasificación predicen lo mismo que al entrenar. Sin cambios en el esquema de la base. No se probó contra el Supabase real.
+- Rompe: los entrenamientos anteriores no sirven para predecir; hay que volver a entrenar.
+
 ### 2026-12-29 · PEN-25 · Ficha de reproducibilidad en el PDF
 - Qué cambió: cada entrenamiento guarda una `ficha` (fecha UTC, semilla, pliegues, versiones y tratamiento de fechas) y el PDF suma la sección «6. Ficha de reproducibilidad» con ella, la huella de los datos, la configuración y los parámetros del modelo elegido.
 - Por qué: el reporte no permitía saber con qué repetir un resultado.
@@ -411,6 +418,7 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 
 ## Hallazgos fuera de alcance
 
+- En Entrenar, «Mantener como están (podría causar errores)» no mantiene las fechas: se convierten igual que con «Convertir automáticamente», solo que las columnas quedan en otro orden (visto en PEN-26).
 - La fecha y hora del entrenamiento (`timestamp`) y la del reporte usan la hora local, no UTC (visto en PEN-25). La ficha de reproducibilidad usa su propia fecha en UTC.
 - Pylance marca errores de tipos en las páginas (24 en `10_Reporte`): `_Clave.__get__` de `src/state/estado.py` no declara qué devuelve. No se encontró un fallo al ejecutar. Probable arreglo, sin probar: declarar `Any`. Además, las funciones piden `usuario: str` y `estado.usuario` devuelve el id o «sistema» (visto en PEN-25).
 
@@ -424,7 +432,7 @@ Con un CSV sintético, nunca con datos reales. Obligatoria tras #8, #9, #10, #11
 4. Entrenar: ya muestra el objetivo y el tipo confirmados, y la barra avanza («Entrenando n de 8: modelo»). Al terminar, volver a la página no reentrena.
 5. Evaluar un modelo: la matriz de confusión usa los nombres de las clases y, con «Normalizar», el texto sigue en cantidades enteras.
 6. Validación cruzada (barra por fases), recomendación y explicar el modelo (barra con las filas de SHAP). Salir de cada página y volver: el resultado sigue ahí, sin recalcular y sin filas nuevas en `auditoria`.
-7. Generar el reporte PDF.
+7. Generar el reporte PDF. Predecir con datos nuevos: con el mismo CSV del entrenamiento ninguna fila queda sin predicción; sin una de las columnas, se rechaza y dice cuál falta. Volver a la página no repite la auditoría.
 8. Volver a Entrenar: se ven los resultados y no se entrena de nuevo.
 9. En Configurar, cambiar una predictora y confirmar: el diálogo lista lo que se descarta; «Cancelar» no cambia nada. En Cargar, «Cargar un dataset diferente» pregunta antes de reemplazar. Sin trabajo hecho, ninguno de los dos pregunta. En Configurar, «Modificar configuración», cambiar algo y salir sin confirmar: Entrenar sigue con lo confirmado; al volver, la edición sigue ahí con un aviso y «Descartar cambios» vuelve al resumen. En Validar, con algo ya configurado, aplicar correcciones, extraer variables y eliminar duplicados dicen qué se descarta.
 10. Consultar la tabla `auditoria`: hay filas de cada paso con `usuario`, `accion`, `entidad` e `id_entidad` en su columna, y ninguna repetida por haber navegado o redibujado.

@@ -1,23 +1,25 @@
 # analitica-farma
 
-Aplicación Streamlit para analizar datos de procesos farmacéuticos: valida un CSV, entrena y compara modelos de machine learning, explica el elegido y genera un reporte PDF. Cada acción relevante queda registrada en una tabla de auditoría.
+Aplicación Streamlit para analizar datos de procesos farmacéuticos: valida un CSV, entrena y compara modelos de machine learning, explica el elegido, genera un reporte PDF y predice con datos nuevos. Cada acción relevante queda registrada en una tabla de auditoría.
 
 Proyecto final de Licenciatura, aprobado.
 
 ## Qué hace
 
-Un flujo guiado de 10 pasos. Cada paso se habilita cuando está hecho el que necesita.
+Un flujo guiado de 11 pasos. Cada paso se habilita cuando está hecho el que necesita.
 
 | Sección | Pasos |
 |---|---|
 | Datos | 1. Cargar datos · 2. Validar datos · 3. Analizar calidad *(opcional)* · 4. Configurar datos |
 | Modelos | 5. Entrenar modelos · 6. Evaluar modelos *(opcional)* · 7. Validación cruzada *(opcional)* · 8. Recomendar modelo · 9. Explicar modelo *(opcional)* |
 | Reporte | 10. Generar reporte |
+| Predicción | 11. Predecir con datos nuevos *(opcional)* |
 
 - **Datos:** CSV de hasta 200 MB; detección de problemas de tipos, fechas y duplicados, con correcciones.
 - **Modelos:** clasificación (8 algoritmos) o regresión (10) con scikit-learn; métricas, matriz de confusión, curvas ROC y Precision-Recall, residuos, validación cruzada y curvas de aprendizaje.
 - **Decisión:** recomendación según el criterio que se elija y explicación con SHAP.
 - **Reporte:** PDF con calidad de datos, modelos evaluados, modelo elegido, interpretabilidad y conclusiones.
+- **Predicción:** aplica el modelo elegido a un CSV nuevo; el resultado se descarga con el motivo de cada fila dudosa o sin predicción.
 
 Cambiar el dataset o la configuración descarta lo que se hizo después, y la aplicación avisa antes.
 

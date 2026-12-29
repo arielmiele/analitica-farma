@@ -4,6 +4,20 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Cómo se predice con datos nuevos (PEN-26)
+- **Contexto:** el modelo guardado incluye la imputación y el escalado, pero no la codificación previa, que se deducía de los datos. Aplicada a un CSV nuevo fallaba sin aviso: si solo traía la línea L3, L3 pasaba a ser la categoría de referencia y se predecía como L1 (20 en lugar de 120 en la prueba).
+- **Decisión:**
+  - Al entrenar se guarda la codificación de cada predictora (tipo, formato de fecha, categorías). El CSV nuevo se lee como texto y se interpreta con ella.
+  - Si falta una columna que el modelo usa, el archivo se rechaza. Las que sobran se ignoran con un aviso.
+  - Una categoría que no estaba al entrenar, un vacío donde no los había (categorías y sí/no), un texto en una columna numérica o una fecha con otro formato dejan esa fila sin predicción, con el motivo. Si había más de 10 categorías, la nueva va a «OTROS» y se marca.
+  - Un número o una fecha sin valor usan la media del entrenamiento, y un valor fuera de rango se predice: las dos filas se marcan.
+  - Las predicciones no se guardan: se descargan, y la auditoría registra el SHA-256 del archivo, el modelo, el entrenamiento y las cantidades, sin copiar valores.
+  - Un entrenamiento anterior pide volver a entrenar.
+  - Las columnas creadas con «Extraer variables» en Validar tienen que venir en el CSV.
+  - Es el paso 11, opcional; el camino obligatorio sigue terminando en el reporte.
+- **Descartado:** completar columnas faltantes con la media; predecir igual lo que no se puede interpretar, o rechazar todo el archivo; no avisar lo que está fuera de rango; una tabla de predicciones o de resúmenes; reconstruir la codificación de los entrenamientos anteriores con su dataset; repetir solas las extracciones de Validar; ubicarla antes del reporte o fuera de los pasos.
+- **Consecuencias:** es una excepción a «no agregar funcionalidades». La codificación está escrita dos veces, al entrenar (`preprocesamiento`) y al predecir (`codificacion`); un test exige que den la misma matriz. Con fechas entre las predictoras, casi todo archivo de otro año queda marcado. Si una columna se convirtió a fecha en Validar no se conoce su formato: se deduce del archivo y, si es dudoso, se avisa.
+
 ### Qué lleva la ficha de reproducibilidad y de cuándo sale (PEN-25)
 - **Contexto:** el reporte no decía con qué repetir un entrenamiento. Se guardaban la huella de los datos, los parámetros y la versión de scikit-learn, pero no la semilla, las demás versiones ni el tratamiento de las fechas, que cambia el orden de las columnas.
 - **Decisión:**

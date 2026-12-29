@@ -11,7 +11,7 @@ from src.state import flujo
 from src.state.estado import estado
 from src.state.session_manager import SessionManager
 
-_SECCIONES = ("Datos", "Modelos", "Reporte")
+_SECCIONES = ("Datos", "Modelos", "Reporte", "Predicción")
 
 
 def _icono(id_paso, siguiente):
@@ -58,8 +58,8 @@ def lo_que_muestra():
 
 def _continuar(paginas, siguiente):
     """El mismo botón en todas las páginas, siempre a la vista: seguir por donde corresponde."""
-    if siguiente.id == flujo.PASOS[-1].id and flujo.hecho(siguiente.id):
-        return  # ya está todo hecho
+    if flujo.hecho(siguiente.id):
+        return  # ya está todo lo obligatorio
     if estado.df is None and siguiente.id == flujo.PASOS[0].id:
         etiqueta = f"Empezar: {siguiente.titulo.lower()}"
     else:

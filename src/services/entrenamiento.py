@@ -5,7 +5,7 @@ Entrena solo cuando se lo llaman: no hay caché, así que redibujar una página 
 import pandas as pd
 
 from src.audit.logger import log_audit
-from src.modelos import configurador, entrenador, preprocesamiento
+from src.modelos import codificacion, configurador, entrenador, preprocesamiento
 from src.modelos.modelo_serializer import huella_datos
 
 
@@ -72,6 +72,10 @@ def entrenar(
         y = df[objetivo]
         columnas_fecha = plan.get("columnas_fecha", [])
         opcion_fecha = plan.get("opcion_fecha", preprocesamiento.FECHAS_MANTENER)
+        # Antes de tratar las fechas: tiene que describir las columnas como vienen en el archivo
+        codificada = codificacion.aprender(
+            X, sin_usar=columnas_fecha if opcion_fecha == preprocesamiento.FECHAS_ELIMINAR else ()
+        )
         X, fechas = preprocesamiento.tratar_fechas(X, columnas_fecha, opcion_fecha)
         configurador.guardar_configuracion_modelo(
             config, id_usuario=usuario, id_sesion=id_sesion, usuario=usuario
@@ -90,6 +94,7 @@ def entrenar(
             huella_origen=huella_de_origen(df, config["variables_predictoras"], objetivo),
             nombre_dataset=nombre_dataset,
             fechas={"opcion": opcion_fecha, "columnas": columnas_fecha} if columnas_fecha else None,
+            codificacion=codificada,
         )
     except Exception as e:
         auditar("ERROR_BENCHMARKING", f"Error al ejecutar benchmarking: {e}")
