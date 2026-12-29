@@ -4,6 +4,15 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Qué lleva la ficha de reproducibilidad y de cuándo sale (PEN-25)
+- **Contexto:** el reporte no decía con qué repetir un entrenamiento. Se guardaban la huella de los datos, los parámetros y la versión de scikit-learn, pero no la semilla, las demás versiones ni el tratamiento de las fechas, que cambia el orden de las columnas.
+- **Decisión:**
+  - La ficha se toma al entrenar y se guarda con el entrenamiento: fecha UTC, semilla, pliegues, fechas y versiones de Python, scikit-learn, numpy, pandas, scipy y joblib.
+  - La huella es la que ya existe, la de las predictoras y el objetivo antes de tratar las fechas.
+  - Un entrenamiento anterior muestra lo que tenga, «No registrado» en el resto y un aviso de que no se asegura repetirlo.
+- **Descartado:** leer semilla y versiones al generar el PDF (pueden no ser las usadas); no mostrar ficha en los anteriores; completarlos con valores actuales; sumar el SHA-256 del CSV (no refleja las correcciones ni existe para los datasets guardados); registrar solo tres librerías o todo `requirements.txt`.
+- **Consecuencias:** la huella solo la calcula la app: se comprueba entrenando de nuevo y comparando dos reportes. La lista de librerías se mantiene a mano. No cubre el sistema operativo, el equipo ni la versión de la app.
+
 ### Qué significa que un entrenamiento sea reproducible (PEN-24)
 - **Contexto:** con la semilla fija, dos entrenamientos iguales daban lo mismo, pero elegir las mismas predictoras en otro orden cambiaba las métricas (en datos sintéticos, el F1 macro de prueba de RandomForest pasó de 0,55 a 0,37). Los árboles sortean y desempatan columnas por posición. La app, en cambio, lo trata como la misma configuración.
 - **Decisión:** las predictoras se ordenan por nombre antes de entrenar, el mismo criterio de la huella de los datos. El test exige igualdad exacta. El alcance es: mismo archivo, con las filas en el mismo orden, misma configuración y mismas versiones de las librerías.

@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-29 · PEN-25 · Ficha de reproducibilidad en el PDF
+- Qué cambió: cada entrenamiento guarda una `ficha` (fecha UTC, semilla, pliegues, versiones y tratamiento de fechas) y el PDF suma la sección «6. Ficha de reproducibilidad» con ella, la huella de los datos, la configuración y los parámetros del modelo elegido.
+- Por qué: el reporte no permitía saber con qué repetir un resultado.
+- Resultado medible: tests 485 → 492.
+- Riesgo y verificación: `ruff` y `pytest`. Los entrenamientos anteriores salen con «No registrado» y un aviso. Sin cambios en el esquema de la base.
+
 ### 2026-12-29 · PEN-24 · Entrenamiento reproducible
 - Qué cambió: las predictoras se ordenan por nombre antes de entrenar y hay un test que entrena tres veces el catálogo completo y exige igualdad exacta.
 - Por qué: el test mostró que elegir las mismas predictoras en otro orden cambiaba las métricas, aunque la app lo trata como la misma configuración.
@@ -405,7 +411,8 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 
 ## Hallazgos fuera de alcance
 
-Ninguno pendiente. Lo que se detecte fuera del alcance de una tarea se anota acá.
+- La fecha y hora del entrenamiento (`timestamp`) y la del reporte usan la hora local, no UTC (visto en PEN-25). La ficha de reproducibilidad usa su propia fecha en UTC.
+- Pylance marca errores de tipos en las páginas (24 en `10_Reporte`): `_Clave.__get__` de `src/state/estado.py` no declara qué devuelve. No se encontró un fallo al ejecutar. Probable arreglo, sin probar: declarar `Any`. Además, las funciones piden `usuario: str` y `estado.usuario` devuelve el id o «sistema» (visto en PEN-25).
 
 ## Verificación manual después de cada refactor
 
