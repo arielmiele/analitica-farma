@@ -199,7 +199,7 @@ def test_benchmarking_entrena_ordena_y_guarda(datos, ids, persistencia, tipo_pro
     assert puntajes == sorted(puntajes, reverse=True)
     assert resultados["mejor_modelo"] is exitosos[0]
     assert resultados["variable_objetivo"] == y.name
-    assert resultados["columnas_entrenamiento"] == ["temperatura", "presion"]
+    assert resultados["columnas_entrenamiento"] == ["presion", "temperatura"]  # por nombre, no como llegaron
     assert len(persistencia) == 1
     assert isinstance(persistencia[0]["X_test"], list)  # se guarda serializado
 
