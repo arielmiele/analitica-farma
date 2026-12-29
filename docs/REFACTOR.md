@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-29 · PEN-22 · Clave de Supabase del despliegue
+- Qué cambió: `DECISIONES.md` deja de tener como pendiente qué clave usa el despliegue: es la clave secreta (`sb_secret_...`).
+- Por qué: la app ya está publicada y el documento decía que no había despliegue.
+- Resultado medible: hechos de Supabase por verificar 1 → 0.
+- Riesgo y verificación: solo documentación; confirmado por el desarrollador en Community Cloud. `ruff` y `pytest` (464 tests) en verde.
+
 ### 2026-12-28 · PEN-21 · `.gitignore` reducido
 - Qué cambió: se quitaron la plantilla de Visual Studio para .NET y las reglas repetidas; se agregó `.claude/settings.local.json`.
 - Por qué: casi nada de la plantilla aplicaba, reglas como `[Bb]in/` o `[Ll]ogs/` podían ocultar un archivo nuevo sin aviso y la configuración local de Claude solo la ignoraba git en una máquina.

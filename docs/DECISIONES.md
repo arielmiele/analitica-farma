@@ -324,11 +324,9 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Hechos de Supabase por verificar
 
-| Qué | Issue |
-|---|---|
-| Qué clave usa realmente el despliegue (el código documenta la `service_role` key). Revisado el 18/12/2026 (#13): no hay despliegue, así que ninguna está en uso; comprobarlo al desplegar | #13 |
+No queda ninguno pendiente. Al verificarlos, se anota aquí el resultado.
 
-Al verificarlos, se anota aquí el resultado.
+Verificado el 29/12/2026 (#13): el despliegue en Community Cloud usa la clave secreta (`sb_secret_...`) y funciona; confirmado por el desarrollador.
 
 Verificado el 14/12/2026 (#2): `auditoria` tenía RLS sin políticas ni triggers; `anon` y `authenticated` no acceden, pero `service_role` y `postgres` se saltan RLS y podían modificar y borrar. Ese día se aplicaron los triggers de `schema_supabase.sql` (migración `auditoria_solo_altas`) y se comprobó que un `UPDATE` falla.
 
