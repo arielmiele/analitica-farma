@@ -297,10 +297,13 @@ def _pagina_usuarios():
 
 
 def test_la_pagina_solo_existe_para_un_admin(base):
-    assert "Usuarios" in [enlace.label for enlace in _app().page_link]
+    def opciones(pagina):
+        return pagina.sidebar.menu_button(key="cuenta").options
+
+    assert any("Usuarios" in o for o in opciones(_app()))
 
     comun = _app(usuario_rol="usuario")
-    assert "Usuarios" not in [enlace.label for enlace in comun.page_link]
+    assert not any("Usuarios" in o for o in opciones(comun))
     with pytest.raises(ValueError):
         comun.switch_page(PAGINA)
 

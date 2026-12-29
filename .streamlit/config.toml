@@ -1,3 +1,11 @@
 [server]
 # En MB. El dataset entero queda en memoria (docs/DECISIONES.md)
 maxUploadSize = 200
+
+# Sin el margen inferior de fábrica (6rem), que le daba scroll al menú en una notebook.
+# Se repite por tema: con [theme.sidebar] solo, la app queda fija en el tema claro.
+[theme.light.sidebar]
+paddingBottom = "1rem"
+
+[theme.dark.sidebar]
+paddingBottom = "1rem"

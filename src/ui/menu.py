@@ -13,6 +13,23 @@ from src.state.session_manager import SessionManager
 
 _SECCIONES = ("Datos", "Modelos", "Reporte", "Predicción")
 
+_SALIR = "salir"
+_OPCIONES_DE_CUENTA = {  # las demás claves son las de `paginas`
+    "mi_cuenta": ":material/manage_accounts: Mi cuenta",
+    "usuarios": ":material/group: Usuarios",
+    _SALIR: ":material/logout: Cerrar sesión",
+}
+
+# El menú va compacto para entrar sin scroll en una notebook; si sobra alto, se separa.
+# El selector se repite para ganarle a la clase con la que Streamlit fija el `gap`.
+_AIRE_EN_VENTANAS_ALTAS = """
+<style>
+@media (min-height: 860px) {
+    .st-key-menu.st-key-menu { gap: 0.75rem; }
+}
+</style>
+"""
+
 
 def _icono(id_paso, siguiente):
     if flujo.faltante(id_paso):
@@ -74,31 +91,46 @@ def mostrar(paginas):
         paginas (dict): st.Page de cada paso (por id), 'inicio', 'mi_cuenta' y, si es administrador, 'usuarios'
     """
     siguiente = flujo.primero_pendiente()
-    with st.sidebar:
+    st.html(_AIRE_EN_VENTANAS_ALTAS)
+    with st.sidebar, st.container(key="menu", gap="xxsmall"):
         st.page_link(paginas["inicio"], label="Analítica Farma", icon=":material/home:")
         _dataset()
         _continuar(paginas, siguiente)
         for seccion in _SECCIONES:
-            st.markdown(f"**{seccion.upper()}**")
+            st.caption(f"**{seccion.upper()}**")
             for datos in flujo.PASOS:
                 if datos.seccion == seccion:
                     _paso(datos.id, paginas, siguiente)
-        st.divider()
-        st.page_link(paginas["mi_cuenta"], label="Mi cuenta", icon=":material/account_circle:")
-        if "usuarios" in paginas:
-            st.page_link(paginas["usuarios"], label="Usuarios", icon=":material/group:")
-        _salida()
+        _cuenta(paginas)
 
 
-def _salida():
+def _usuario():
     usuario = SessionManager.get_user_info()
-    st.caption(f"{usuario['usuario_nombre']} · {usuario['usuario_rol']}")
-    if st.button("Cerrar sesión", key="cerrar_sesion", icon=":material/logout:"):
-        SessionManager.logout()
-        st.rerun()
+    return f"{usuario['usuario_nombre']} · {usuario['usuario_rol']}"
+
+
+def _cuenta(paginas):
+    """Lo que no es parte del flujo, plegado bajo el nombre de quien está conectado."""
+    opciones = [clave for clave in _OPCIONES_DE_CUENTA if clave == _SALIR or clave in paginas]
+    # Un menú y no un st.popover: se cierra solo al elegir, sin tapar el flujo en la página siguiente
+    elegida = st.menu_button(
+        _usuario(), opciones, format_func=_OPCIONES_DE_CUENTA.get, key="cuenta",
+        icon=":material/account_circle:", width="stretch",
+    )
+    if elegida == _SALIR:
+        _salir()
+    elif elegida:
+        st.switch_page(paginas[elegida])
+
+
+def _salir():
+    SessionManager.logout()
+    st.rerun()
 
 
 def mostrar_solo_salida():
     """Con una contraseña temporal no hay a dónde ir: solo cambiarla o salir."""
     with st.sidebar:
-        _salida()
+        st.caption(_usuario())
+        if st.button("Cerrar sesión", key="cerrar_sesion", icon=":material/logout:"):
+            _salir()

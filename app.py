@@ -10,7 +10,8 @@ from src.state.estado import estado
 from src.ui import bienvenida, menu
 
 # Configuración global de la app. Sin page_title: cada pestaña del navegador toma el título de su página
-st.set_page_config(page_icon=":pill:", layout="wide")
+# 320 px de barra: con los 300 de fábrica se corta «11. Predecir con datos nuevos (opcional)»
+st.set_page_config(page_icon=":pill:", layout="wide", initial_sidebar_state=320)
 
 # Antes de tocar la base: define qué backend se usa
 cargar_configuracion()
