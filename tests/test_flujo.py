@@ -1,6 +1,7 @@
 """
 Los pasos del flujo: qué necesita cada uno, cuándo está hecho y cómo se ve en el menú.
 """
+import tomllib
 from importlib import import_module
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -240,3 +241,43 @@ def test_la_base_se_prepara_una_vez_y_no_en_cada_redibujo(app, monkeypatch):
 
     assert not app.exception
     assert preparar.call_count == 1
+
+
+def _cuenta(app):
+    return app.sidebar.menu_button(key="cuenta")
+
+
+@pytest.mark.parametrize(("rol", "opciones"), [
+    ("admin", ["Mi cuenta", "Usuarios", "Cerrar sesión"]),
+    ("usuario", ["Mi cuenta", "Cerrar sesión"]),
+])
+def test_la_cuenta_y_la_salida_van_en_el_desplegable_del_usuario(app, rol, opciones):
+    _con_sesion(app, usuario_rol=rol)
+
+    assert not app.exception
+    assert _cuenta(app).label == f"Ana · {rol}"
+    assert [o.split(": ", 1)[1] for o in _cuenta(app).options] == opciones
+
+
+def test_elegir_en_el_desplegable_abre_la_pagina_o_cierra_la_sesion(app, monkeypatch):
+    monkeypatch.setattr(import_module("src.state.session_manager").sesion.sesiones_db, "cerrar_sesion", MagicMock())
+    _con_sesion(app)
+
+    _cuenta(app).click("mi_cuenta").run()
+
+    assert not app.exception
+    assert any("Mi cuenta" in t.value for t in app.title)
+
+    _cuenta(app).click("salir").run()
+
+    assert not app.exception
+    assert not app.sidebar.menu_button
+
+
+def test_ajustar_el_menu_no_fija_la_app_en_un_solo_tema():
+    """Un color o margen en [theme] o [theme.sidebar] quita la elección entre claro y oscuro."""
+    config = tomllib.loads((Path(__file__).parent.parent / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
+
+    tema = config["theme"]
+    assert set(tema) == {"light", "dark"}
+    assert tema["light"]["sidebar"] == tema["dark"]["sidebar"]
