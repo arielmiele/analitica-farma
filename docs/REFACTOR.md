@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-29 · PEN-23 · Criterio para elegir el mejor modelo
+- Qué cambió: los modelos se ordenan por validación cruzada con la métrica elegida al entrenar (`src/modelos/criterios.py`), y Entrenar, Evaluar, Recomendar, el historial y el PDF dicen con qué se eligió. Recomendar ofrece cuatro criterios en clasificación y tres en regresión, todos por validación cruzada. Las métricas de prueba pasan a macro. Un modelo sin puntaje va al final y se avisa. En el gráfico de Entrenar, precision y recall arrancan de mayor a menor. En el PDF, una fila al borde de la página ya no se parte en dos.
+- Por qué: accuracy premia a un modelo que ignora la clase minoritaria, y elegir con los datos de prueba infla la métrica informada. Había criterios que daban siempre el mismo orden y justificaciones que no correspondían a promedios ponderados.
+- Resultado medible: en 30 casos sintéticos desbalanceados, lo que la prueba exagera el F1 macro del elegido baja de 0,07 a 0,01, con la misma calidad real; el tiempo de entrenar no cambia (14,2 → 14,5 s de validación cruzada con 3000 filas); tests 464 → 483.
+- Riesgo y verificación: un entrenamiento hecho con el código anterior (binaria y regresión) se abre en Entrenar, Evaluar, Recomendar y el PDF con su ganador y sus rótulos; también el caso de una clase con una sola fila. `ruff` y `pytest` en verde. No se probó contra el Supabase real.
+- Rompe: el orden, el mejor modelo y las métricas de clasificación no se comparan con los de entrenamientos anteriores.
+
 ### 2026-12-29 · PEN-22 · Clave de Supabase del despliegue
 - Qué cambió: `DECISIONES.md` deja de tener como pendiente qué clave usa el despliegue: es la clave secreta (`sb_secret_...`).
 - Por qué: la app ya está publicada y el documento decía que no había despliegue.
