@@ -12,7 +12,7 @@ from sklearn.linear_model import LinearRegression, LogisticRegression
 from src.errores import ErrorDeOperacion
 from src.modelos import entrenador, preprocesamiento
 
-METRICAS_CLASIFICACION = {"accuracy", "precision", "recall", "f1", "cv_score_media", "cv_score_std"}
+METRICAS_CLASIFICACION = {"accuracy", "precision_macro", "recall_macro", "f1_macro", "cv_score_media", "cv_score_std"}
 METRICAS_REGRESION = {"r2", "mse", "rmse", "mae", "cv_score_media", "cv_score_std"}
 
 
@@ -184,7 +184,7 @@ def test_entrenar_modelo_que_falla_no_lanza(ids, auditoria):
 
 @pytest.mark.parametrize(
     "tipo_problema, total_modelos, metrica_orden",
-    [("clasificacion", 8, "accuracy"), ("regresion", 10, "r2")],
+    [("clasificacion", 8, "f1_macro"), ("regresion", 10, "r2")],
 )
 def test_benchmarking_entrena_ordena_y_guarda(datos, ids, persistencia, tipo_problema, total_modelos, metrica_orden):
     X, y_reg, y_clf = datos
@@ -193,7 +193,7 @@ def test_benchmarking_entrena_ordena_y_guarda(datos, ids, persistencia, tipo_pro
     resultados = entrenador.ejecutar_benchmarking(X, y, **ids)
 
     exitosos = resultados["modelos_exitosos"]
-    puntajes = [m["metricas"][metrica_orden] for m in exitosos]
+    puntajes = [m["puntajes_cv"][metrica_orden]["media"] for m in exitosos]
     assert resultados["tipo_problema"] == tipo_problema
     assert len(exitosos) == resultados["total_modelos"] == total_modelos
     assert puntajes == sorted(puntajes, reverse=True)

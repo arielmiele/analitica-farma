@@ -1,17 +1,19 @@
 """Vistas de la página de recomendación."""
 import streamlit as st
 
-from src.modelos import graficos_comparacion, tablas
+from src.modelos import criterios, graficos_comparacion, tablas
 from src.services import recomendacion as servicio
 from src.state.estado import estado
 from src.ui import etiquetas
 from src.ui.avisos import mostrar_avisos
+from src.ui.avisos_modelos import mostrar_entrenamiento_anterior
 from src.ui.graficos import mostrar_figura
 
 _AYUDA = """
 ### Recomendar modelo
 
 Analiza los resultados del entrenamiento y recomienda el mejor modelo según el criterio elegido.
+Los criterios se calculan por validación cruzada con los datos de entrenamiento; los de prueba solo informan el resultado.
 
 **Qué permite:**
 - Recomendación automática según un criterio
@@ -22,39 +24,31 @@ Analiza los resultados del entrenamiento y recomienda el mejor modelo según el 
 Se puede aceptar la recomendación o elegir manualmente otro modelo.
 """
 
-_CRITERIOS = {
-    "clasificacion": {
-        "accuracy": "Accuracy (Precisión global)",
-        "f1": "F1-Score (Balance entre precisión y exhaustividad)",
-        "precision": "Precision (Exactitud de los positivos)",
-        "recall": "Recall (Capacidad de encontrar todos los positivos)",
-    },
-    "regresion": {
-        "r2": "R² (Coeficiente de determinación)",
-        "rmse": "RMSE (Error cuadrático medio)",
-        "mae": "MAE (Error absoluto medio)",
-        "mse": "MSE (Error cuadrático medio sin raíz)",
-    },
+_DESCRIPCIONES = {
+    "f1_macro": "equilibrio entre precision y recall, con todas las clases por igual",
+    "balanced_accuracy": "promedio de los aciertos de cada clase",
+    "accuracy": "proporción total de aciertos",
+    "precision_macro": "cuánto se acierta al predecir cada clase",
+    "r2": "cuánta variación de los datos explica",
+    "rmse": "error típico, penaliza más los errores grandes",
+    "mae": "error absoluto medio",
 }
 
-_MOTIVO = "Este modelo ha sido recomendado porque tiene "
+_MOTIVO = "En la validación cruzada, este modelo tiene "
 _JUSTIFICACIONES = {
-    "accuracy": "la mayor precisión global (accuracy) entre todos los modelos evaluados. "
-                "Esto significa que clasifica correctamente la mayor proporción de instancias.",
-    "f1": "el mejor equilibrio entre precisión y exhaustividad (F1-Score), lo que lo hace "
-          "especialmente adecuado para conjuntos de datos desbalanceados.",
-    "precision": "la mayor precisión en sus predicciones positivas, minimizando los falsos positivos, "
-                 "lo que es importante cuando el costo de un falso positivo es alto.",
-    "recall": "la mayor capacidad para encontrar todos los casos positivos (recall), minimizando los "
-              "falsos negativos, lo que es crucial cuando no queremos perder ningún caso positivo.",
-    "r2": "el mayor coeficiente de determinación (R²), lo que indica que explica la mayor proporción "
-          "de la varianza en los datos.",
-    "rmse": "el menor error cuadrático medio (RMSE), lo que significa que sus predicciones están más "
-            "cerca de los valores reales, con una penalización mayor para errores grandes.",
-    "mae": "el menor error absoluto medio (MAE), lo que significa que sus predicciones están más cerca "
-           "de los valores reales en términos absolutos, sin penalizar especialmente los errores grandes.",
-    "mse": "el menor error cuadrático medio (MSE), lo que significa que sus predicciones minimizan la "
-           "suma de los errores al cuadrado.",
+    "f1_macro": "el mayor F1 macro: el mejor equilibrio entre precision y recall, con el mismo peso para todas "
+                "las clases. Es adecuado con clases desbalanceadas, porque ignorar la minoritaria baja el puntaje.",
+    "balanced_accuracy": "la mayor balanced accuracy: acierta más en promedio en cada clase, sin que la más "
+                         "frecuente tape a las demás. Importa cuando no se quiere pasar por alto ninguna clase.",
+    "accuracy": "la mayor proporción de aciertos. Con clases desbalanceadas puede ser alta aunque casi no "
+                "reconozca la clase minoritaria.",
+    "precision_macro": "la mayor precision macro: cuando predice una clase, es el que más acierta, con el mismo "
+                       "peso para todas. Importa cuando una falsa alarma es costosa.",
+    "r2": "el mayor coeficiente de determinación (R²): explica la mayor proporción de la variación de los datos.",
+    "rmse": "la menor raíz del error cuadrático medio (RMSE): sus predicciones están más cerca de los valores "
+            "reales, con una penalización mayor para los errores grandes.",
+    "mae": "el menor error absoluto medio (MAE): sus predicciones están más cerca de los valores reales, sin "
+           "penalizar especialmente los errores grandes.",
 }
 
 
@@ -63,16 +57,21 @@ def ayuda() -> None:
         st.markdown(_AYUDA)
 
 
-def elegir_criterio(tipo_problema: str) -> str:
+def elegir_criterio(resultados: dict) -> str | None:
+    """El criterio elegido, o None si ningún modelo tiene puntaje de validación cruzada."""
+    mostrar_entrenamiento_anterior(resultados)
+    opciones = criterios.disponibles(resultados)
+    if not opciones:
+        return None
     st.subheader(":material/target: Criterios de recomendación")
-    tipo = "clasificacion" if tipo_problema == "clasificacion" else "regresion"
-    opciones = _CRITERIOS[tipo]
+    del_entrenamiento = criterios.metrica_del_entrenamiento(resultados)
     return st.radio(
         "Criterio para recomendar el mejor modelo:",
         options=list(opciones),
-        format_func=opciones.get,
-        index=0,
-        key=f"criterio_{tipo}",
+        format_func=lambda clave: f"{opciones[clave]} ({_DESCRIPCIONES[clave]})",
+        index=list(opciones).index(del_entrenamiento) if del_entrenamiento in opciones else 0,
+        # Una clave por métrica de entrenamiento: al cambiarla, vuelve a proponer la nueva
+        key=f"criterio_{resultados['tipo_problema']}_{del_entrenamiento}",
         persist_state="session",
     )
 
@@ -108,13 +107,9 @@ def modelo_elegido(hueco) -> None:
         )
 
 
-def _metricas_principales(tipo_problema: str, metricas: dict) -> None:
-    if tipo_problema == "clasificacion":
-        st.metric("Accuracy", f"{metricas['accuracy']:.4f}")
-        st.metric("F1-Score", f"{metricas['f1']:.4f}")
-    else:
-        st.metric("R²", f"{metricas['r2']:.4f}")
-        st.metric("RMSE", f"{metricas['rmse']:.4f}")
+def _metricas_principales(resultados: dict, modelo: dict, metrica: str) -> None:
+    for etiqueta, valor in tablas.resumen_de_modelo(modelo, metrica, resultados).items():
+        st.metric(etiqueta, valor)
 
 
 def _seleccionar(
@@ -137,18 +132,20 @@ def _seleccionar(
 
 def mejor_del_benchmarking(resultados: dict) -> None:
     """Lo que se muestra mientras no se pidió una recomendación."""
-    st.info("Obtener la recomendación según un criterio, o usar directamente el mejor modelo del entrenamiento.")
     mejor = resultados.get("mejor_modelo")
     if not mejor:
+        _sin_mejor_modelo(resultados)
         return
+    st.info("Obtener la recomendación según un criterio, o usar directamente el mejor modelo del entrenamiento.")
     st.subheader(":material/trophy: Mejor modelo del benchmarking")
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Modelo:** {mejor['nombre']}")
         st.write(f"**Tipo de problema:** {etiquetas.problema(resultados['tipo_problema'])}")
         st.write(f"**Variable objetivo:** {resultados['variable_objetivo']}")
+        st.write(f"**Elegido por:** {criterios.nombre_de_la_regla(resultados)}")
     with col2:
-        _metricas_principales(resultados["tipo_problema"], mejor["metricas"])
+        _metricas_principales(resultados, mejor, criterios.metrica_del_entrenamiento(resultados))
     if not estado.modelo_final:
         st.caption("Para continuar hay que obtener una recomendación o usar este modelo.")
     if st.button("Usar este modelo", icon=":material/check:"):
@@ -159,26 +156,43 @@ def mejor_del_benchmarking(resultados: dict) -> None:
     mostrar_avisos("eleccion")
 
 
+def _sin_mejor_modelo(resultados: dict) -> None:
+    nombres = [m["nombre"] for m in resultados["modelos_exitosos"]]
+    if not nombres:
+        st.warning("Ningún modelo se pudo entrenar: no hay nada para recomendar.")
+        return
+    st.warning(
+        "Ningún modelo tiene puntaje de validación cruzada, así que no se puede recomendar uno. "
+        "Se puede elegir a mano, con las métricas de prueba como referencia."
+    )
+    st.dataframe(tablas.tabla_benchmarking(resultados), hide_index=True, alt="Métricas de prueba de cada modelo")
+    _elegir_a_mano(nombres, resultados, "Elegir un modelo:", "Usar este modelo")
+    mostrar_avisos("eleccion")
+
+
 def mostrar(recomendacion: dict, resultados: dict) -> None:
     if recomendacion.get("error"):
         st.error(f"Error: {recomendacion['error']}")
         return
     modelo = recomendacion["modelo_recomendado"]
-    _ficha(recomendacion, modelo)
+    _ficha(recomendacion, modelo, resultados)
 
     st.subheader(":material/table_view: Comparación con otros modelos")
     tabla = tablas.tabla_recomendacion(recomendacion, resultados)
-    st.dataframe(tabla, hide_index=True, alt="Métricas de todos los modelos, ordenados por el criterio elegido")
+    st.caption("Puntajes de validación cruzada con los datos de entrenamiento, ordenados por el criterio elegido.")
+    st.dataframe(tabla, hide_index=True, alt="Puntajes de todos los modelos, ordenados por el criterio elegido")
     st.subheader(":material/bar_chart: Visualización")
     mostrar_figura(
-        graficos_comparacion.grafico_por_modelo(tabla, recomendacion["tipo_problema"]),
-        alt="Métricas de cada modelo, para compararlos",
+        graficos_comparacion.grafico_por_modelo(
+            tabla, criterios.disponibles(resultados), recomendacion["tipo_problema"]
+        ),
+        alt="Puntajes de cada modelo, para compararlos",
     )
 
     _acciones(recomendacion, modelo, tabla["Modelo"].tolist(), resultados)
 
 
-def _ficha(recomendacion: dict, modelo: dict) -> None:
+def _ficha(recomendacion: dict, modelo: dict, resultados: dict) -> None:
     st.subheader(":material/trophy: Modelo recomendado")
     col1, col2 = st.columns(2)
     with col1:
@@ -187,11 +201,9 @@ def _ficha(recomendacion: dict, modelo: dict) -> None:
         st.write(f"**Variable objetivo:** {recomendacion['variable_objetivo']}")
         st.write(f"**Criterio usado:** {recomendacion['criterio_usado']}")
     with col2:
-        _metricas_principales(recomendacion["tipo_problema"], modelo["metricas"])
+        _metricas_principales(resultados, modelo, recomendacion["metrica"])
     st.subheader(":material/notes: Justificación")
-    justificacion = _JUSTIFICACIONES.get(recomendacion["criterio_usado"])
-    if justificacion:
-        st.write(_MOTIVO + justificacion)
+    st.write(_MOTIVO + _JUSTIFICACIONES[recomendacion["metrica"]])
 
 
 def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict) -> None:
@@ -205,8 +217,12 @@ def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict
                 recomendacion["criterio_usado"],
             )
     with col2:
-        otro = st.selectbox("O elegir otro modelo:", options=nombres, index=0)
-        comentarios = st.text_area("Comentarios sobre la elección:", height=100)
-        if st.button("Usar el modelo alternativo"):
-            _seleccionar(otro, comentarios, resultados, "elección del usuario", alternativo=True)
+        _elegir_a_mano(nombres, resultados, "O elegir otro modelo:", "Usar el modelo alternativo")
     mostrar_avisos("eleccion")
+
+
+def _elegir_a_mano(nombres: list, resultados: dict, etiqueta: str, boton: str) -> None:
+    elegido = st.selectbox(etiqueta, options=nombres, index=0)
+    comentarios = st.text_area("Comentarios sobre la elección:", height=100)
+    if st.button(boton):
+        _seleccionar(elegido, comentarios, resultados, "elección del usuario", alternativo=True)

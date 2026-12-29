@@ -6,6 +6,7 @@ import os
 import tempfile
 from fpdf import FPDF
 from src.audit.logger import log_audit
+from src.modelos import criterios
 
 def _s(valor) -> str:
     """Convierte un valor a string limpio, reemplazando caracteres no imprimibles."""
@@ -58,6 +59,8 @@ def _seccion(pdf: _PDF, titulo: str) -> None:
 def _fila(pdf: _PDF, etiqueta: str, valor: str,
           w_label: int = 65, w_valor: int = 115) -> None:
     """Fila de dos columnas con borde."""
+    if pdf.will_page_break(6):  # si no, la etiqueta y el valor pueden quedar en páginas distintas
+        pdf.add_page()
     pdf.set_x(pdf.l_margin)
     x0 = pdf.get_x()
     y0 = pdf.get_y()
@@ -90,7 +93,7 @@ def _avisar_grafico_fallido(pdf, grafico: str, error: Exception, usuario: str) -
 
 
 def _grafico_barras_modelos(benchmarking: dict):
-    """Genera PNG de barras horizontales con la métrica principal de cada modelo."""
+    """Genera PNG de barras horizontales con el valor por el que se ordenaron los modelos."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -99,19 +102,10 @@ def _grafico_barras_modelos(benchmarking: dict):
     if not modelos_exitosos:
         return None
 
-    tipo = benchmarking.get("tipo_problema", "clasificacion")
-    mk = "accuracy" if tipo == "clasificacion" else "r2"
-    label = "Accuracy" if tipo == "clasificacion" else "R2"
-
-    nombres, valores = [], []
-    for m in modelos_exitosos:
-        v = m.get("metricas", {}).get(mk)
-        if v is not None:
-            try:
-                nombres.append(str(m.get("nombre", "?"))[:22])
-                valores.append(float(v))
-            except (ValueError, TypeError):
-                pass
+    label = criterios.nombre_de_la_regla(benchmarking)
+    pares = [(str(m.get("nombre", "?"))[:22], criterios.valor_de_la_regla(m, benchmarking)) for m in modelos_exitosos]
+    nombres = [nombre for nombre, valor in pares if valor is not None]
+    valores = [valor for _, valor in pares if valor is not None]
 
     if not nombres:
         return None

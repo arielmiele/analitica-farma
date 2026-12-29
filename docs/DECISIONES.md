@@ -4,6 +4,18 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Con qué se elige el mejor modelo (PEN-23)
+- **Contexto:** se ordenaba por accuracy o R² de prueba. Accuracy engaña con clases desbalanceadas, y elegir con la prueba infla la métrica informada del ganador. Recomendar ofrecía criterios repetidos: recall ponderado siempre es igual a accuracy, y R², RMSE y MSE de prueba dan el mismo orden.
+- **Decisión:**
+  - Se ordena por validación cruzada con los datos de entrenamiento y la métrica elegida al entrenar (F1 macro por defecto, R² en regresión). La prueba solo informa.
+  - Recomendar ofrece F1 macro, balanced accuracy, accuracy y precision macro; en regresión, R², RMSE y MAE. Todos por validación cruzada, y arranca en la métrica del entrenamiento.
+  - En la prueba, precision, recall y F1 pasan de promedio ponderado a macro, para poder compararlos con la validación cruzada.
+  - Un modelo sin puntaje (falló un pliegue) va al final, con aviso. Si ninguno tiene, no hay mejor modelo y se elige a mano.
+  - Los empates siguen el orden del catálogo, que es fijo.
+  - Los entrenamientos anteriores conservan su orden y su ganador, con un rótulo.
+- **Descartado:** seguir con la prueba; F1 macro fijo o accuracy; criterios sobre la prueba o quitar el selector; sumar F1 macro sin sacar las ponderadas; reordenar o no recuperar los entrenamientos anteriores; promediar solo los pliegues que funcionaron; desempatar por desviación o por tiempo (cambia en cada corrida).
+- **Consecuencias:** reemplaza lo dicho en #14 sobre el ranking. No elige mejores modelos, informa mejor: en 30 casos sintéticos desbalanceados, el F1 macro real del elegido fue 0,752 con F1 macro de prueba y 0,749 con validación cruzada, pero la prueba lo exageraba en 0,07 y ahora en 0,01. Otro modelo puede tener mejor métrica de prueba que el ganador. Las métricas macro son más bajas que las ponderadas y no se comparan con ellas. En el historial, las filas anteriores dicen `accuracy` o `r2`; las nuevas, la métrica y «(validación cruzada)».
+
 ### Cierre en la versión 1.0.0 (PEN-18)
 - **Contexto:** el backlog estaba completo y sin hallazgos, con documentos que hablaban de un trabajo en curso, un README desactualizado y más de 70 ramas ya mergeadas.
 - **Decisión:** README corto para quien llega desde GitHub; tag y release v1.0.0; se borran las ramas mergeadas, locales y remotas; los backlogs cerrados van a `docs/historico/`.

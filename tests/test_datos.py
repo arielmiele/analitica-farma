@@ -31,6 +31,7 @@ RESULTADOS = {
     "variable_objetivo": "y",
     "mejor_modelo": {"nombre": "lineal", "metricas": {"r2": 0.9}},
     "modelos_exitosos": [{"nombre": "lineal"}],
+    "regla_orden": {"metrica": "r2", "etiqueta": "R² (validación cruzada)", "valor": 0.8},
     "modelos_fallidos": [],
     "total_modelos": 1,
     # Lo que no es JSON y aun así tiene que poder guardarse
@@ -137,7 +138,8 @@ def test_sqlite_guarda_y_devuelve_lo_de_cada_operacion(monkeypatch):
     assert modelos_db.obtener_ultimo_benchmarking(1)["mejor_modelo"]["nombre"] == "lineal"
     assert modelos_db.obtener_benchmarking_por_id(1)["variable_objetivo"] == "y"
     assert modelos_db.listar_benchmarkings(5, 1)[0]["mejor_modelo"] == "lineal"
-    assert modelos_db.obtener_historial_ejecuciones(1)[0]["metrica_valor"] == 0.9
+    fila = modelos_db.obtener_historial_ejecuciones(1)[0]
+    assert (fila["metrica_nombre"], fila["metrica_valor"]) == ("R² (validación cruzada)", 0.8)  # no la de prueba
     assert modelos_db.obtener_ultima_seleccion(1, 1) == {"modelo": "lineal", "criterio": "r2"}
     assert modelos_db.obtener_ultima_seleccion(1, 2) is None
 

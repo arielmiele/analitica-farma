@@ -4,6 +4,7 @@ Secciones del reporte: cada función dibuja una sobre el PDF que recibe.
 import os
 import tempfile
 
+from src.modelos import criterios, tablas
 from src.reportes.pdf import (
     _PDF,
     _agregar_imagen,
@@ -144,18 +145,18 @@ def _tabla_modelos(pdf: _PDF, benchmarking: dict) -> None:
     modelos = benchmarking.get("modelos_exitosos", [])
     if not modelos:
         return
-    primeras = modelos[0].get("metricas", {})
-    claves = [k for k, v in primeras.items() if not isinstance(v, (dict, list))][:5]
+    metrica = criterios.metrica_del_entrenamiento(benchmarking)
+    claves = tablas.metricas_de(benchmarking)
     mejor = (benchmarking.get("mejor_modelo") or {}).get("nombre", "")
 
     col_nombre = 55
-    col_metrica = min(28, max(15, int(125 / max(len(claves), 1))))
+    col_metrica = min(28, max(15, int(125 / (len(claves) + 1))))
 
     pdf.set_x(pdf.l_margin)
     pdf.set_font("Helvetica", "B", 8)
     pdf.cell(col_nombre, 6, "Modelo", border=1)
-    for k in claves:
-        pdf.cell(col_metrica, 6, _s(k[:13]), border=1)
+    for etiqueta in ["Val. cruzada", *claves.values()]:
+        pdf.cell(col_metrica, 6, _s(etiqueta), border=1)
     pdf.ln()
 
     pdf.set_font("Helvetica", "", 8)
@@ -166,18 +167,25 @@ def _tabla_modelos(pdf: _PDF, benchmarking: dict) -> None:
         pdf.set_fill_color(*((200, 235, 200) if fill else (255, 255, 255)))
         pdf.set_x(pdf.l_margin)
         pdf.cell(col_nombre, 6, _s(nombre[:24]), border=1, fill=fill)
+        puntaje = criterios.puntaje(modelo, metrica, benchmarking)
+        pdf.cell(col_metrica, 6, _cuatro_decimales(puntaje[0]) if puntaje else tablas.SIN_PUNTAJE, border=1, fill=fill)
         for k in claves:
             pdf.cell(col_metrica, 6, _cuatro_decimales(metricas.get(k, "")), border=1, fill=fill)
         pdf.ln()
 
+    pdf.ln(1)
+    pdf.set_font("Helvetica", "I", 8)
+    _linea(pdf, f"Orden: {criterios.nombre_de_la_regla(benchmarking)}. Val. cruzada = {criterios.etiqueta(metrica)}, "
+                "media con los datos de entrenamiento. Las demás métricas son de los datos de prueba.", alto=4)
     if mejor:
-        pdf.ln(1)
-        pdf.set_font("Helvetica", "I", 8)
         pdf.set_x(pdf.l_margin)
         pdf.cell(0, 6, f"(Fila resaltada = mejor modelo: {_s(mejor)})", new_x="LMARGIN", new_y="NEXT")
 
 
 # ── 3. Modelo seleccionado ───────────────────────────────────────────────────
+
+_NOMBRES_CV = {"cv_score_media": "Validación cruzada (media)", "cv_score_std": "Validación cruzada (desv.)"}
+
 
 def modelo_elegido(pdf: _PDF, seleccion: dict) -> None:
     _seccion(pdf, "3. Modelo seleccionado")
@@ -204,7 +212,7 @@ def modelo_elegido(pdf: _PDF, seleccion: dict) -> None:
         _subtitulo(pdf, "Metricas:")
         for k, v in metricas.items():
             if not isinstance(v, (dict, list)):
-                _fila(pdf, _s(k), _cuatro_decimales(v))
+                _fila(pdf, _s(_NOMBRES_CV.get(k) or f"{tablas.nombre_de_metrica(k)} (prueba)"), _cuatro_decimales(v))
 
 
 # ── 4. Interpretabilidad ─────────────────────────────────────────────────────
@@ -322,12 +330,13 @@ def _conclusion_mejor_modelo(benchmarking) -> str | None:
     mejor = benchmarking.get("mejor_modelo") if isinstance(benchmarking, dict) else None
     if not isinstance(mejor, dict):
         return None
-    es_clasificacion = benchmarking.get("tipo_problema", "") == "clasificacion"
-    valor = mejor.get("metricas", {}).get("accuracy" if es_clasificacion else "r2")
+    valor = criterios.valor_de_la_regla(mejor, benchmarking)
     if valor is None:
         return None
-    etiqueta = "Accuracy" if es_clasificacion else "R2"
-    try:
-        return f"- El mejor modelo fue '{mejor.get('nombre', '')}' con {etiqueta} = {float(valor):.4f}."
-    except (ValueError, TypeError):
-        return None
+    texto = (f"- El mejor modelo fue '{mejor.get('nombre', '')}', elegido por "
+             f"{criterios.nombre_de_la_regla(benchmarking)} = {valor:.4f}.")
+    if criterios.es_anterior(benchmarking):  # se eligió con la prueba: es el mismo número
+        return texto
+    clave = criterios.metrica_de_prueba(mejor, benchmarking["regla_orden"]["metrica"], benchmarking["tipo_problema"])
+    return (f"{texto} Con los datos de prueba, que no intervinieron en la elección, "
+            f"{tablas.nombre_de_metrica(clave)} = {mejor['metricas'][clave]:.4f}.")

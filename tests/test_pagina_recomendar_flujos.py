@@ -11,13 +11,16 @@ PAGINA = str(Path(__file__).parent.parent / "pages" / "Machine Learning" / "08_R
 
 def _modelo(nombre, r2, rmse):
     return {"nombre": nombre, "tiempo_entrenamiento": 0.1,
-            "metricas": {"r2": r2, "rmse": rmse, "mae": rmse, "mse": rmse**2}}
+            "metricas": {"r2": r2, "rmse": rmse, "mae": rmse, "mse": rmse**2},
+            "puntajes_cv": {"r2": {"media": r2, "std": 0.1}, "rmse": {"media": rmse, "std": 0.1},
+                            "mae": {"media": rmse, "std": 0.1}}}
 
 
 RESULTADOS = {
     "tipo_problema": "regresion", "variable_objetivo": "y",
     "modelos_exitosos": [_modelo("Ridge", 0.9, 1.0), _modelo("SVR", 0.2, 3.0)],
     "mejor_modelo": _modelo("Ridge", 0.9, 1.0),
+    "metrica_cv": "r2", "regla_orden": {"metrica": "r2", "etiqueta": "R² (validación cruzada)", "valor": 0.9},
 }
 
 
@@ -55,7 +58,7 @@ def test_recomendar_ordena_por_el_criterio_y_audita_una_vez(auditoria):
 
     assert not pagina.exception
     assert pagina.dataframe[0].value["Modelo"].tolist() == ["Ridge", "SVR"]
-    assert pagina.session_state["modelo_recomendado"]["criterio_usado"] == "rmse"
+    assert pagina.session_state["modelo_recomendado"]["criterio_usado"] == "RMSE (validación cruzada)"
     assert _acciones(auditoria) == ["RECOMENDACION_MODELO"]
 
 
@@ -67,7 +70,7 @@ def test_seleccionar_el_recomendado_y_uno_alternativo(auditoria, seleccion):
     pagina = _pulsar(pagina, "Usar el modelo alternativo")
 
     assert not pagina.exception
-    assert seleccion == [("Ridge", "Seleccionado con criterio: r2"), ("SVR", "más simple")]
+    assert seleccion == [("Ridge", "Seleccionado con criterio: R² (validación cruzada)"), ("SVR", "más simple")]
     assert _acciones(auditoria) == ["RECOMENDACION_MODELO", "SELECCION_MODELO", "SELECCION_MODELO_ALTERNATIVO"]
 
 
@@ -107,7 +110,7 @@ def test_la_linea_del_elegido_no_queda_atrasada_al_cambiar_de_criterio(seleccion
     pagina = _pulsar(_pagina(), "Usar este modelo")  # el mejor: mismo nombre que el recomendado
     pagina = _pulsar(_pulsar(pagina, "Obtener recomendación"), "Usar este modelo")
 
-    assert _linea_del_elegido(pagina) == ["Modelo elegido: **Ridge** · criterio: r2"]
+    assert _linea_del_elegido(pagina) == ["Modelo elegido: **Ridge** · criterio: R² (validación cruzada)"]
 
 
 def test_si_la_eleccion_no_se_puede_guardar_vale_para_la_sesion(monkeypatch, auditoria):

@@ -4,7 +4,7 @@ Contiene funciones para selección de modelos y configuración de parámetros de
 """
 
 import streamlit as st
-from src.modelos.entrenador import METRICAS_CV_CLASIFICACION
+from src.modelos import criterios
 from src.state.estado import estado
 from src.ui import etiquetas
 
@@ -93,10 +93,7 @@ def configurar_validacion(resultados_benchmarking: dict) -> dict:
             key="cv_puntos", persist_state="session"
         )
 
-    if resultados_benchmarking.get('tipo_problema') == 'regresion':
-        metrica = "R²"
-    else:  # los benchmarkings anteriores no guardaban la métrica: usaban accuracy
-        metrica = METRICAS_CV_CLASIFICACION.get(resultados_benchmarking.get('metrica_cv'), "Accuracy")
+    metrica = criterios.etiqueta(criterios.metrica_del_entrenamiento(resultados_benchmarking))
     st.caption(f"Métrica: {metrica}, la del entrenamiento.")
     
     return {'cv_folds': cv_folds, 'n_puntos': n_puntos}

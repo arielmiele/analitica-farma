@@ -5,6 +5,7 @@ Incluye funciones para generar recomendaciones específicas basadas en diagnóst
 from datetime import datetime
 from typing import Dict, List
 from src.audit.logger import log_audit
+from src.modelos import criterios
 
 def recomendar_mejor_modelo(
     benchmarking: Dict,
@@ -13,11 +14,11 @@ def recomendar_mejor_modelo(
     usuario: str
 ) -> Dict:
     """
-    Recomienda el mejor modelo basado en los resultados del benchmarking.
+    Recomienda el mejor modelo según un criterio, con los puntajes de validación cruzada.
     
     Args:
         benchmarking (Dict): Resultados del benchmarking con modelos exitosos
-        criterio (str): Criterio para seleccionar el mejor modelo ('accuracy', 'f1', 'r2', 'rmse', 'auto')
+        criterio (str): Una de las claves de criterios.disponibles(benchmarking)
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
     Returns:
@@ -26,28 +27,14 @@ def recomendar_mejor_modelo(
     try:
         if not benchmarking['modelos_exitosos']:
             return {"error": "No hay modelos exitosos en el benchmarking."}
-        # Si el criterio es 'auto', usar el criterio adecuado según el tipo de problema
-        if criterio == 'auto':
-            if benchmarking['tipo_problema'] == 'clasificacion':
-                criterio = 'accuracy'
-            else:
-                criterio = 'r2'
-        # Ordenar modelos según criterio seleccionado
-        if criterio in ['accuracy', 'precision', 'recall', 'f1', 'r2']:
-            modelos_ordenados = sorted(
-                benchmarking['modelos_exitosos'],
-                key=lambda x: x['metricas'].get(criterio, 0),
-                reverse=True
-            )
-        else:  # 'mse', 'rmse', 'mae'
-            modelos_ordenados = sorted(
-                benchmarking['modelos_exitosos'],
-                key=lambda x: x['metricas'].get(criterio, float('inf'))
-            )
-        modelo_recomendado = modelos_ordenados[0]
+        modelo_recomendado = criterios.ordenar(benchmarking['modelos_exitosos'], criterio, benchmarking)[0]
+        if criterios.puntaje(modelo_recomendado, criterio, benchmarking) is None:
+            return {"error": "Ningún modelo tiene puntaje de validación cruzada para ese criterio."}
         return {
             "modelo_recomendado": modelo_recomendado,
-            "criterio_usado": criterio,
+            "metrica": criterio,
+            # Con el origen del dato: en las elecciones guardadas antes, «accuracy» era de prueba
+            "criterio_usado": criterios.en_validacion_cruzada(criterio),
             "tipo_problema": benchmarking['tipo_problema'],
             "variable_objetivo": benchmarking['variable_objetivo'],
             "total_modelos_evaluados": len(benchmarking['modelos_exitosos']),
