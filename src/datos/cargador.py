@@ -127,7 +127,8 @@ def validar_dataframe_csv(df, id_sesion: str, usuario):
     # Verificar columnas con valores faltantes
     columnas_con_nulos = {col: df[col].isna().sum() for col in df.columns if df[col].isna().any()}
     if columnas_con_nulos:
-        warning_msg = f"Columnas con valores faltantes: {columnas_con_nulos}"
+        detalle = ", ".join(f"{columna} ({nulos})" for columna, nulos in columnas_con_nulos.items())
+        warning_msg = f"Columnas con valores faltantes: {detalle}"
         warnings.append(warning_msg)
         log_audit(
             usuario=usuario,

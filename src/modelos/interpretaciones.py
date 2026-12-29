@@ -2,6 +2,7 @@
 Textos que explican en palabras los resultados de cada gráfico. No dibuja nada.
 """
 import numpy as np
+from scipy import stats
 from typing import List, Optional
 
 def generar_interpretacion_matriz_confusion(
@@ -141,12 +142,26 @@ def generar_interpretacion_curva_roc(auc_valor: float) -> str:
     return texto
 
 
-def generar_interpretacion_residuos(residuos: np.ndarray) -> str:
+def _p_de_varianza_constante(residuos: np.ndarray, predicciones: np.ndarray) -> float | None:
+    """
+    Test de Levene entre cinco grupos ordenados por el valor predicho; None si hay muy pocos datos.
+
+    Los grupos salen de las predicciones: ordenados por el propio residuo, los de los extremos
+    siempre varían distinto y casi cualquier modelo parecía heterocedástico.
+    """
+    if len(residuos) < 10:
+        return None
+    ordenados = residuos[np.argsort(predicciones, kind="stable")]
+    return float(stats.levene(*np.array_split(ordenados, 5)).pvalue)
+
+
+def generar_interpretacion_residuos(residuos: np.ndarray, predicciones: np.ndarray) -> str:
     """
     Genera una interpretación textual del análisis de residuos.
     
     Args:
         residuos: Array de residuos (y_true - y_pred)
+        predicciones: Array de y_pred, en el mismo orden
         
     Returns:
         str: Interpretación textual de los residuos
@@ -159,23 +174,10 @@ def generar_interpretacion_residuos(residuos: np.ndarray) -> str:
     max_residuo = np.max(residuos)
     
     # Evaluar normalidad (aproximadamente)
-    from scipy import stats
     _, p_valor = stats.normaltest(residuos)
     
-    # Detectar heterocedasticidad (método simple)
-    # Dividir en 5 secciones y comparar varianzas
-    residuos_ordenados = np.sort(residuos)
-    n = len(residuos_ordenados)
-    secciones = 5
-    varianzas = []
-    
-    for i in range(secciones):
-        inicio = i * n // secciones
-        fin = (i + 1) * n // secciones
-        if fin > inicio:  # Evitar secciones vacías
-            varianzas.append(np.var(residuos_ordenados[inicio:fin]))
-    
-    ratio_varianzas = max(varianzas) / min(varianzas) if min(varianzas) > 0 else float('inf')
+    p_varianza = _p_de_varianza_constante(np.asarray(residuos), np.asarray(predicciones))
+    heterocedastico = p_varianza is not None and p_varianza < 0.05
     
     # Construir interpretación
     texto = "### Interpretación del Análisis de Residuos\n\n"
@@ -205,10 +207,12 @@ def generar_interpretacion_residuos(residuos: np.ndarray) -> str:
     
     # Heterocedasticidad
     texto += "\n**Variabilidad de residuos**:\n"
-    if ratio_varianzas < 3:
-        texto += "- La varianza de los residuos es **relativamente constante** a lo largo del rango de predicciones, lo que sugiere homocedasticidad.\n"
+    if p_varianza is None:
+        texto += "- Hay muy pocos datos de prueba para evaluar si la varianza es constante.\n"
+    elif heterocedastico:
+        texto += f"- Hay **evidencia de heterocedasticidad** (test de Levene, p = {p_varianza:.4f}): la variabilidad de los errores cambia según el valor predicho. Esto puede afectar la fiabilidad de los intervalos de confianza.\n"
     else:
-        texto += f"- Hay **evidencia de heterocedasticidad** (ratio de varianzas = {ratio_varianzas:.2f}), lo que indica que la variabilidad de los errores no es constante. Esto puede afectar la fiabilidad de los intervalos de confianza.\n"
+        texto += f"- **No hay evidencia de heterocedasticidad** (test de Levene, p = {p_varianza:.4f}): la variabilidad de los errores es parecida a lo largo de los valores predichos.\n"
     
     # Recomendaciones
     texto += "\n**Recomendaciones**:\n"
@@ -220,7 +224,7 @@ def generar_interpretacion_residuos(residuos: np.ndarray) -> str:
         texto += "- Investigue la presencia de valores atípicos y considere su tratamiento.\n"
         texto += "- Explore transformaciones de la variable objetivo (logarítmica, raíz cuadrada, etc.).\n"
     
-    if ratio_varianzas >= 3:
+    if heterocedastico:
         texto += "- Considere aplicar una transformación a la variable objetivo para estabilizar la varianza.\n"
         texto += "- Explore modelos que manejen heterocedasticidad, como regresión ponderada.\n"
     

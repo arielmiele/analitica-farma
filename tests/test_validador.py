@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from src.datos.validador import (
+    identificadores_de_texto,
     problemas,
     validar_estructura,
     validar_fechas,
@@ -142,3 +143,25 @@ def test_la_deteccion_de_fechas_no_depende_de_una_muestra_al_azar(ids):
     df = pd.DataFrame({"alta": ["2024-01-05"] * 200 + ["lote-7"]})
 
     assert all(validar_tipos_datos(df, **ids) == [] for _ in range(5))
+
+
+def test_un_texto_casi_sin_repetidos_es_un_identificador():
+    lotes = [f"L{i}" for i in range(99)] + ["L0"]  # un lote cargado dos veces
+    df = pd.DataFrame({
+        "lote": lotes,
+        "linea": ["norte", "sur"] * 50,
+        "fecha": pd.date_range("2025-01-01", periods=100).strftime("%Y-%m-%d"),
+        "medicion": range(100),
+    })
+
+    assert identificadores_de_texto(df) == ["lote"]
+
+
+def test_las_filas_repetidas_no_esconden_un_identificador():
+    df = pd.DataFrame({"lote": [f"L{i}" for i in range(30)], "x": range(30)})
+
+    assert identificadores_de_texto(pd.concat([df, df])) == ["lote"]
+
+
+def test_con_pocas_filas_no_se_marca_ningun_identificador():
+    assert identificadores_de_texto(pd.DataFrame({"nombre": ["a", "b", "c"]})) == []

@@ -7,6 +7,7 @@ from src.services.validacion import validar_dataset
 from src.state.estado import estado
 from src.ui import calidad
 from src.ui.avisos import mostrar_avisos
+from src.ui.etiquetas import contar
 from src.ui.flujo import abrir_paso, cerrar_paso
 
 usuario_id = estado.usuario
@@ -27,7 +28,8 @@ if not estado.validacion_completa:
         estado.validacion_completa = True
     errores_tipo, errores_fecha = problemas(errores_tipo), problemas(errores_fecha)
     if errores_tipo or errores_fecha:
-        estado.guardar_aviso('calidad', 'warning', f"Se encontraron {len(errores_tipo)} problema(s) de tipo y {len(errores_fecha)} problema(s) de fecha. Se pueden corregir en «Validar datos».")
+        estado.guardar_aviso('calidad', 'warning', f"Para revisar: {contar(len(errores_tipo), 'problema', 'problemas')} de tipo y "
+                              f"{contar(len(errores_fecha), 'problema', 'problemas')} de fecha. Se pueden corregir en «Validar datos».")
     st.rerun()
 else:
     df = estado.df

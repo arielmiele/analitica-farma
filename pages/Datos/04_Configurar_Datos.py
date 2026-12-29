@@ -8,7 +8,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 
 # Importar módulos de la aplicación
 from src.audit.logger import log_audit
-from src.datos.validador import validar_estructura, validar_variable_objetivo
+from src.datos.validador import identificadores_de_texto, validar_estructura, validar_variable_objetivo
 from src.modelos.configurador import guardar_configuracion_modelo
 from src.state import flujo
 from src.state.estado import estado
@@ -155,9 +155,10 @@ elif estado.paso_configuracion == 1:
         
         # Una clave por objetivo: al cambiarlo, cambian las opciones
         clave_predictoras = f"config_predictoras_{variable_objetivo}"
-        # Una fecha con todos los valores únicos es un identificador: no aporta al modelo
-        identificadores = [e["columna"] for e in estado.errores_fecha
-                           if e.get("es_identificador") and e["columna"] in variables_disponibles]
+        # Un identificador (fecha o texto) no aporta al modelo
+        de_fecha = [e["columna"] for e in estado.errores_fecha if e.get("es_identificador")]
+        de_texto = identificadores_de_texto(estado.df)
+        identificadores = [c for c in variables_disponibles if c in de_fecha or c in de_texto]
         if clave_predictoras not in st.session_state:
             previas = [c for c in estado.borrador_predictoras or [] if c in variables_disponibles]
             sugeridas = [c for c in variables_disponibles if c not in identificadores]
@@ -175,7 +176,7 @@ elif estado.paso_configuracion == 1:
         
         omitidas = [c for c in identificadores if c not in variables_seleccionadas]
         if omitidas:
-            st.caption(f"No se preseleccionó {', '.join(f'`{c}`' for c in omitidas)}: todos sus valores son únicos, parece un identificador.")
+            st.caption(f"No se preseleccionó {', '.join(f'`{c}`' for c in omitidas)}: casi todos sus valores son distintos, parece un identificador.")
 
         estado.borrador_predictoras = variables_seleccionadas
         

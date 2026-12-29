@@ -71,7 +71,7 @@ def test_el_aviso_de_problemas_de_la_validacion_automatica_se_ve(auditoria):
 
     pagina = _pagina("Datos/03_Analizar_Calidad.py", df=df, filename="x.csv", validacion_realizada=True)
 
-    assert any("problema(s) de tipo" in w.value for w in pagina.warning)
+    assert any("de tipo" in w.value for w in pagina.warning)
 
 
 def test_validacion_cruzada_solo_registra_el_analisis_al_pedirlo(monkeypatch, auditoria):

@@ -85,8 +85,8 @@ def test_las_notas_y_sugerencias_de_fecha_no_cuentan_como_problemas(auditoria):
 
     assert any("La validación es correcta" in s.value for s in pagina.success)
     assert not pagina.error
-    assert not [w for w in pagina.warning if "alta" in w.value or "Quedan 1" in w.value]
-    assert any("Quedan 0 avisos" in w.value for w in pagina.warning)  # solo por las filas repetidas
+    assert not [w for w in pagina.warning if "alta" in w.value or "1 aviso" in w.value]
+    assert any("0 avisos" in w.value for w in pagina.warning)  # solo por las filas repetidas
     assert any("se recomienda extraer" in i.value for i in pagina.info)
     assert any("Extraer variables" in b.label for b in pagina.button)
 

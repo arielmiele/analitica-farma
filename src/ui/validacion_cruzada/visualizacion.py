@@ -510,6 +510,10 @@ def mostrar_metricas_validacion_mejoradas(metricas, cv_results_completos, tipo_p
             st.metric("Desviación CV", f"{std_score:.4f}")
             st.write(f"- **Folds:** {cv_folds}")
             st.write(f"- **Métrica:** {scoring_metric.upper()}")
+            st.caption(
+                "Puede diferir del puntaje del entrenamiento: acá las particiones se mezclan y son las "
+                "elegidas arriba. El que ordena el ranking es el del entrenamiento."
+            )
     
     # Estadísticas adicionales
     with col3:

@@ -244,6 +244,28 @@ def problemas(errores):
     return [e for e in errores if not e.get('informativo')]
 
 
+# Proporción de valores distintos a partir de la cual un texto se toma como identificador. No es 1:
+# un lote cargado dos veces ya lo dejaría pasar. Con pocas filas, casi cualquier texto es «distinto».
+PROPORCION_IDENTIFICADOR = 0.95
+FILAS_PARA_IDENTIFICADOR = 20
+
+
+def identificadores_de_texto(df):
+    """Columnas de texto con casi todos sus valores distintos, sin contar las filas repetidas."""
+    # Como texto: una celda con una lista no se puede comparar para buscar repetidos
+    unicas = df[~df.astype(str).duplicated()]
+    encontrados = []
+    for columna in unicas.columns:
+        serie = unicas[columna].dropna()
+        es_texto = pd.api.types.is_string_dtype(serie) or isinstance(serie.dtype, pd.CategoricalDtype)
+        # Las fechas se revisan aparte, en validar_fechas
+        if not es_texto or len(serie) < FILAS_PARA_IDENTIFICADOR or leer_fechas(serie) is not None:
+            continue
+        if serie.nunique() / len(serie) >= PROPORCION_IDENTIFICADOR:
+            encontrados.append(columna)
+    return encontrados
+
+
 def validar_fechas(df, id_sesion, usuario):
     """
     Valida columnas de fecha para asegurar que sean útiles en ML, no solo formato.
