@@ -97,6 +97,19 @@ def test_el_ruido_de_redondeo_no_se_dibuja_como_importancia(ejes):
     assert ejes[0].get_xlim() == (0, 1)
 
 
+def test_una_fila_al_final_de_la_pagina_pasa_entera_a_la_siguiente():
+    documento = pdf._PDF()
+    documento.set_meta(usuario="u", fecha="f", id_sesion="s")
+    documento.set_auto_page_break(auto=True, margin=18)
+    documento.add_page()
+    documento.set_y(documento.h - 18 - 3)  # queda la mitad de una fila
+
+    pdf._fila(documento, "Criterio", "F1 macro")
+
+    assert documento.page == 2
+    assert documento.get_y() == pytest.approx(documento.t_margin + 6)
+
+
 def test_sin_archivo_cargado_el_pdf_conserva_un_nombre_corto(monkeypatch):
     monkeypatch.setattr(generador, "guardar_reporte", lambda **campos: "reporte-test")
     pagina = AppTest.from_file(PAGINA, default_timeout=60)

@@ -165,15 +165,9 @@ def _listar_benchmarkings_sqlite(limite, id_usuario) -> list:
 
 
 def _extraer_metrica_principal(resultados: Dict):
-    """Extrae nombre y valor de la métrica principal del mejor modelo."""
-    mejor = resultados.get("mejor_modelo") or {}
-    metricas = mejor.get("metricas", {})
-    tipo = resultados.get("tipo_problema", "")
-    if tipo == "clasificacion":
-        return "accuracy", metricas.get("accuracy")
-    elif tipo == "regresion":
-        return "r2", metricas.get("r2")
-    return "", None
+    """Con qué se eligió el mejor modelo y su valor. Las filas anteriores tienen accuracy o r2 de prueba."""
+    regla = resultados.get("regla_orden") or {}
+    return regla.get("etiqueta", ""), regla.get("valor")
 
 
 def _insertar_historial_sqlite(resultados, id_usuario, id_sesion, dataset_nombre, duracion_segundos) -> int:

@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 
+from src.modelos.criterios import MENOR_ES_MEJOR
+
 
 def grafico_clases(y: pd.Series, variable: str):
     fig, ax = plt.subplots(figsize=(8, 4))
@@ -23,9 +25,9 @@ def grafico_valores(y: pd.Series, variable: str):
 
 
 def grafico_ranking(modelos: list, metrica: str, etiqueta: str, descendente: bool):
-    """Barras horizontales con el valor de una métrica en cada modelo."""
+    """Barras horizontales con el valor de una métrica en cada modelo que la tenga."""
     nombres_valores = sorted(
-        ((m["nombre"], m["metricas"][metrica]) for m in modelos),
+        ((m["nombre"], m["metricas"][metrica]) for m in modelos if pd.notna(m["metricas"].get(metrica))),
         key=lambda par: par[1],
         reverse=descendente,
     )
@@ -42,20 +44,19 @@ def grafico_ranking(modelos: list, metrica: str, etiqueta: str, descendente: boo
     return fig
 
 
-def grafico_metricas(metricas: dict, tipo_problema: str):
-    """Las métricas principales de un modelo."""
+def grafico_metricas(metricas: dict, etiquetas: dict, tipo_problema: str):
+    """Las métricas de prueba de un modelo; `etiquetas` dice cuáles y con qué nombre."""
     es_clasificacion = tipo_problema == "clasificacion"
-    claves = ["accuracy", "precision", "recall", "f1"] if es_clasificacion else ["r2", "mse", "rmse", "mae"]
     colores = ["green", "lightgreen", "orange", "red"] if es_clasificacion else ["green", "red", "orange", "blue"]
-    valores = [metricas[c] for c in claves]
+    valores = [metricas[clave] for clave in etiquetas]
 
     fig, ax = plt.subplots(figsize=(10, 6))
-    barras = ax.bar(claves, valores, color=colores)
+    barras = ax.bar(list(etiquetas.values()), valores, color=colores)
     for barra, valor in zip(barras, valores, strict=True):
         ax.text(barra.get_x() + barra.get_width() / 2, barra.get_height() + 0.01, f"{valor:.4f}", ha="center")
     if es_clasificacion:
         ax.set_ylim(0, 1.1)
-    ax.set_title(f"Métricas de {'clasificación' if es_clasificacion else 'regresión'}")
+    ax.set_title("Métricas con los datos de prueba")
     ax.set_ylabel("Valor")
     ax.grid(axis="y", linestyle="--", alpha=0.7)
     return fig
@@ -76,31 +77,27 @@ def grafico_predicciones(datos_comparacion: dict):
     return fig
 
 
-def grafico_por_modelo(tabla: pd.DataFrame, tipo_problema: str):
-    """Las métricas de cada modelo, a partir de la tabla de la recomendación."""
+def grafico_por_modelo(tabla: pd.DataFrame, criterios: dict, tipo_problema: str):
+    """Los puntajes de cada modelo, a partir de la tabla de la recomendación. `criterios`: clave y etiqueta."""
     modelos = tabla["Modelo"].tolist()
     if tipo_problema == "clasificacion":
         fig, ax = plt.subplots(figsize=(10, 6))
-        posiciones = range(len(modelos))
-        ancho = 0.2
-        for i, metrica in enumerate(["Accuracy", "Precision", "Recall", "F1-Score"]):
-            ax.bar([x + (i - 1.5) * ancho for x in posiciones], tabla[metrica], ancho, label=metrica)
+        ancho = 0.8 / len(criterios)
+        for i, etiqueta in enumerate(criterios.values()):
+            corrimiento = (i - (len(criterios) - 1) / 2) * ancho
+            ax.bar([x + corrimiento for x in range(len(modelos))], tabla[etiqueta], ancho, label=etiqueta)
         ax.set_ylim(0, 1.1)
-        ax.set_title("Comparación de métricas por modelo")
-        ax.set_xticks(list(posiciones), modelos, rotation=45, ha="right")
+        ax.set_title("Puntajes de validación cruzada por modelo")
+        ax.set_xticks(range(len(modelos)), modelos, rotation=45, ha="right")
         ax.legend()
         ax.grid(axis="y", linestyle="--", alpha=0.7)
     else:
         # Un panel por métrica: tienen escalas distintas
-        fig, ejes = plt.subplots(1, 3, figsize=(15, 5))
-        paneles = [
-            ("R²", "R² (mayor es mejor)", "green"),
-            ("RMSE", "RMSE (menor es mejor)", "red"),
-            ("MAE", "MAE (menor es mejor)", "orange"),
-        ]
-        for ax, (metrica, titulo, color) in zip(ejes, paneles, strict=True):
-            ax.bar(modelos, tabla[metrica], color=color)
-            ax.set_title(titulo)
+        colores = {"r2": "green", "rmse": "red", "mae": "orange"}
+        fig, ejes = plt.subplots(1, len(criterios), figsize=(5 * len(criterios), 5), squeeze=False)
+        for ax, (clave, etiqueta) in zip(ejes[0], criterios.items(), strict=True):
+            ax.bar(modelos, tabla[etiqueta], color=colores[clave])
+            ax.set_title(f"{etiqueta} ({'menor' if clave in MENOR_ES_MEJOR else 'mayor'} es mejor)")
             ax.set_xticks(range(len(modelos)), modelos, rotation=45, ha="right")
             ax.grid(axis="y", linestyle="--", alpha=0.7)
     fig.tight_layout()

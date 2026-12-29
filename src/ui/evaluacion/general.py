@@ -3,7 +3,7 @@ import io
 
 import streamlit as st
 
-from src.modelos import tablas
+from src.modelos import criterios, tablas
 from src.modelos.evaluador import diagnosticar_visualizaciones
 from src.services import evaluacion
 from src.state.estado import estado
@@ -16,7 +16,7 @@ _AYUDA = """
 Análisis en detalle de los modelos entrenados.
 
 **Qué muestra:**
-- Las métricas de rendimiento del modelo elegido
+- Las métricas del modelo elegido con los datos de prueba
 - La validación cruzada de ese modelo
 - Matrices de confusión, curvas ROC y Precision-Recall (clasificación)
 - Gráficos de residuos y distribuciones (regresión)
@@ -33,7 +33,7 @@ def ayuda() -> None:
 
 def elegir_modelo(resultados: dict) -> dict:
     modelos = {m["nombre"]: m for m in resultados["modelos_exitosos"]}
-    # Vienen ordenados: el primero es el mejor
+    # Vienen ordenados: el primero es el mejor, salvo que ninguno tenga puntaje
     nombre = st.selectbox(
         "Modelo a evaluar:", options=list(modelos), index=0, key="modelo_a_evaluar", persist_state="session"
     )
@@ -47,20 +47,20 @@ def informacion(resultados: dict, modelo: dict) -> None:
         st.write(f"**Tipo de problema:** {etiquetas.problema(resultados['tipo_problema'])}")
         st.write(f"**Variable objetivo:** {resultados['variable_objetivo']}")
         if resultados.get("mejor_modelo") and modelo["nombre"] == resultados["mejor_modelo"]["nombre"]:
-            st.success("Este es el mejor modelo según la evaluación.")
+            st.success(f"Este es el mejor modelo. Se eligió por {criterios.nombre_de_la_regla(resultados)}.")
     with col2:
         st.write(f"**Tiempo de entrenamiento:** {modelo['tiempo_entrenamiento']:.4f} segundos")
         st.write(f"**Fecha de evaluación:** {resultados['timestamp']}")
 
 
 def metricas(resultados: dict, modelo: dict) -> None:
-    st.subheader(":material/speed: Métricas de rendimiento")
-    etiquetas = tablas.metricas_de(resultados["tipo_problema"])
+    st.subheader(":material/speed: Métricas con los datos de prueba")
+    etiquetas = tablas.metricas_de(resultados)
     for columna, (clave, etiqueta) in zip(st.columns(4), etiquetas.items(), strict=True):
         columna.metric(etiqueta, f"{modelo['metricas'].get(clave, 0):.4f}")
     st.subheader(":material/sync: Validación cruzada")
-    st.write(f"**Validación cruzada (media):** {modelo['metricas'].get('cv_score_media', 0):.4f}")
-    st.write(f"**Validación cruzada (desviación estándar):** {modelo['metricas'].get('cv_score_std', 0):.4f}")
+    metrica = criterios.metrica_del_entrenamiento(resultados)
+    st.write(f"**{criterios.etiqueta(metrica)} (media ± desviación):** {tablas.puntaje_cv(modelo, metrica, resultados)}")
 
 
 def requisitos(resultados: dict, modelo: dict) -> None:

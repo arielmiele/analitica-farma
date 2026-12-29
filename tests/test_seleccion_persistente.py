@@ -24,13 +24,16 @@ DF = pd.DataFrame({"nivel": [1, 2, 3] * 20, "peso": [float(i) for i in range(60)
 
 def _modelo(nombre, r2):
     return {"nombre": nombre, "tiempo_entrenamiento": 0.1,
-            "metricas": {"r2": r2, "rmse": 1 - r2, "mae": 1 - r2, "mse": (1 - r2) ** 2}}
+            "metricas": {"r2": r2, "rmse": 1 - r2, "mae": 1 - r2, "mse": (1 - r2) ** 2},
+            "puntajes_cv": {"r2": {"media": r2, "std": 0.1}, "rmse": {"media": 1 - r2, "std": 0.1},
+                            "mae": {"media": 1 - r2, "std": 0.1}}}
 
 
 RESULTADOS = {
     "tipo_problema": "regresion", "variable_objetivo": "y",
     "modelos_exitosos": [_modelo("Ridge", 0.9), _modelo("SVR", 0.2)],
     "mejor_modelo": _modelo("Ridge", 0.9),
+    "metrica_cv": "r2", "regla_orden": {"metrica": "r2", "etiqueta": "R² (validación cruzada)", "valor": 0.9},
 }
 
 
@@ -148,7 +151,7 @@ def test_seleccionar_el_mismo_recomendado_no_descarta_nada():
 
     pagina = _pulsar(pagina, "Usar este modelo")
 
-    assert _nombre_final(pagina) == ("Ridge", "r2")
+    assert _nombre_final(pagina) == ("Ridge", "R² (validación cruzada)")
     assert "interpretabilidad" in pagina.session_state
     assert "reporte_generado" in pagina.session_state
 
@@ -178,9 +181,9 @@ def test_el_modelo_final_es_el_elegido_y_si_no_el_recomendado(monkeypatch):
 
 # ── Controles ────────────────────────────────────────────────────────────────
 
-def test_el_criterio_elegido_se_conserva_en_una_clave_por_tipo():
+def test_el_criterio_elegido_se_conserva_en_una_clave_por_metrica_de_entrenamiento():
     pagina = _pagina(RECOMENDAR, resultados_benchmarking=RESULTADOS)
 
     pagina.radio[0].set_value("rmse").run()
 
-    assert pagina.session_state["criterio_regresion"] == "rmse"
+    assert pagina.session_state["criterio_regresion_r2"] == "rmse"

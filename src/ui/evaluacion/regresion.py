@@ -1,7 +1,7 @@
 """Gráficos de un modelo de regresión."""
 import streamlit as st
 
-from src.modelos import evaluador, graficos_comparacion, graficos_regresion, interpretaciones
+from src.modelos import evaluador, graficos_comparacion, graficos_regresion, interpretaciones, tablas
 from src.state.estado import estado
 from src.ui import pestanas
 from src.ui.evaluacion import general
@@ -10,7 +10,7 @@ from src.ui.graficos import mostrar_figura
 
 def mostrar(resultados: dict, modelo: dict) -> None:
     mostrar_figura(
-        graficos_comparacion.grafico_metricas(modelo["metricas"], "regresion"),
+        graficos_comparacion.grafico_metricas(modelo["metricas"], tablas.metricas_de(resultados), "regresion"),
         alt=f"Métricas principales de {modelo['nombre']}",
     )
     general.requisitos(resultados, modelo)

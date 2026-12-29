@@ -11,11 +11,12 @@ from typing import Dict, List, Optional
 from .modelo_serializer import huella_datos, serializar_modelos_benchmarking, deserializar_modelos_benchmarking
 from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
+from src.modelos import criterios
 from src.modelos.preprocesamiento import detectar_tipo_problema, preparar_datos, preparar_datos_para_ml
 from src.modelos.particion import PLIEGUES_CV
 from sklearn.base import clone
 from sklearn.impute import SimpleImputer
-from sklearn.model_selection import cross_val_score
+from sklearn.model_selection import cross_validate
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (
@@ -75,14 +76,6 @@ REGRESSION_MODELS = {
     'AdaBoost': AdaBoostRegressor(random_state=SEMILLA)
 }
 
-# Métricas de validación cruzada para clasificación (la primera es la de por defecto).
-# F1 macro pesa igual todas las clases: ignorar la minoritaria baja el puntaje.
-METRICAS_CV_CLASIFICACION = {
-    'f1_macro': 'F1 macro',
-    'balanced_accuracy': 'Balanced accuracy',
-    'accuracy': 'Accuracy',
-}
-
 
 def entrenar_modelo(
     nombre_modelo: str, 
@@ -107,7 +100,7 @@ def entrenar_modelo(
         tipo_problema (str): 'clasificacion' o 'regresion'
         id_sesion (str): ID de sesión para trazabilidad
         usuario (str): Usuario que ejecuta la acción
-        metrica_cv (str): Métrica de validación cruzada en clasificación (regresión usa R²)
+        metrica_cv (str): Métrica principal de validación cruzada en clasificación (regresión usa R²)
         
     Returns:
         Dict: Diccionario con resultados del entrenamiento
@@ -140,19 +133,13 @@ def entrenar_modelo(
         
         # Calcular métricas según el tipo de problema
         if tipo_problema == 'clasificacion':
-            # Clasificación binaria o multiclase
+            # Macro: cada clase pesa lo mismo. Con promedio ponderado, recall siempre es igual a accuracy
             resultado['metricas'] = {
                 'accuracy': accuracy_score(y_test, y_pred),
-                'precision': precision_score(y_test, y_pred, average='weighted', zero_division=0),
-                'recall': recall_score(y_test, y_pred, average='weighted', zero_division=0),
-                'f1': f1_score(y_test, y_pred, average='weighted', zero_division=0)
+                'precision_macro': precision_score(y_test, y_pred, average='macro', zero_division=0),
+                'recall_macro': recall_score(y_test, y_pred, average='macro', zero_division=0),
+                'f1_macro': f1_score(y_test, y_pred, average='macro', zero_division=0)
             }
-            
-            # Calcular cross-validation
-            cv_scores = cross_val_score(modelo, X_train, y_train, cv=PLIEGUES_CV, scoring=metrica_cv)
-            resultado['metricas']['cv_score_media'] = cv_scores.mean()
-            resultado['metricas']['cv_score_std'] = cv_scores.std()
-            
         else:  # regresión
             resultado['metricas'] = {
                 'r2': r2_score(y_test, y_pred),
@@ -160,11 +147,15 @@ def entrenar_modelo(
                 'rmse': np.sqrt(mean_squared_error(y_test, y_pred)),
                 'mae': mean_absolute_error(y_test, y_pred)
             }
-            
-            # Calcular cross-validation
-            cv_scores = cross_val_score(modelo, X_train, y_train, cv=PLIEGUES_CV, scoring='r2')
-            resultado['metricas']['cv_score_media'] = cv_scores.mean()
-            resultado['metricas']['cv_score_std'] = cv_scores.std()
+            metrica_cv = 'r2'
+        
+        # Todos los criterios salen de los mismos pliegues: calcularlos juntos no entrena de más
+        resultado['puntajes_cv'] = criterios.puntajes_cv(
+            cross_validate(modelo, X_train, y_train, cv=PLIEGUES_CV, scoring=criterios.scorers(tipo_problema)),
+            tipo_problema,
+        )
+        resultado['metricas']['cv_score_media'] = resultado['puntajes_cv'][metrica_cv]['media']
+        resultado['metricas']['cv_score_std'] = resultado['puntajes_cv'][metrica_cv]['std']
         
         resultado['entrenado'] = True
         log_audit(
@@ -216,7 +207,7 @@ def ejecutar_benchmarking(
         test_size (float): Tamaño del conjunto de prueba
         id_usuario (int): ID del usuario que realiza la acción
         db_path (str, opcional): Ruta a la base de datos
-        metrica_cv (str): Métrica de validación cruzada en clasificación (regresión usa R²)
+        metrica_cv (str): Métrica con la que se ordena en clasificación (regresión usa R²)
         predictoras (list, opcional): Columnas elegidas por el usuario, antes de transformar fechas
         al_avanzar (callable, opcional): al_avanzar(hechos, total, texto) antes de cada modelo y al terminar
         huella_origen (str, opcional): huella de los datos antes de tratar las fechas; se guarda para reconocerlos
@@ -314,6 +305,7 @@ def ejecutar_benchmarking(
                 nombre, modelo, X_train, y_train, X_test, y_test, tipo_problema, id_sesion, usuario, metrica_cv
             )
             
+            resultado['posicion_catalogo'] = posicion  # desempata al ordenar
             # Agregar a lista de exitosos o fallidos
             if resultado['entrenado']:
                 resultados['modelos_exitosos'].append(resultado)
@@ -349,25 +341,7 @@ def ejecutar_benchmarking(
     if al_avanzar:
         al_avanzar(len(modelos), len(modelos), "Ordenando resultados")
 
-    # Ordenar modelos según métrica principal
-    if resultados['modelos_exitosos']:
-        if tipo_problema == 'clasificacion':
-            # Ordenar por accuracy descendente
-            resultados['modelos_exitosos'] = sorted(
-                resultados['modelos_exitosos'], 
-                key=lambda x: x['metricas']['accuracy'], 
-                reverse=True
-            )
-        else:
-            # Ordenar por R² descendente
-            resultados['modelos_exitosos'] = sorted(
-                resultados['modelos_exitosos'], 
-                key=lambda x: x['metricas']['r2'], 
-                reverse=True
-            )
-        
-        # Guardar el mejor modelo
-        resultados['mejor_modelo'] = resultados['modelos_exitosos'][0]
+    _elegir_mejor(resultados)
     
     resultados['duracion_segundos'] = round(time.time() - inicio, 2)
     try:
@@ -384,11 +358,30 @@ def ejecutar_benchmarking(
         accion="FIN_BENCHMARKING",
         entidad="entrenador",
         id_entidad="N/A",
-        detalles=f"Benchmarking finalizado. Modelos exitosos: {len(resultados['modelos_exitosos'])}, fallidos: {len(resultados['modelos_fallidos'])}",
+        detalles=f"Benchmarking finalizado. Modelos exitosos: {len(resultados['modelos_exitosos'])}, fallidos: {len(resultados['modelos_fallidos'])}. "
+                 f"Mejor modelo: {(resultados['mejor_modelo'] or {}).get('nombre', 'ninguno')}, "
+                 f"por {criterios.nombre_de_la_regla(resultados)}",
         id_sesion=id_sesion
     )
     
     return resultados
+
+def _elegir_mejor(resultados: Dict) -> None:
+    """Ordena los modelos, anota con qué regla y elige el primero que tenga puntaje."""
+    metrica = resultados['metrica_cv']
+    ordenados = criterios.ordenar(resultados['modelos_exitosos'], metrica, resultados)
+    sin_puntaje = [m['nombre'] for m in ordenados if criterios.puntaje(m, metrica, resultados) is None]
+    mejor = ordenados[0] if len(sin_puntaje) < len(ordenados) else None
+    
+    resultados['modelos_exitosos'] = ordenados
+    resultados['mejor_modelo'] = mejor
+    resultados['regla_orden'] = criterios.regla_de_orden(metrica, mejor, resultados)
+    if sin_puntaje:
+        resultados['avisos'].append(
+            f"Sin puntaje de validación cruzada: {', '.join(sin_puntaje)}. Falló al menos un pliegue; suele pasar "
+            "cuando una clase tiene muy pocas filas. "
+            + ("Quedan al final de la lista." if mejor else "No se puede proponer un mejor modelo.")
+        )
 
 def guardar_resultados_benchmarking(
     resultados: Dict, 

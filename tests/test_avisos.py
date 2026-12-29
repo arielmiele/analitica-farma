@@ -41,7 +41,7 @@ def _exitos(app):
 
 
 def _modelo(nombre):
-    return {"nombre": nombre, "tiempo_entrenamiento": 0.1, "metricas": {"r2": 0.9, "rmse": 1.0, "mae": 1.0, "mse": 1.0}}
+    return {"nombre": nombre, "tiempo_entrenamiento": 0.1, "metricas": {"r2": 0.9, "rmse": 1.0, "mae": 1.0, "mse": 1.0, "cv_score_media": 0.9, "cv_score_std": 0.1}}
 
 
 def _recomendar(abrir):

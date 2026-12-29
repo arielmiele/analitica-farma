@@ -16,8 +16,8 @@ def main():
     vistas.ayuda()
     # El lugar se reserva arriba y se llena al final: lo de abajo puede cambiar la elección
     hueco_elegido = st.empty()
-    criterio = vistas.elegir_criterio(resultados["tipo_problema"])
-    if st.button("Obtener recomendación", icon=":material/search:", type="primary"):
+    criterio = vistas.elegir_criterio(resultados)
+    if criterio and st.button("Obtener recomendación", icon=":material/search:", type="primary"):
         vistas.pedir(criterio, resultados)
     elif estado.modelo_recomendado:
         vistas.anterior(estado.modelo_recomendado, resultados)

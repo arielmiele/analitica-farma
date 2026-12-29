@@ -1,13 +1,12 @@
 """Vistas de la página de entrenamiento. Solo presentación: el cálculo está en servicios y dominio."""
 import streamlit as st
 
-from src.modelos import graficos_comparacion, preprocesamiento, tablas
-from src.modelos.entrenador import METRICAS_CV_CLASIFICACION
+from src.modelos import criterios, graficos_comparacion, preprocesamiento, tablas
 from src.services import entrenamiento, recomendacion
 from src.state import flujo
 from src.state.estado import estado
 from src.ui import etiquetas
-from src.ui.avisos_modelos import mostrar_modelos_con_error
+from src.ui.avisos_modelos import mostrar_entrenamiento_anterior, mostrar_modelos_con_error
 from src.ui.graficos import mostrar_figura
 from src.ui.progreso import barra_de_progreso
 
@@ -19,7 +18,7 @@ Entrena y compara automáticamente varios algoritmos de machine learning para en
 **Qué hace:**
 - Entrena y compara los modelos con un solo clic
 - Muestra las métricas de cada uno
-- Identifica el mejor según el tipo de problema
+- Identifica el mejor por validación cruzada, sin usar los datos de prueba
 - Sigue adelante aunque algunos modelos fallen
 
 **Requisitos previos:**
@@ -99,7 +98,7 @@ def _distribucion(y, objetivo: str, tipo: str) -> None:
 def opciones_avanzadas():
     """
     Returns:
-        tuple: (proporción de test, métrica de validación cruzada)
+        tuple: (proporción de test, métrica para elegir el mejor modelo)
     """
     st.subheader(":material/model_training: Entrenar y comparar modelos")
     st.info("**Nota:** el entrenamiento solo corre al pulsar «Iniciar entrenamiento». "
@@ -111,12 +110,12 @@ def opciones_avanzadas():
             key="opcion_test_size", persist_state="session",
         )
         metrica_cv = st.selectbox(
-            "Métrica de validación cruzada (clasificación):",
-            options=list(METRICAS_CV_CLASIFICACION),
-            format_func=METRICAS_CV_CLASIFICACION.get,
+            "Métrica para elegir el mejor modelo (clasificación):",
+            options=list(criterios.METRICAS_CV_CLASIFICACION),
+            format_func=criterios.METRICAS_CV_CLASIFICACION.get,
             key="opcion_metrica_cv",
             persist_state="session",
-            help="F1 macro y balanced accuracy pesan igual todas las clases; "
+            help="Los modelos se ordenan por esta métrica en validación cruzada. F1 macro y balanced accuracy pesan igual todas las clases; "
                  "accuracy puede engañar si hay clases desbalanceadas. En regresión se usa R².",
         )
     return test_size, metrica_cv
@@ -265,6 +264,7 @@ def resumen(resultados: dict) -> None:
         return
     st.subheader(":material/assessment: Resumen de resultados")
     mostrar_modelos_con_error(resultados)
+    mostrar_entrenamiento_anterior(resultados)
     for aviso in resultados.get("avisos", []):
         st.warning(f"{aviso}")
 
@@ -292,33 +292,40 @@ def _mejor_modelo(resultados: dict) -> None:
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Modelo:** {mejor['nombre']}")
+        st.write(f"**Elegido por:** {criterios.nombre_de_la_regla(resultados)}")
         st.write(f"**Tiempo de entrenamiento:** {mejor['tiempo_entrenamiento']:.4f} segundos")
     with col2:
-        if resultados["tipo_problema"] == "clasificacion":
-            st.metric("Accuracy", f"{mejor['metricas']['accuracy']:.4f}")
-            st.metric("F1-Score", f"{mejor['metricas']['f1']:.4f}")
-        else:
-            st.metric("R²", f"{mejor['metricas']['r2']:.4f}")
-            st.metric("RMSE", f"{mejor['metricas']['rmse']:.4f}")
+        metrica = criterios.metrica_del_entrenamiento(resultados)
+        for etiqueta, valor in tablas.resumen_de_modelo(mejor, metrica, resultados).items():
+            st.metric(etiqueta, valor)
+    if not criterios.es_anterior(resultados):
+        st.caption(
+            "Los datos de prueba no intervienen en la elección: muestran cómo le va con datos que no vio. "
+            "Por eso otro modelo puede tener una métrica de prueba más alta."
+        )
 
 
 def _comparacion(resultados: dict) -> None:
-    # Los resultados anteriores no guardaban la métrica de validación cruzada
-    metrica_cv = resultados.get("metrica_cv")
-    if metrica_cv:
-        st.caption(f"CV Score: {METRICAS_CV_CLASIFICACION.get(metrica_cv, 'R²')}")
+    metrica_cv = criterios.etiqueta(criterios.metrica_del_entrenamiento(resultados))
+    st.caption(
+        f"Orden: {criterios.nombre_de_la_regla(resultados)}. «Validación cruzada» es {metrica_cv} con los datos "
+        "de entrenamiento (media ± desviación); las demás métricas son de los datos de prueba."
+    )
     st.dataframe(
         tablas.tabla_benchmarking(resultados), hide_index=True, alt="Métricas y tiempo de cada modelo entrenado"
     )
 
     st.subheader(":material/bar_chart: Visualización de resultados")
-    etiquetas = tablas.metricas_de(resultados["tipo_problema"])
+    opciones = {
+        "cv_score_media": f"{metrica_cv} (validación cruzada)",
+        **{clave: f"{etiqueta} (prueba)" for clave, etiqueta in tablas.metricas_de(resultados).items()},
+    }
     col1, col2 = st.columns(2)
     with col1:
         metrica = st.selectbox(
             "Métrica a visualizar:",
-            options=list(etiquetas),
-            format_func=etiquetas.get,
+            options=list(opciones),
+            format_func=opciones.get,
             key=f"ranking_metrica_{resultados['tipo_problema']}",
             persist_state="session",
         )
@@ -326,14 +333,14 @@ def _comparacion(resultados: dict) -> None:
         orden = st.segmented_control(
             "Orden:",
             options=["Descendente", "Ascendente"],
-            default="Descendente" if metrica in ["accuracy", "f1", "r2"] else "Ascendente",
+            default="Ascendente" if metrica in criterios.MENOR_ES_MEJOR else "Descendente",
             required=True,
             key=f"ranking_orden_{metrica}",  # cada métrica arranca con el orden que le corresponde
             persist_state="session",
         )
     mostrar_figura(
         graficos_comparacion.grafico_ranking(
-            resultados["modelos_exitosos"], metrica, etiquetas[metrica], orden == "Descendente"
+            resultados["modelos_exitosos"], metrica, opciones[metrica], orden == "Descendente"
         ),
-        alt=f"{etiquetas[metrica]} de cada modelo, para compararlos",
+        alt=f"{opciones[metrica]} de cada modelo, para compararlos",
     )

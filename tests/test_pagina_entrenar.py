@@ -189,7 +189,8 @@ def test_entrenar_guarda_la_huella_de_los_datos_sin_tratar_las_fechas(benchmarki
 def test_cada_metrica_del_ranking_arranca_con_su_orden_y_recuerda_el_elegido(benchmarking):
     pagina = _pagina(resultados_benchmarking=RESULTADOS)
     metrica = next(s for s in pagina.selectbox if s.label == "Métrica a visualizar:")
-    assert pagina.segmented_control(key="ranking_orden_r2").value == "Descendente"
+    assert metrica.value == "cv_score_media"  # la que ordena la tabla
+    assert pagina.segmented_control(key="ranking_orden_cv_score_media").value == "Descendente"
 
     metrica.select("rmse").run()
     assert pagina.segmented_control(key="ranking_orden_rmse").value == "Ascendente"
