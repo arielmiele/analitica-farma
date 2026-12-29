@@ -4,6 +4,15 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Barra lateral sin scroll (PEN-28)
+- **Contexto:** el menú medía 1135 px y no entraba en una ventana de 657 px.
+- **Decisión:**
+  - Menos separación, títulos de sección chicos y la cuenta en un `st.menu_button`; en ventanas de 860 px de alto o más, una regla CSS separa los elementos.
+  - Barra de 320 px, para que «11. Predecir con datos nuevos (opcional)» se lea entero.
+  - Menos margen inferior en `[theme.light.sidebar]` y `[theme.dark.sidebar]`.
+- **Descartado:** «· opc.» o quitar «(opcional)» para mantener los 300 px; `st.popover` con enlaces (queda abierto al cambiar de página y tapa el menú); el margen en `[theme.sidebar]` (deja la app fija en el tema claro).
+- **Consecuencias:** un color o margen nuevo en la barra se repite en los dos temas (importa para PEN-29). Sumar un paso al menú exige volver a medirlo a 657 px de alto.
+
 ### Heterocedasticidad, identificadores de texto y puntajes de validación cruzada (PEN-27)
 - **Contexto:** Evaluar agrupaba los residuos ordenados por su propio valor y avisaba heterocedasticidad casi siempre (200 de 200 casos con varianza constante). Un texto distinto en cada fila, como el lote, quedaba preseleccionado como predictora. Validación cruzada muestra un puntaje distinto del entrenamiento sin decir por qué.
 - **Decisión:**

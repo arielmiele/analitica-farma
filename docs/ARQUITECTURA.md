@@ -51,7 +51,7 @@ Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_a
 | Pieza | Qué hace |
 | --- | --- |
 | `src/state/flujo.py` | Los 11 pasos, qué paso necesita a cuál, cuáles son opcionales y qué cuenta como hecho (`hecho`, `faltante`, `siguiente`, `trabajo_hecho_desde`). Es la única fuente: la usan el menú, el encabezado y los avisos de descarte |
-| `src/ui/menu.py` | Menú con el progreso, los pasos bloqueados y el botón «Continuar» siempre a la vista |
+| `src/ui/menu.py` | Menú con el progreso, los pasos bloqueados y el botón «Continuar» siempre a la vista; la cuenta y la salida, en un desplegable con el nombre de quien está conectado. Compacto para entrar sin scroll en una notebook, con más separación en ventanas altas |
 | `src/ui/flujo.py` | `abrir_paso` (título, posición y bloqueo si falta el paso previo) y `cerrar_paso` (pie con «← anterior», «siguiente →» y «Omitir lo opcional») en cada página |
 | `src/ui/pestanas.py` | Pestañas que dibujan solo la visible. Un control dentro de una necesita `key` y `persist_state` para conservar su valor al cambiar de pestaña |
 | `src/ui/progreso.py`, `src/ui/confirmacion.py` | Barra de progreso de los cálculos largos y diálogo antes de borrar o descartar |

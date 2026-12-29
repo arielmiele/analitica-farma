@@ -71,6 +71,12 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-29 · PEN-28 · Barra lateral sin scroll
+- Qué cambió: menú compacto, con «Mi cuenta», «Usuarios» y «Cerrar sesión» en un desplegable; 320 px de ancho; más separación en ventanas de 860 px de alto o más.
+- Por qué: no entraba en una ventana de notebook y había que desplazarlo para ver los últimos pasos.
+- Resultado medible: de 1135 px a entrar en 657 px; tests 547 → 551.
+- Riesgo y verificación: `ruff` y `pytest`. En Edge sobre una copia aislada (SQLite, CSV sintético): sin scroll en las 11 páginas a 1366×657, y a 1920×960; tema claro y oscuro; administrador, usuario y contraseña temporal; desplegable con teclado; un nombre de archivo de dos líneas.
+
 ### 2026-12-29 · PEN-27 · Errores del recorrido de la interfaz
 - Qué cambió: la heterocedasticidad se mide a lo largo de las predicciones; los identificadores de texto no se preseleccionan; Validación cruzada explica por qué su puntaje difiere; el aviso de nulos y los plurales se leen como texto normal.
 - Por qué: un recorrido de todas las páginas mostró una conclusión estadística errónea, el lote usado como predictora y texto técnico a la vista.
