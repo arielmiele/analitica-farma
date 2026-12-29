@@ -19,7 +19,7 @@ def _estado(**claves):
     base = dict(
         df=None, validacion_realizada=False, calidad_datos=None, configuracion_confirmada=None,
         resultados_benchmarking=None, pasos_vistos=frozenset(), modelo_final=None,
-        interpretabilidad=None, reporte_generado=False,
+        interpretabilidad=None, reporte_generado=False, predicciones=None,
     )
     return SimpleNamespace(**{**base, **claves})
 
@@ -74,7 +74,7 @@ def test_el_siguiente_salta_los_opcionales():
 def test_contiguo_sigue_el_orden_y_la_numeracion_del_menu():
     assert flujo.contiguo("entrenar", +1).id == "evaluar"  # no saltea los opcionales
     assert flujo.contiguo("recomendar", -1).id == "validacion_cruzada"
-    assert flujo.contiguo("cargar", -1) is None and flujo.contiguo("reporte", +1) is None
+    assert flujo.contiguo("cargar", -1) is None and flujo.contiguo("predecir", +1) is None
 
 
 def test_con_todo_hecho_se_sigue_en_el_reporte():
@@ -84,6 +84,16 @@ def test_con_todo_hecho_se_sigue_en_el_reporte():
     )
 
     assert flujo.primero_pendiente(e).id == "reporte"
+
+
+def test_predecir_se_habilita_al_elegir_el_modelo_y_no_se_propone():
+    e = _estado(resultados_benchmarking={"x": 1})
+    assert flujo.faltante("predecir", e).id == "recomendar"
+
+    e.modelo_final = {"m": 1}
+    assert flujo.faltante("predecir", e) is None  # no espera al reporte
+    assert flujo.siguiente("reporte") is None
+    assert [p.id for p in flujo.PASOS[-2:]] == ["reporte", "predecir"]
 
 
 def test_cada_paso_apunta_a_una_pagina_que_existe():
@@ -171,6 +181,17 @@ def test_el_menu_ofrece_continuar_por_donde_corresponde(app):
 
     continuar = next(b for b in app.sidebar.button if b.key == "continuar")
     assert continuar.label == "Continuar: 2. validar datos"
+
+
+@pytest.mark.parametrize("predicciones", [None, {"filas": 1}])
+def test_con_el_reporte_hecho_el_menu_no_propone_seguir(app, predicciones):
+    _con_sesion(app, df=pd.DataFrame({"a": [1, 2]}), filename="x.csv", validacion_realizada=True,
+                configuracion_confirmada=("c",), resultados_benchmarking={"x": 1}, reporte_generado=True,
+                modelo_elegido={"modelo_recomendado": {"nombre": "Ridge"}}, predicciones=predicciones)
+
+    assert not app.exception
+    assert not any(b.key == "continuar" for b in app.sidebar.button)
+    assert _menu(app)["11. Predecir con datos nuevos (opcional)"][1] is False
 
 
 def test_sin_datos_el_menu_invita_a_empezar(app):

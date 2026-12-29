@@ -30,7 +30,7 @@ class _Clave:
 
 # Lo que depende de cada etapa. Al cambiar una, se borra lo suyo y lo de las siguientes.
 _TRAS_EXPLICACION = ("reporte_generado", "resultado_reporte", "id_reporte", "error_guardar")
-_TRAS_MODELO = ("interpretabilidad", "explicacion_vista") + _TRAS_EXPLICACION  # cambió el modelo final
+_TRAS_MODELO = ("interpretabilidad", "explicacion_vista", "predicciones") + _TRAS_EXPLICACION  # cambió el modelo final
 _TRAS_ENTRENAMIENTO = ("modelo_recomendado", "modelo_elegido", "validacion_cruzada", "pasos_vistos") + _TRAS_MODELO
 _TRAS_CONFIGURACION = (
     "resultados_benchmarking", "datos_pre_entrenamiento", "paso_entrenamiento",
@@ -111,6 +111,9 @@ class Estado:
     resultado_reporte = _Clave()
     id_reporte = _Clave()
     error_guardar = _Clave()
+
+    # Predicciones con datos nuevos
+    predicciones = _Clave()  # las últimas, con el modelo final; no se guardan en la base
 
     @property
     def usuario(self):

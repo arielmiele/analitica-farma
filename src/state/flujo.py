@@ -33,6 +33,8 @@ PASOS = (
     Paso("explicar", "Explicar modelo", "pages/Machine Learning/09_Explicar_Modelo.py", "Modelos", "recomendar", True),
     # El reporte lleva el modelo elegido; explicarlo es opcional
     Paso("reporte", "Generar reporte", "pages/Reportes/10_Reporte.py", "Reporte", "recomendar"),
+    # Es usar el modelo ya elegido: el camino obligatorio termina en el reporte
+    Paso("predecir", "Predecir con datos nuevos", "pages/Prediccion/11_Predecir.py", "Predicción", "recomendar", True),
 )
 
 _POR_ID = {p.id: p for p in PASOS}
@@ -65,6 +67,7 @@ _CLAVE_DE_HECHO = {
     "recomendar": "modelo_final",
     "explicar": "interpretabilidad",
     "reporte": "reporte_generado",
+    "predecir": "predicciones",
 }
 
 
@@ -103,7 +106,5 @@ def contiguo(id_paso, desplazamiento):
 
 def primero_pendiente(e=estado):
     """Por dónde seguir: el primer paso obligatorio sin hacer (el último si ya está todo)."""
-    for candidato in PASOS:
-        if not candidato.opcional and not hecho(candidato.id, e):
-            return candidato
-    return PASOS[-1]
+    obligatorios = [p for p in PASOS if not p.opcional]
+    return next((p for p in obligatorios if not hecho(p.id, e)), obligatorios[-1])

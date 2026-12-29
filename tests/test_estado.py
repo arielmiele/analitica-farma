@@ -161,13 +161,15 @@ def test_las_claves_de_negocio_no_vuelven_a_las_paginas():
 
 
 def test_los_resultados_guardados_se_descartan_con_lo_que_los_produjo(sesion):
-    sesion.update(explicacion_vista={"modelo_id": "m"}, validacion_cruzada={"m": {}}, pasos_vistos=frozenset({"evaluar"}))
+    sesion.update(explicacion_vista={"modelo_id": "m"}, predicciones={"filas": 1},
+                  validacion_cruzada={"m": {}}, pasos_vistos=frozenset({"evaluar"}))
 
     estado.invalidar("explicacion")
-    assert "explicacion_vista" in sesion  # otro criterio de elección no cambia la explicación
+    # Otro criterio de elección no cambia la explicación ni las predicciones
+    assert {"explicacion_vista", "predicciones"} <= set(sesion)
 
     estado.invalidar("modelo")
-    assert "explicacion_vista" not in sesion and "validacion_cruzada" in sesion
+    assert not {"explicacion_vista", "predicciones"} & set(sesion) and "validacion_cruzada" in sesion
 
     estado.invalidar("entrenamiento")
     assert not {"validacion_cruzada", "pasos_vistos"} & set(sesion)

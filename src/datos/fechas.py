@@ -27,7 +27,8 @@ def _es_texto(serie: pd.Series) -> bool:
     return serie.dtype == object or isinstance(serie.dtype, pd.StringDtype)
 
 
-def _convertir(serie: pd.Series, formato: str) -> pd.Series:
+def leer_con_formato(serie: pd.Series, formato: str) -> pd.Series:
+    """Deja vacío lo que no tenga ese formato: quien llama decide qué hacer con eso."""
     limpia = serie.map(lambda v: v.strip() if isinstance(v, str) else v)
     return pd.to_datetime(limpia, format=formato, errors='coerce')
 
@@ -47,15 +48,21 @@ def _mejor_lectura(serie: pd.Series):
     prueba = valores.iloc[:_FILAS_DE_PRUEBA]
     mejor = None
     for formato in FORMATOS_FECHA:
-        if _convertir(prueba, formato).notna().sum() < len(prueba) / 2:
+        if leer_con_formato(prueba, formato).notna().sum() < len(prueba) / 2:
             continue
-        fechas = _convertir(serie, formato)
+        fechas = leer_con_formato(serie, formato)
         leidos = int(fechas.notna().sum())
         if mejor is None or leidos > mejor[2]:
             mejor = (formato, fechas, leidos)
         if leidos == len(valores):
             break
     return mejor
+
+
+def mejor_formato(serie: pd.Series) -> str | None:
+    """El que lee más valores, aunque no sean todos; None si ninguno lee la mitad."""
+    lectura = _mejor_lectura(serie)
+    return lectura[0] if lectura else None
 
 
 def leer_fechas(serie: pd.Series):
@@ -83,7 +90,7 @@ def es_ambigua(serie: pd.Series, formato: str | None) -> bool:
     if not formato or not formato.startswith('%d') or '%m' not in formato:
         return False
     invertido = formato.replace('%d', '%_').replace('%m', '%d').replace('%_', '%m')
-    como_esta, al_reves = _convertir(serie, formato), _convertir(serie, invertido)
+    como_esta, al_reves = leer_con_formato(serie, formato), leer_con_formato(serie, invertido)
     return al_reves.notna().sum() == serie.notna().sum() and not al_reves.equals(como_esta)
 
 

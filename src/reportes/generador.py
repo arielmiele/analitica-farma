@@ -66,7 +66,7 @@ def generar_reporte_completo(
 # Los datos y los modelos ya están en el entrenamiento guardado: el reporte lo señala con su id
 _NO_SE_COPIA = {
     "X_train", "X_test", "y_train", "y_test",
-    "modelo_objeto", "modelo_serializado", "firma", "tiene_modelo_objeto",
+    "modelo_objeto", "modelo_serializado", "firma", "tiene_modelo_objeto", "codificacion",
 }
 
 
