@@ -70,11 +70,9 @@ def entrenar(
     try:
         X = df[config["variables_predictoras"]].copy()
         y = df[objetivo]
-        X, fechas = preprocesamiento.tratar_fechas(
-            X,
-            plan.get("columnas_fecha", []),
-            plan.get("opcion_fecha", preprocesamiento.FECHAS_MANTENER),
-        )
+        columnas_fecha = plan.get("columnas_fecha", [])
+        opcion_fecha = plan.get("opcion_fecha", preprocesamiento.FECHAS_MANTENER)
+        X, fechas = preprocesamiento.tratar_fechas(X, columnas_fecha, opcion_fecha)
         configurador.guardar_configuracion_modelo(
             config, id_usuario=usuario, id_sesion=id_sesion, usuario=usuario
         )
@@ -91,6 +89,7 @@ def entrenar(
             al_avanzar=al_avanzar,
             huella_origen=huella_de_origen(df, config["variables_predictoras"], objetivo),
             nombre_dataset=nombre_dataset,
+            fechas={"opcion": opcion_fecha, "columnas": columnas_fecha} if columnas_fecha else None,
         )
     except Exception as e:
         auditar("ERROR_BENCHMARKING", f"Error al ejecutar benchmarking: {e}")

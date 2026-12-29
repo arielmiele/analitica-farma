@@ -8,7 +8,7 @@ from src.ui.flujo import abrir_paso, cerrar_paso
 abrir_paso("reporte")
 st.markdown("""
 Esta sección permite generar y descargar un reporte PDF con todos los resultados, gráficos y recomendaciones del análisis realizado.
-El reporte incluye: calidad de datos, modelos evaluados, modelo seleccionado, interpretabilidad y conclusiones.
+El reporte incluye: calidad de datos, modelos evaluados, modelo seleccionado, interpretabilidad, conclusiones y ficha de reproducibilidad.
 """)
 
 # Recuperar datos de la sesión
