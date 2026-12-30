@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Interpretaciones cortas en Evaluar y logo del login (PEN-31)
+- **Contexto:** la interpretación de la matriz de confusión era más alta que el gráfico y repetía cifras; el backlog pedía el login «con logo» y no había ninguno.
+- **Decisión:** matriz, ROC y residuos se explican en 2 a 4 frases con números propios y algo que se pueda hacer en la app; las cifras por clase van en una tabla. El logo es un SVG propio (`src/ui/imagenes/logo.svg`) de un solo color, legible en los dos temas, y solo se usa en el login.
+- **Descartado:** guardar el texto largo en un desplegable o dejarlo como estaba; usar un icono de Material en lugar del logo; ponerlo también en la barra lateral, que entra justa en una notebook.
+- **Consecuencias:** ya no se aconsejan transformaciones de la variable objetivo ni regresión ponderada, que la app no ofrece.
+
 ### Páginas largas: qué se muestra y cómo se diagnostica el ajuste (PEN-30)
 - **Contexto:** Validación cruzada medía 4900 px y se contradecía: el mismo modelo salía con «Posible overfitting» y «Excelente generalización». Alcanzaba con que la brecha máxima de la curva superara 0,15, y la máxima casi siempre es la de entrenar con pocas filas: en una prueba con datos sintéticos marcó 25 de 26 modelos, 9 solo por eso. Los consejos eran listas fijas, con técnicas que estos modelos no tienen (dropout, épocas).
 - **Decisión:**

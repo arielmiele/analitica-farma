@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-30 · PEN-31 · Textos y detalles de las demás páginas
+- Qué cambió: login con logo y un solo título; la bienvenida dice en qué está la sesión; Cargar con pestañas; Validar con el resumen arriba y una sola tabla de duplicados; Analizar, Configurar y Recomendar sin títulos ni datos repetidos; Explicar más plegado y en español; Reporte lista las secciones del PDF, sin ID ni «Cerrar sesión»; Predecir acorta las categorías; las interpretaciones de Evaluar son cortas.
+- Por qué: había texto que repetía lo que ya se veía. Además, la tabla de grupos duplicados omitía las filas con algún valor nulo.
+- Resultado medible: alto a 1366 px de ancho, con los mismos datos: Login 977 → 695, Validar 3253 → 1769, Evaluar (matriz) 1981 → 1695, Explicar 2448 → 1843. Tests 589 → 594.
+- Riesgo y verificación: `ruff` y `pytest`. En Edge sobre una copia aislada (SQLite, datos sintéticos), en los dos temas, a 1366×657 y 1920×1080. La barra lateral sigue sin scroll a 657 px y cambiar de pestaña en Cargar no agrega filas en `auditoria`.
+- Rompe: el archivo elegido y sin cargar se pierde al cambiar de pestaña en Cargar. El ID del reporte ya no se muestra (sigue en la base).
+
 ### 2026-12-30 · PEN-30 · Entrenar, Evaluar y Validación cruzada más cortas
 - Qué cambió: resultados en pestañas en Entrenar y Validación cruzada; los datos del dataset en un renglón; Evaluar sin el gráfico de métricas ni la lista de requisitos; un solo diagnóstico de ajuste, con consejos según los resultados, y nombres legibles.
 - Por qué: había que recorrer hasta 7,5 ventanas, y Validación cruzada se contradecía y repetía la brecha tres veces.
@@ -444,6 +451,7 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 
 ## Hallazgos fuera de alcance
 
+- Al abrir un dataset guardado, el nombre del archivo queda como «nombre.csv (abcd1234...)», con el ID recortado: se ve en el menú y en la bienvenida (visto en PEN-31).
 - En Entrenar, «Mantener como están (podría causar errores)» no mantiene las fechas: se convierten igual que con «Convertir automáticamente», solo que las columnas quedan en otro orden (visto en PEN-26).
 - La fecha y hora del entrenamiento (`timestamp`) y la del reporte usan la hora local, no UTC (visto en PEN-25). La ficha de reproducibilidad usa su propia fecha en UTC.
 - Pylance marca errores de tipos en las páginas (24 en `10_Reporte`): `_Clave.__get__` de `src/state/estado.py` no declara qué devuelve. No se encontró un fallo al ejecutar. Probable arreglo, sin probar: declarar `Any`. Además, las funciones piden `usuario: str` y `estado.usuario` devuelve el id o «sistema» (visto en PEN-25).
