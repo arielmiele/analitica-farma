@@ -245,7 +245,8 @@ def test_la_pagina_de_carga_muestra_por_que_no_se_cargo_el_dataset(monkeypatch, 
     next(datasets_db._DATASETS_DIR.glob("*.parquet")).unlink()
 
     pagina = _pagina("Datos/01_Cargar_Datos.py")
-    pagina.selectbox[0].select("Seleccionar dataset guardado").run()
+    pagina.session_state["pestana_carga"] = ":material/folder_open: Dataset guardado"
+    pagina.run()
     next(b for b in pagina.button if b.label == "Cargar dataset seleccionado").click().run()
 
     assert not pagina.exception

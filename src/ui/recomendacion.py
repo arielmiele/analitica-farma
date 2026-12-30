@@ -4,7 +4,6 @@ import streamlit as st
 from src.modelos import criterios, graficos_comparacion, tablas
 from src.services import recomendacion as servicio
 from src.state.estado import estado
-from src.ui import etiquetas
 from src.ui.avisos import mostrar_avisos
 from src.ui.avisos_modelos import mostrar_entrenamiento_anterior
 from src.ui.graficos import mostrar_figura
@@ -63,7 +62,6 @@ def elegir_criterio(resultados: dict) -> str | None:
     opciones = criterios.disponibles(resultados)
     if not opciones:
         return None
-    st.subheader(":material/target: Criterios de recomendación")
     del_entrenamiento = criterios.metrica_del_entrenamiento(resultados)
     return st.radio(
         "Criterio para recomendar el mejor modelo:",
@@ -141,8 +139,6 @@ def mejor_del_benchmarking(resultados: dict) -> None:
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Modelo:** {mejor['nombre']}")
-        st.write(f"**Tipo de problema:** {etiquetas.problema(resultados['tipo_problema'])}")
-        st.write(f"**Variable objetivo:** {resultados['variable_objetivo']}")
         st.write(f"**Elegido por:** {criterios.nombre_de_la_regla(resultados)}")
     with col2:
         _metricas_principales(resultados, mejor, criterios.metrica_del_entrenamiento(resultados))
@@ -181,7 +177,6 @@ def mostrar(recomendacion: dict, resultados: dict) -> None:
     tabla = tablas.tabla_recomendacion(recomendacion, resultados)
     st.caption("Puntajes de validación cruzada con los datos de entrenamiento, ordenados por el criterio elegido.")
     st.dataframe(tabla, hide_index=True, alt="Puntajes de todos los modelos, ordenados por el criterio elegido")
-    st.subheader(":material/bar_chart: Visualización")
     mostrar_figura(
         graficos_comparacion.grafico_por_modelo(
             tabla, criterios.disponibles(resultados), recomendacion["tipo_problema"]
@@ -197,17 +192,13 @@ def _ficha(recomendacion: dict, modelo: dict, resultados: dict) -> None:
     col1, col2 = st.columns(2)
     with col1:
         st.write(f"**Modelo:** {modelo['nombre']}")
-        st.write(f"**Tipo de problema:** {etiquetas.problema(recomendacion['tipo_problema'])}")
-        st.write(f"**Variable objetivo:** {recomendacion['variable_objetivo']}")
         st.write(f"**Criterio usado:** {recomendacion['criterio_usado']}")
     with col2:
         _metricas_principales(resultados, modelo, recomendacion["metrica"])
-    st.subheader(":material/notes: Justificación")
     st.write(_MOTIVO + _JUSTIFICACIONES[recomendacion["metrica"]])
 
 
 def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict) -> None:
-    st.subheader(":material/settings: Acciones")
     st.caption("Si no se elige ninguno, la explicación y el reporte usan el modelo recomendado.")
     col1, col2 = st.columns(2)
     with col1:

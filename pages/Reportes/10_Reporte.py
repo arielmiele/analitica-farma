@@ -1,14 +1,13 @@
 import streamlit as st
 from src.reportes.generador import generar_reporte_completo, guardar_reporte_local
-from src.state.session_manager import SessionManager
 from src.audit.logger import log_audit
+from src.state import flujo
 from src.state.estado import estado
 from src.ui.flujo import abrir_paso, cerrar_paso
 
 abrir_paso("reporte")
 st.markdown("""
-Esta sección permite generar y descargar un reporte PDF con todos los resultados, gráficos y recomendaciones del análisis realizado.
-El reporte incluye: calidad de datos, modelos evaluados, modelo seleccionado, interpretabilidad, conclusiones y ficha de reproducibilidad.
+El PDF reúne los resultados, gráficos y recomendaciones del análisis, con estas secciones:
 """)
 
 # Recuperar datos de la sesión
@@ -20,26 +19,38 @@ modelo_seleccionado = estado.modelo_final
 interpretabilidad = estado.interpretabilidad
 nombre_dataset = estado.filename
 
-# Validación flexible: si falta algún dato, se avisa pero se permite generar el reporte
-faltantes = []
+# Se puede generar aunque falte algo: la sección sale con un mensaje
+sin_datos = {}  # {sección: paso donde se completa}
 if not calidad_datos:
     calidad_datos = {"mensaje": "No existen datos de calidad para esta sesión."}
-    faltantes.append("Calidad de datos")
+    sin_datos["Calidad de datos"] = "analizar"
 if not benchmarking:
     benchmarking = {"mensaje": "No existen resultados de benchmarking para esta sesión."}
-    faltantes.append("Benchmarking de modelos")
+    sin_datos["Modelos evaluados"] = sin_datos["Ficha de reproducibilidad"] = "entrenar"
 if not modelo_seleccionado or not isinstance(modelo_seleccionado, dict):
     modelo_seleccionado = {"mensaje": "No existe modelo seleccionado para esta sesión."}
-    faltantes.append("Modelo seleccionado")
+    sin_datos["Modelo seleccionado"] = "recomendar"
 if not interpretabilidad:
     interpretabilidad = {"mensaje": "No existen resultados de interpretabilidad para esta sesión."}
-    faltantes.append("Interpretabilidad")
+    sin_datos["Interpretabilidad (SHAP)"] = "explicar"
 if not nombre_dataset:
     nombre_dataset = "sin nombre"  # también forma parte del nombre del PDF
-    faltantes.append("Nombre de dataset")
 
-if faltantes:
-    st.warning(f"El reporte se generará, pero faltan las siguientes secciones: {', '.join(faltantes)}. Se incluirá un mensaje en cada sección ausente.")
+# En el orden del PDF (src/reportes/generador.py)
+_SECCIONES = (
+    "Calidad de datos", "Modelos evaluados", "Modelo seleccionado", "Interpretabilidad (SHAP)",
+    "Conclusiones y recomendaciones", "Ficha de reproducibilidad",
+)
+
+
+def _renglon(seccion):
+    if seccion not in sin_datos:
+        return f":material/check_circle: {seccion}"
+    paso = flujo.paso(sin_datos[seccion])
+    return f":material/do_not_disturb_on: {seccion} — sin datos (paso {flujo.numero(paso.id)}, {paso.titulo})"
+
+
+st.markdown("  \n".join(_renglon(seccion) for seccion in _SECCIONES))
 
 
 def _generar():
@@ -112,10 +123,7 @@ def _generar():
 # Botón para generar y descargar el reporte
 if estado.reporte_generado and estado.resultado_reporte:
     resultado = estado.resultado_reporte
-    id_reporte = estado.id_reporte
     error_guardar = estado.error_guardar
-    if id_reporte:
-        st.info(f"Reporte guardado con ID: {id_reporte}")
     if error_guardar:
         st.warning(f"No se pudo almacenar el reporte. El PDF se generó correctamente y se puede descargar. Detalle: {error_guardar}")
     st.success("Reporte generado correctamente. Se puede descargar a continuación.")
@@ -124,20 +132,13 @@ if estado.reporte_generado and estado.resultado_reporte:
         data=resultado['pdf_bytes'],
         file_name=resultado['nombre_archivo'],
         mime="application/pdf",
+        type="primary",
+        icon=":material/download:",
         width="stretch"
     )
     # Si falla, el PDF anterior sigue disponible
     if st.button("Volver a generar el reporte", width="stretch"):
         _generar()
-    st.markdown("---")
-    st.info("""
-    ¡Gracias por utilizar la aplicación de Analítica Farma!
-    Para sugerencias o soporte, contactar al equipo de datos industriales.
-    """)
-    if st.button("Cerrar sesión y salir", icon=":material/logout:", width="stretch"):
-        SessionManager.logout()
-        st.success("Sesión finalizada correctamente. Puedes cerrar la ventana o volver a la pantalla de inicio.")
-        st.rerun()
 elif st.button("Generar y descargar reporte completo", icon=":material/description:", width="stretch"):
     _generar()
 

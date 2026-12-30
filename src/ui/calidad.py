@@ -33,10 +33,6 @@ def _categoricas(df: pd.DataFrame) -> list:
 
 
 def _vista_general(df: pd.DataFrame) -> None:
-    st.header("Vista general")
-    st.markdown("""
-    **Objetivo:** Observar las primeras filas y los tipos de variables para familiarizarse con la estructura y el contenido del dataset.
-    """)
     st.dataframe(df.head(), width="stretch", hide_index=True, alt="Primeras filas del dataset")
     st.write("**Tipos de variables:**")
     tipos = pd.DataFrame({"Columna": df.columns, "Tipo": [etiquetas.tipo_de_dato(t) for t in df.dtypes]})
@@ -45,10 +41,6 @@ def _vista_general(df: pd.DataFrame) -> None:
 
 
 def _estadisticas(df: pd.DataFrame) -> None:
-    st.header("Estadísticas descriptivas")
-    st.markdown("""
-    **Objetivo:** Resumir la tendencia central, dispersión y valores extremos de las variables. Permite detectar posibles errores, outliers y rangos inesperados.
-    """)
     st.write("**Variables numéricas:**")
     st.dataframe(df.describe().T, width="stretch", height=300, alt="Resumen estadístico de las variables numéricas")
     st.caption("Valores atípicos en mínimo/máximo o una desviación estándar muy alta pueden indicar outliers o errores de carga.")
@@ -65,10 +57,6 @@ def _estadisticas(df: pd.DataFrame) -> None:
 
 
 def _nulos_y_duplicados(df: pd.DataFrame) -> None:
-    st.header("Valores nulos y duplicados")
-    st.markdown("""
-    **Objetivo:** Identificar la presencia y el patrón de valores faltantes y duplicados, que pueden afectar la calidad del análisis y los modelos.
-    """)
     nulos = df.isnull().sum()
     tabla = pd.DataFrame({"Nulos": nulos, "%": (nulos / len(df) * 100).round(2)})
     con_nulos = tabla[tabla["Nulos"] > 0]
@@ -86,10 +74,6 @@ def _nulos_y_duplicados(df: pd.DataFrame) -> None:
 
 
 def _distribuciones(df: pd.DataFrame) -> None:
-    st.header("Distribución de variables")
-    st.markdown("""
-    **Objetivo:** Visualizar la forma y dispersión de las variables para detectar asimetrías, valores extremos y patrones inusuales.
-    """)
     numericas, categoricas = _numericas(df), _categoricas(df)
     if numericas:
         columna = st.selectbox("Variable numérica", numericas, key="distribucion_num", persist_state="session")
@@ -130,10 +114,6 @@ def _frecuencias(frecuencias: pd.Series, columna: str):
 
 
 def _contra_objetivo(df: pd.DataFrame) -> None:
-    st.header("Comparativa con la variable objetivo")
-    st.markdown("""
-    Visualiza cómo se relacionan las variables explicativas seleccionadas con la variable objetivo. Esta sección ayuda a identificar relaciones predictivas y patrones útiles para el modelado.
-    """)
     objetivo = _elegir_objetivo(df)
     explicativas = _elegir_explicativas(df, objetivo)
     if not explicativas:
@@ -224,7 +204,7 @@ def _comparar_con_valores(df: pd.DataFrame, objetivo: str, numericas: list, cate
 
 def _recomendaciones(df: pd.DataFrame) -> None:
     st.write("---")
-    st.header("Recomendaciones y hallazgos clave")
+    st.subheader("Recomendaciones y hallazgos clave")
     recomendaciones = []
     if df.isnull().sum().sum() > 0:
         recomendaciones.append("Hay columnas con valores nulos. Conviene imputar o eliminar filas o columnas según el caso.")

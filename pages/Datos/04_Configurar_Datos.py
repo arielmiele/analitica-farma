@@ -81,10 +81,6 @@ st.markdown("""
 Definir el tipo de problema, la variable objetivo y las variables predictoras del modelo.
 """)
 
-# Mostrar información del dataset cargado
-st.write(f"### Dataset cargado: {estado.filename}")
-st.write(f"Dimensiones: {estado.df.shape[0]} filas × {estado.df.shape[1]} columnas")
-
 # Pasos de configuración
 if estado.paso_configuracion == 0:
     # Paso inicial: Explicación y selección de tipo de problema
@@ -225,10 +221,8 @@ elif estado.paso_configuracion == 1:
         
 elif estado.paso_configuracion == 2:
     # Resumen de configuración y próximos pasos
-    st.write("### :material/check_circle: Configuración completada correctamente")
-      # Mostrar resumen de configuración
-    st.write("#### Resumen de configuración:")
-    
+    st.subheader(":material/check_circle: Configuración confirmada")
+
     col1, col2 = st.columns(2)
     with col1:
         tipo_problema_cap = etiquetas.problema(estado.tipo_problema)

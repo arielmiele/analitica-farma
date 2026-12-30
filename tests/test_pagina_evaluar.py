@@ -160,11 +160,10 @@ def test_la_interpretacion_usa_conteos_y_nombres_aunque_el_grafico_este_normaliz
     pagina.selectbox(key="matriz_normalizacion").select(normalizacion).run()
 
     texto = " ".join(m.value for m in pagina.markdown)
-    assert "**ok**" in texto and "**falla**" in texto and "**Clase 0**" not in texto
-    # Con conteos, los verdaderos positivos son casos enteros; con proporciones serían 0 o 1
-    verdaderos = [int(linea.split(": ")[1]) for linea in texto.splitlines() if "Verdaderos Positivos" in linea]
-    assert sum(verdaderos) > 2
-    assert "Exactitud Global**: 0.9" in texto or "Exactitud Global**: 1.0" in texto
+    tabla = next(d.value for d in pagina.dataframe if "Recall" in d.value.columns)
+    assert list(tabla["Clase"]) == ["ok", "falla"] and "Clase 0" not in texto
+    # Con conteos, los casos suman los datos de prueba; con proporciones darían 0 o 1
+    assert tabla["Casos"].sum() > 2 and "Acierta **" in texto
     assert ("El texto usa conteos; el gráfico muestra proporciones." in [c.value for c in pagina.caption]) is aclara
 
 
@@ -199,10 +198,10 @@ def test_el_grafico_y_el_texto_de_la_matriz_nombran_la_clase_que_solo_se_predice
         datos["y_test"], datos["y_pred"], clases=nombres, etiquetas=etiquetas, **ids
     )
     conteos = evaluador.calcular_matriz_confusion_detallada(datos["y_test"], datos["y_pred"], etiquetas=etiquetas, id_sesion="s", usuario=7)
-    texto = interpretaciones.generar_interpretacion_matriz_confusion(conteos, nombres)
+    tabla = interpretaciones.metricas_por_clase(conteos, nombres)
 
     assert list(figura.data[0].x) == ["a", "b", "c"]
-    assert all(f"**{nombre}**" in texto for nombre in nombres)
+    assert list(tabla["Clase"]) == ["a", "b", "c"]
     assert not [r for r in auditoria if r["accion"].startswith("ERROR")]
 
 

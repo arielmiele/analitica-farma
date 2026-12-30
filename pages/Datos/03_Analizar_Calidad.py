@@ -14,7 +14,7 @@ usuario_id = estado.usuario
 
 abrir_paso("analizar")
 st.markdown("""
-Análisis exploratorio del dataset: estructura, calidad y relaciones de los datos antes de modelar.
+Estructura, calidad y relaciones de los datos antes de modelar.
 """)
 
 # abrir_paso ya detuvo la página si faltan los datos o la validación
@@ -33,9 +33,6 @@ if not estado.validacion_completa:
     st.rerun()
 else:
     df = estado.df
-    st.write(f"### Dataset: {estado.filename}")
-    st.write(f"Dimensiones: {df.shape[0]} filas × {df.shape[1]} columnas")
-    st.write("---")
     mostrar_avisos('calidad')
     # Una vez por dataset cargado
     if estado.primera_vez(f"EDA_INICIO:{estado.filename}:{estado.upload_timestamp}"):

@@ -41,8 +41,11 @@ def mostrar_grafico_importancias(importancias, shap_values, clases=None, minorit
         clases (list): Nombres de las clases; None en regresión
         minoritaria (int): Clase que se detalla en binaria
     """
-    st.subheader("Gráfico de Importancia de Variables (SHAP)")
-    st.dataframe(importancias, hide_index=True, alt="Importancia media de cada variable")
+    st.subheader("Importancia de las variables")
+    st.dataframe(
+        importancias, hide_index=True, alt="Importancia media de cada variable",
+        column_config={"feature": "Variable", "importance": "Importancia"},
+    )
 
     # Gráfico de barras de importancias
     primeras = importancias.head(_VARIABLES_EN_EL_GRAFICO)
@@ -57,8 +60,7 @@ def mostrar_grafico_importancias(importancias, shap_values, clases=None, minorit
         alt="Variables ordenadas por cuánto influyen en las predicciones",
     )
 
-    # Gráfico summary plot de SHAP
-    st.subheader("SHAP Summary Plot")
+    st.subheader("Efecto de cada variable")
     valores = shap_values.values
     if valores.ndim == 2:
         _resumen(valores, shap_values)

@@ -303,7 +303,7 @@ def test_explicar_solo_avisa_si_cambio_la_seleccion(datos, seleccion, avisa):
     next(b for b in pagina.button if b.label == "Explicar modelo").click().run()
 
     assert not pagina.error
-    assert any("Explicación generada" in mensaje.value for mensaje in pagina.success)
+    assert "Importancia de las variables" in [s.value for s in pagina.subheader]
     assert any("difiere" in aviso.value for aviso in pagina.warning) == avisa
 
 

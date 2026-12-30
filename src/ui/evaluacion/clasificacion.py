@@ -60,6 +60,11 @@ def _matriz(datos: dict, modelo: dict) -> None:
             datos["y_test"], datos["y_pred"], etiquetas=etiquetas, **_contexto()
         )
         st.markdown(interpretaciones.generar_interpretacion_matriz_confusion(conteos, clases))
+        st.dataframe(
+            interpretaciones.metricas_por_clase(conteos, clases), hide_index=True,
+            column_config={c: st.column_config.NumberColumn(format="%.2f") for c in ("Precisión", "Recall")},
+            alt=f"Cuánto acierta {modelo['nombre']} en cada clase",
+        )
         if normalizar:
             st.caption("El texto usa conteos; el gráfico muestra proporciones.")
 

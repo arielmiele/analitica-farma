@@ -2,14 +2,13 @@ import streamlit as st
 from src.datos.cargador import cargar_datos_entrada
 from src.audit.logger import log_audit
 from src.state.estado import estado
-from src.ui import explicar_modelo
+from src.ui import etiquetas, explicar_modelo
 from src.ui.flujo import abrir_paso, cerrar_paso
 
 abrir_paso("explicar")
 
 st.markdown("""
-Interpretación del modelo elegido: importancia de cada variable predictora, calculada con SHAP.
-El modelo a explicar es el recomendado o el que se eligió en el paso anterior.
+Cuánto influye cada variable predictora en el modelo elegido, calculado con SHAP.
 """)
 
 # Obtener modelo recomendado de la sesión
@@ -43,7 +42,7 @@ st.info(f"Modelo a explicar: **{modelo_id}**", icon=":material/smart_toy:")
 columna_objetivo = estado.variable_objetivo
 
 # Cargar datos de entrada y mostrar información previa
-X, y, info = None, None, None
+X, y = None, None
 try:
     if columna_objetivo:
         X, y = cargar_datos_entrada(
@@ -51,47 +50,21 @@ try:
         )
     else:
         X, y = cargar_datos_entrada(estado.df, id_sesion=estado.sesion, usuario=estado.usuario)
-    if X is not None and not X.empty:
-        info = {
-            'Filas': X.shape[0],
-            'Columnas': X.shape[1],
-            'Columnas disponibles': list(X.columns),
-            'Tipos de datos': X.dtypes.astype(str).to_dict(),
-        }
 except Exception as e:
     st.warning(f"No se pudo cargar el dataset: {e}")
 
-if info:
-    st.markdown("### Información del dataset de entrada")
-    st.write("**Filas:** {}  |  **Columnas:** {}".format(info['Filas'], info['Columnas']))
-    with st.expander("Ver columnas disponibles", expanded=False):
-        st.write(", ".join(info['Columnas disponibles']))
-    with st.expander("Ver tipos de datos", expanded=False):
-        st.json(info['Tipos de datos'])
-    if X is not None:
-        with st.expander("Primeras 10 filas del dataset de entrada", expanded=False):
-            st.dataframe(X.head(10), hide_index=True, alt="Primeras filas de las variables predictoras")
-    if y is not None:
-        st.success(f"Columna objetivo detectada: **{columna_objetivo if columna_objetivo else (y.name if hasattr(y, 'name') else str(y))}**")
-    else:
+if X is not None and not X.empty:
+    with st.expander("Información del dataset de entrada", icon=":material/table_view:"):
+        st.write(f"**Filas:** {X.shape[0]}  |  **Columnas:** {X.shape[1]}")
+        st.dataframe(
+            {"Columna": list(X.columns), "Tipo": [etiquetas.tipo_de_dato(t) for t in X.dtypes]},
+            hide_index=True, alt="Tipo de dato de cada columna",
+        )
+        st.dataframe(X.head(10), hide_index=True, alt="Primeras filas de las variables predictoras")
+    if y is None:
         st.warning("No se detectó columna objetivo. Verificar la configuración de datos.")
 else:
     st.warning("No se pudo mostrar información del dataset. Verifique la carga de datos.")
-
-# Mensaje de importancia del análisis en un expander
-with st.expander("¿Por qué es importante este análisis?", icon=":material/info:", expanded=False):
-    st.markdown("""
-    La explicación de modelos mediante SHAP permite identificar qué variables tienen mayor influencia en las predicciones del modelo. Esto ayuda a:
-    - Validar que el modelo utiliza información relevante y no sesgada.
-    - Comunicar resultados de manera transparente a equipos técnicos y no técnicos.
-    - Detectar posibles riesgos regulatorios o de negocio asociados a variables sensibles.
-    - Mejorar la confianza y la interpretabilidad de los modelos en entornos industriales y farmacéuticos.
-    
-    **¿Cómo interpretar los resultados?**
-    - El gráfico de barras muestra la importancia media de cada variable: cuanto mayor, más impacto tiene en las predicciones.
-    - El summary plot de SHAP permite ver cómo los valores altos o bajos de cada variable afectan la salida del modelo.
-    - Estos resultados sirven para discutir con el equipo y tomar decisiones informadas sobre el uso del modelo.
-    """)
 
 if st.button("Explicar modelo"):
     explicar_modelo.calcular(modelo_id, X, y)
@@ -110,7 +83,6 @@ if X is None or (hasattr(X, 'empty') and X.empty):
             ("variable_objetivo en sesión", estado.variable_objetivo),
             ("Columnas en X", list(X.columns) if X is not None else None),
             ("y (nombre y tipo)", f"{getattr(y, 'name', None)} | {type(y)}" if y is not None else None),
-            ("info", info),
             ("X shape", X.shape if X is not None else None),
             ("y shape", y.shape if y is not None else None),
             ("Modelo recomendado", modelo_id),

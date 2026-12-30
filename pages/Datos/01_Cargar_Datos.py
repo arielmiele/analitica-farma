@@ -12,6 +12,7 @@ from src.datos.cargador import cargar_datos_desde_csv, validar_dataframe_csv
 from src.database.datasets_db import guardar_dataset, listar_datasets, cargar_dataset_fisico, eliminar_dataset
 from src.state import flujo
 from src.state.estado import estado
+from src.ui import pestanas
 from src.ui.avisos import mostrar_avisos
 from src.ui.confirmacion import boton_con_confirmacion, mensaje_de_descarte
 from src.ui.flujo import abrir_paso, cerrar_paso
@@ -121,7 +122,7 @@ def confirmar_reemplazo(etiqueta, key, que_cambia, al_confirmar, **opciones):
 
 abrir_paso("cargar")
 
-st.write("Cargar los datos del análisis: subir un archivo CSV nuevo o abrir un dataset guardado.")
+st.write("Subir un archivo CSV o abrir un dataset guardado.")
 
 # Sin caché: cada carga se audita y queda a nombre de la sesión que la hace
 def procesar_archivo_csv(uploaded_file, **kwargs):
@@ -162,60 +163,47 @@ def procesar_archivo_csv(uploaded_file, **kwargs):
         estado.guardar_aviso('carga', 'error', f"Error al procesar el archivo: {str(e)}")
         return None, None, [], {}
 
-# Estructura tipo notebook: secciones claras y separadores
-
-st.header("1. Selección del origen de datos")
-tipo_carga = st.selectbox(
-    "Origen de los datos:",
-    options=["Seleccionar una opción...", "Subir archivo CSV", "Seleccionar dataset guardado"],
-    index=0,
-    help="Se puede subir un archivo CSV o abrir un dataset guardado."
-)
-st.divider()
-# Los avisos van en un contenedor: si no, al irse corren de lugar lo que sigue y los
-# desplegables se cierran solos, escondiendo el mensaje que acaban de recibir
-with st.container():
-    mostrar_avisos('carga')
-
-if tipo_carga == "Subir archivo CSV":
-    st.header("2. Subir archivo CSV")
+def subir_csv():
     uploaded_file = st.file_uploader("Archivo CSV", type=["csv"], key="file_uploader")
     confirmar_reemplazo(
         "Cargar Datos", "cargar_csv", "Cargar este archivo",
         partial(cargar_csv, uploaded_file), width="stretch", disabled=uploaded_file is None,
     )
-    st.divider()
 
-elif tipo_carga == "Seleccionar dataset guardado":
-    # Sección de selección de datasets guardados
-    st.header("2. Selección de dataset guardado")
+
+def abrir_guardado():
     datasets = listar_datasets(id_usuario=usuario_id if isinstance(usuario_id, int) else None)
-    if datasets:
-        opciones = {f"{ds['nombre']} ({ds['id_dataset'][:8]}...)": ds['id_dataset'] for ds in datasets}
-        seleccion = st.selectbox("Dataset guardado:", options=list(opciones.keys()))
-        if seleccion:
-            confirmar_reemplazo(
-                "Cargar dataset seleccionado", "cargar_guardado", "Cargar este dataset",
-                partial(cargar_guardado, seleccion, opciones[seleccion]), width="stretch",
-            )
-    else:
+    if not datasets:
         st.info("No hay datasets guardados para este usuario.")
-    st.divider()
+        return
+    opciones = {f"{ds['nombre']} ({ds['id_dataset'][:8]}...)": ds['id_dataset'] for ds in datasets}
+    seleccion = st.selectbox(
+        "Dataset guardado:", options=list(opciones), key="dataset_guardado", persist_state="session"
+    )
+    confirmar_reemplazo(
+        "Cargar dataset seleccionado", "cargar_guardado", "Cargar este dataset",
+        partial(cargar_guardado, seleccion, opciones[seleccion]), width="stretch",
+    )
+
+
+# Los avisos van en un contenedor: si no, al irse corren de lugar lo que sigue y los
+# desplegables se cierran solos, escondiendo el mensaje que acaban de recibir
+with st.container():
+    mostrar_avisos('carga')
+
+pestanas.mostrar(
+    {":material/upload_file: Subir CSV": subir_csv, ":material/folder_open: Dataset guardado": abrir_guardado},
+    clave="pestana_carga",
+)
 
 # 3. Vista previa del dataset cargado
 if estado.df is not None:
     df = estado.df
     if df is not None and hasattr(df, 'shape') and hasattr(df, 'head'):
-        st.header("3. Vista previa del dataset cargado")
-        st.markdown("""
-        Primeras filas del dataset, para una inspección rápida. El paso siguiente es validar los datos.
-        """)
-        st.write(f"**Archivo cargado:** `{estado.filename}`")
-        st.write(f"- **Filas:** {df.shape[0]}  |  **Columnas:** {df.shape[1]}")
+        st.subheader("Vista previa")
         st.dataframe(df.head(10), width="stretch", hide_index=True, alt="Primeras filas del dataset cargado")
-        st.divider()
-        # Opción para guardar el dataset cargado
-        if tipo_carga == "Subir archivo CSV":
+        # Un dataset que ya se abrió de los guardados no se vuelve a guardar
+        if estado.metodo_carga == "csv":
             with st.expander("Guardar dataset", icon=":material/save:", expanded=False):
                 nombre_dataset = st.text_input("Nombre del dataset", value=estado.filename or "")
                 descripcion_dataset = st.text_area("Descripción", value="")
