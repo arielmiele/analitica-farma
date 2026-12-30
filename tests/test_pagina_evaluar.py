@@ -66,8 +66,8 @@ def _recorrer(pagina, tipo, leer):
     return leido
 
 
-def _imagenes(pagina):
-    return len(pagina.get("image"))
+def _graficos(pagina):
+    return len(pagina.get("plotly_chart"))
 
 
 @pytest.mark.parametrize("tipo, graficos", [("clasificacion", [2, 2, 2, 2]), ("regresion", [2, 2, 2])])
@@ -76,12 +76,12 @@ def test_se_dibuja_todo_y_al_redibujar_no_se_repite_la_auditoria(auditoria, tipo
 
     assert not pagina.exception and not pagina.error
     # Las métricas del modelo y el gráfico de la pestaña que se ve
-    assert list(_recorrer(pagina, tipo, _imagenes).values()) == graficos
+    assert list(_recorrer(pagina, tipo, _graficos).values()) == graficos
     assert [r["accion"] for r in auditoria].count("EVALUAR_MODELO") == 1
     assert not [r["accion"] for r in auditoria if r["accion"].startswith("ERROR")]
 
     auditoria.clear()
-    _recorrer(pagina, tipo, _imagenes)
+    _recorrer(pagina, tipo, _graficos)
 
     assert auditoria == []
 
@@ -125,7 +125,7 @@ def test_sin_modelo_no_se_inventan_predicciones(tipo):
     pagina = _pagina(resultados)
 
     assert not pagina.exception
-    assert len(pagina.get("image")) == 1  # solo las métricas guardadas
+    assert len(pagina.get("plotly_chart")) == 1  # solo las métricas guardadas
     assert not pagina.tabs
     assert any("no se muestran gráficos" in w.value for w in pagina.warning)
 
@@ -201,7 +201,7 @@ def test_el_grafico_y_el_texto_de_la_matriz_nombran_la_clase_que_solo_se_predice
     conteos = evaluador.calcular_matriz_confusion_detallada(datos["y_test"], datos["y_pred"], etiquetas=etiquetas, id_sesion="s", usuario=7)
     texto = interpretaciones.generar_interpretacion_matriz_confusion(conteos, nombres)
 
-    assert [t.get_text() for t in figura.axes[0].get_xticklabels()] == ["a", "b", "c"]
+    assert list(figura.data[0].x) == ["a", "b", "c"]
     assert all(f"**{nombre}**" in texto for nombre in nombres)
     assert not [r for r in auditoria if r["accion"].startswith("ERROR")]
 
@@ -222,7 +222,7 @@ def test_en_multiclase_la_pagina_no_falla_ni_ensucia_la_auditoria(auditoria, en_
 
     assert not pagina.exception and not pagina.error
     leido = _recorrer(pagina, "clasificacion", lambda p: (
-        _imagenes(p),
+        _graficos(p),
         any("solo está disponible en clasificación binaria" in i.value for i in p.info),
         [c.value for c in p.caption if c.value.startswith("Sin curva para")],
     ))
@@ -236,7 +236,7 @@ def test_en_multiclase_la_pagina_no_falla_ni_ensucia_la_auditoria(auditoria, en_
     assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]
 
     auditoria.clear()
-    _recorrer(pagina, "clasificacion", _imagenes)
+    _recorrer(pagina, "clasificacion", _graficos)
 
     assert auditoria == []
 
@@ -250,7 +250,7 @@ def test_con_una_sola_clase_en_el_test_se_avisa_en_lugar_de_dibujar(auditoria):
 
     assert not pagina.exception and not pagina.error
     leido = _recorrer(pagina, "clasificacion", lambda p: (
-        _imagenes(p), sum("casos de las dos clases" in w.value for w in p.warning)
+        _graficos(p), sum("casos de las dos clases" in w.value for w in p.warning)
     ))
     assert list(leido.values()) == [(2, 0), (1, 1), (1, 1), (1, 1)]
     assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]

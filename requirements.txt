@@ -18,6 +18,5 @@ shap==0.48.0
 
 # Gráficos y reportes
 matplotlib==3.10.3
-seaborn==0.13.2
 plotly==6.1.2
 fpdf2==2.8.3

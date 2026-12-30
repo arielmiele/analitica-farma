@@ -280,7 +280,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                 y=validation_scores_mean,
                 mode='lines+markers',
                 name='Validación',
-                line=dict(color=PALETA_COLORES['terciario'], width=2),
+                line=dict(color=PALETA_COLORES['secundario'], width=2),
                 marker=dict(size=6),
                 showlegend=True
             ),
@@ -297,7 +297,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                     x=train_sizes + train_sizes[::-1],
                     y=val_upper + val_lower[::-1],
                     fill='toself',
-                    fillcolor=_translucido(PALETA_COLORES['terciario']),
+                    fillcolor=_translucido(PALETA_COLORES['secundario']),
                     line=dict(color='rgba(255,255,255,0)'),
                     showlegend=False,
                     name='Banda validación'
@@ -313,7 +313,7 @@ def crear_grafico_curvas_aprendizaje(learning_curves, nombre_modelo):
                     y=overfitting_gap,
                     mode='lines+markers',
                     name='Gap Overfitting',
-                    line=dict(color=PALETA_COLORES['secundario'], width=2),
+                    line=dict(color=PALETA_COLORES['terciario'], width=2),
                     marker=dict(size=6),
                     showlegend=False
                 ),

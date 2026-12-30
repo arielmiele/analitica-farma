@@ -13,6 +13,9 @@ from src.ui import bienvenida, menu
 # 320 px de barra: con los 300 de fábrica se corta «11. Predecir con datos nuevos (opcional)»
 st.set_page_config(page_icon=":pill:", layout="wide", initial_sidebar_state=320)
 
+# En px. En un monitor grande, sin tope, los campos y gráficos se estiran a todo el ancho
+ANCHO_DEL_CONTENIDO = 1280
+
 # Antes de tocar la base: define qué backend se usa
 cargar_configuracion()
 
@@ -70,7 +73,9 @@ def _navegar_a_una_sola(pagina, direccion=None):
     direcciones = {**{datos.id: datos.titulo for datos in flujo.PASOS}, "mi_cuenta": "Mi cuenta", "usuarios": "Usuarios"}
     direcciones.pop(direccion, None)
     ocultas = [st.Page(volver, title=titulo, url_path=ruta, visibility="hidden") for ruta, titulo in direcciones.items()]
-    st.navigation([pagina, *ocultas], position="hidden").run()
+    actual = st.navigation([pagina, *ocultas], position="hidden")
+    with st.container(horizontal_alignment="center"), st.container(width=ANCHO_DEL_CONTENIDO):
+        actual.run()
 
 
 if SessionManager.is_logged_in() and estado.debe_cambiar_password:
@@ -95,7 +100,8 @@ elif SessionManager.is_logged_in():
     estado.olvidar_avisos_mostrados()
     antes = menu.lo_que_muestra()
     menu.mostrar(paginas)
-    pg.run()
+    with st.container(horizontal_alignment="center"), st.container(width=ANCHO_DEL_CONTENIDO):
+        pg.run()
     if menu.lo_que_muestra() != antes:
         estado.reponer_avisos()
         st.rerun()

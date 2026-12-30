@@ -1,6 +1,4 @@
 """Lo común a clasificación y regresión: modelo elegido, métricas, requisitos e historial."""
-import io
-
 import streamlit as st
 
 from src.modelos import criterios, tablas
@@ -8,7 +6,6 @@ from src.modelos.evaluador import diagnosticar_visualizaciones
 from src.services import evaluacion
 from src.state.estado import estado
 from src.ui import etiquetas
-from src.ui.graficos import mostrar_figura
 
 _AYUDA = """
 ### Evaluar modelos
@@ -108,13 +105,6 @@ def informar_error(accion: str, modelo: dict, mensaje: str, error: Exception) ->
     evaluacion.registrar_error(
         accion, modelo["nombre"], f"{mensaje}: {error}", estado.usuario, estado.sesion
     )
-
-
-def mostrar_y_descargar(figura, etiqueta: str, archivo: str, *, alt: str) -> None:
-    mostrar_figura(figura, alt=alt)
-    imagen = io.BytesIO()
-    figura.savefig(imagen, format="png", dpi=120)
-    st.download_button(label=etiqueta, data=imagen.getvalue(), file_name=archivo, mime="image/png")
 
 
 def modelos_elegidos(resultados: dict, actual: str) -> dict | None:

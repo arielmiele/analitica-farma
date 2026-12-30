@@ -1,84 +1,72 @@
 """
 Gráficos de evaluación de regresión: residuos y comparación de distribuciones.
 """
-import numpy as np
-import matplotlib.pyplot as plt
-from matplotlib.figure import Figure
-import seaborn as sns
 from typing import Optional
+
+import numpy as np
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from scipy import stats
+
 from src.audit.logger import log_audit
-from src.modelos.estilo_graficos import PALETA_COLORES, ESTILO_PLOT, configurar_estilo_plots
+from src.modelos.estilo_graficos import PALETA_COLORES, dispersion, figura_de_error, referencia
+from src.modelos.graficos_comparacion import curva_de_densidad, histograma
+
 
 def generar_grafico_residuos(
-    y_true: np.ndarray, 
-    y_pred: np.ndarray, 
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
     id_sesion: str,
     usuario: str,
     titulo: Optional[str] = None
-) -> Figure:
+) -> go.Figure:
     """
-    Genera un gráfico de residuos para un modelo de regresión.
-    
+    Genera cuatro gráficos para analizar los residuos de un modelo de regresión.
+
     Args:
         y_true: Valores reales
         y_pred: Valores predichos por el modelo
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
         titulo: Título del gráfico
-        
+
     Returns:
-        plt.Figure: Figura con el gráfico de residuos
+        go.Figure: Figura con los cuatro paneles, o con el mensaje si hubo un error
     """
     try:
-        configurar_estilo_plots()
-        
-        # Calcular residuos
+        y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
         residuos = y_true - y_pred
-        
-        # Crear figura con subplots
-        fig, axs = plt.subplots(2, 2, figsize=(12, 10))
-        
-        # 1. Residuos vs. Valores predichos
-        axs[0, 0].scatter(y_pred, residuos, alpha=0.6, color=PALETA_COLORES["principal"])
-        axs[0, 0].axhline(y=0, color=PALETA_COLORES["terciario"], linestyle="--")
-        axs[0, 0].set_xlabel("Valores predichos")
-        axs[0, 0].set_ylabel("Residuos")
-        axs[0, 0].set_title("Residuos vs. Predicciones")
-        axs[0, 0].grid(ESTILO_PLOT["grid"])
-        
-        # 2. Histograma de residuos
-        axs[0, 1].hist(residuos, bins=30, alpha=0.7, color=PALETA_COLORES["principal"])
-        axs[0, 1].axvline(x=0, color=PALETA_COLORES["terciario"], linestyle="--")
-        axs[0, 1].set_xlabel("Residuos")
-        axs[0, 1].set_ylabel("Frecuencia")
-        axs[0, 1].set_title("Distribución de Residuos")
-        axs[0, 1].grid(ESTILO_PLOT["grid"])
-        
-        # 3. QQ-plot de residuos
-        import scipy.stats as stats
-        stats.probplot(residuos, plot=axs[1, 0])
-        axs[1, 0].set_title("Q-Q Plot de Residuos")
-        axs[1, 0].grid(ESTILO_PLOT["grid"])
-        
-        # 4. Predicciones vs. Valores reales
-        axs[1, 1].scatter(y_true, y_pred, alpha=0.6, color=PALETA_COLORES["secundario"])
-        
-        # Añadir línea de referencia (predicción perfecta)
-        min_val = min(y_true.min(), y_pred.min())
-        max_val = max(y_true.max(), y_pred.max())
-        axs[1, 1].plot([min_val, max_val], [min_val, max_val], color=PALETA_COLORES["terciario"], linestyle="--")
-        
-        axs[1, 1].set_xlabel("Valores reales")
-        axs[1, 1].set_ylabel("Valores predichos")
-        axs[1, 1].set_title("Predicciones vs. Valores reales")
-        axs[1, 1].grid(ESTILO_PLOT["grid"])
-        
-        # Título global
-        fig.suptitle(titulo or "Análisis de Residuos", fontsize=16)
-          # Ajustar diseño
-        fig.tight_layout(rect=(0, 0, 1, 0.96))  # Dejar espacio para el título
-        
-        
+        puntos = {"mode": "markers", "opacity": 0.65, "marker": {"color": PALETA_COLORES["principal"], "size": 7}}
+
+        fig = make_subplots(
+            rows=2, cols=2, horizontal_spacing=0.12, vertical_spacing=0.16,
+            subplot_titles=("Residuos y predicciones", "Distribución de residuos", "Q-Q de residuos", "Predicciones y valores reales"),
+        )
+
+        fig.add_trace(dispersion(y_pred, residuos, **puntos), row=1, col=1)
+        fig.add_trace(referencia([y_pred.min(), y_pred.max()], [0, 0], "Sin error"), row=1, col=1)
+
+        fig.add_trace(histograma(residuos, marker_color=PALETA_COLORES["principal"]), row=1, col=2)
+        fig.add_vline(x=0, line_dash="dash", line_color=PALETA_COLORES["gris"], row=1, col=2)
+
+        (teoricos, ordenados), (pendiente, ordenada, _) = stats.probplot(residuos)
+        extremos = np.array([teoricos.min(), teoricos.max()])
+        fig.add_trace(dispersion(teoricos, ordenados, **puntos), row=2, col=1)
+        fig.add_trace(referencia(extremos, ordenada + pendiente * extremos, "Distribución normal"), row=2, col=1)
+
+        rango = [min(y_true.min(), y_pred.min()), max(y_true.max(), y_pred.max())]
+        fig.add_trace(dispersion(y_true, y_pred, **puntos), row=2, col=2)
+        fig.add_trace(referencia(rango, rango, "Predicción perfecta"), row=2, col=2)
+
+        ejes = [
+            ("Valores predichos", "Residuos"), ("Residuos", "Frecuencia"),
+            ("Cuantiles teóricos", "Residuos ordenados"), ("Valores reales", "Valores predichos"),
+        ]
+        for i, (eje_x, eje_y) in enumerate(ejes):
+            fila, columna = divmod(i, 2)
+            fig.update_xaxes(title_text=eje_x, row=fila + 1, col=columna + 1)
+            fig.update_yaxes(title_text=eje_y, row=fila + 1, col=columna + 1)
+        fig.update_layout(title=titulo or "Análisis de Residuos", height=720, showlegend=False, bargap=0)
         return fig
     except Exception as e:
         log_audit(
@@ -89,64 +77,50 @@ def generar_grafico_residuos(
             detalles=f"Error al generar gráfico de residuos: {str(e)}",
             id_sesion=id_sesion
         )
-        # Crear figura de error
-        fig, ax = plt.subplots(figsize=(8, 6))
-        ax.text(0.5, 0.5, f"Error al generar gráfico de residuos:\n{str(e)}",
-                ha='center', va='center', fontsize=12, color='red')
-        ax.axis('off')
-        return fig
+        return figura_de_error(f"Error al generar gráfico de residuos:\n{str(e)}")
 
 
 def comparar_distribuciones(
-    y_true: np.ndarray, 
-    y_pred: np.ndarray, 
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
     id_sesion: str,
     usuario: str,
     titulo: Optional[str] = None
-) -> Figure:
+) -> go.Figure:
     """
     Compara las distribuciones de valores reales y predichos para un modelo de regresión.
-    
+
     Args:
         y_true: Valores reales
         y_pred: Valores predichos por el modelo
         id_sesion (str): ID de la sesión actual para trazabilidad
         usuario (str): Usuario que ejecuta la operación
         titulo: Título del gráfico
-        
+
     Returns:
-        plt.Figure: Figura con la comparación de distribuciones
+        go.Figure: Figura con los histogramas y las densidades, o con el mensaje si hubo un error
     """
     try:
-        configurar_estilo_plots()
-        
-        # Crear figura
-        fig, axs = plt.subplots(1, 2, figsize=(14, 6))
-        
-        # 1. Histogramas superpuestos
-        axs[0].hist(y_true, bins=30, alpha=0.7, label="Valores reales", color=PALETA_COLORES["principal"])
-        axs[0].hist(y_pred, bins=30, alpha=0.7, label="Predicciones", color=PALETA_COLORES["secundario"])
-        axs[0].set_xlabel("Valores")
-        axs[0].set_ylabel("Frecuencia")
-        axs[0].set_title("Histograma de distribuciones")
-        axs[0].legend()
-        axs[0].grid(ESTILO_PLOT["grid"])
-        
-        # 2. Densidad KDE
-        sns.kdeplot(y_true, ax=axs[1], label="Valores reales", color=PALETA_COLORES["principal"])
-        sns.kdeplot(y_pred, ax=axs[1], label="Predicciones", color=PALETA_COLORES["secundario"])
-        axs[1].set_xlabel("Valores")
-        axs[1].set_ylabel("Densidad")
-        axs[1].set_title("Estimación de densidad")
-        axs[1].legend()
-        axs[1].grid(ESTILO_PLOT["grid"])
-        
-        # Título global
-        fig.suptitle(titulo or "Comparación de Distribuciones", fontsize=16)
-          # Ajustar diseño
-        fig.tight_layout(rect=(0, 0, 1, 0.94))  # Dejar espacio para el título
-        
-        
+        fig = make_subplots(rows=1, cols=2, subplot_titles=("Histogramas", "Densidad estimada"))
+        series = [
+            ("Valores reales", np.asarray(y_true, dtype=float), PALETA_COLORES["principal"]),
+            ("Predicciones", np.asarray(y_pred, dtype=float), PALETA_COLORES["secundario"]),
+        ]
+        for nombre, valores, color in series:
+            fig.add_trace(
+                histograma(valores, nombre, marker_color=color, opacity=0.6, legendgroup=nombre), row=1, col=1
+            )
+            densidad = curva_de_densidad(valores)
+            if densidad is not None:
+                fig.add_trace(go.Scatter(
+                    x=densidad[0], y=densidad[1], mode="lines", name=nombre, line_color=color,
+                    legendgroup=nombre, showlegend=False,
+                ), row=1, col=2)
+
+        fig.update_xaxes(title_text="Valores")
+        fig.update_yaxes(title_text="Frecuencia", row=1, col=1)
+        fig.update_yaxes(title_text="Densidad", row=1, col=2)
+        fig.update_layout(title=titulo or "Comparación de Distribuciones", barmode="overlay", bargap=0, height=460)
         return fig
     except Exception as e:
         log_audit(
@@ -157,9 +131,4 @@ def comparar_distribuciones(
             detalles=f"Error al comparar distribuciones: {str(e)}",
             id_sesion=id_sesion
         )
-        # Crear figura de error
-        fig, ax = plt.subplots(figsize=(8, 6))
-        ax.text(0.5, 0.5, f"Error al comparar distribuciones:\n{str(e)}",
-                ha='center', va='center', fontsize=12, color='red')
-        ax.axis('off')
-        return fig
+        return figura_de_error(f"Error al comparar distribuciones:\n{str(e)}")
