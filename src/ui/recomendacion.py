@@ -16,11 +16,11 @@ Los criterios se calculan por validación cruzada con los datos de entrenamiento
 
 **Qué permite:**
 - Recomendación automática según un criterio
-- Elegir otro modelo si hay motivos para preferirlo
+- Elegir otro modelo si hay motivos para preferirlo, explicando cuáles
 - Dejar documentada y justificada la elección
 - Conservar la elección para los pasos siguientes
 
-Se puede aceptar la recomendación o elegir manualmente otro modelo.
+Se puede usar el recomendado o elegir otro modelo. Para elegir otro hay que escribir el motivo.
 """
 
 _DESCRIPCIONES = {
@@ -199,17 +199,35 @@ def _ficha(recomendacion: dict, modelo: dict, resultados: dict) -> None:
 
 
 def _acciones(recomendacion: dict, modelo: dict, nombres: list, resultados: dict) -> None:
-    st.caption("Si no se elige ninguno, la explicación y el reporte usan el modelo recomendado.")
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("Usar este modelo", icon=":material/check:", type="primary"):
-            _seleccionar(
-                modelo["nombre"], f"Seleccionado con criterio: {recomendacion['criterio_usado']}", resultados,
-                recomendacion["criterio_usado"],
-            )
-    with col2:
-        _elegir_a_mano(nombres, resultados, "O elegir otro modelo:", "Usar el modelo alternativo")
+    st.subheader(":material/how_to_reg: Decisión: qué modelo usar")
+    st.caption(
+        "La decisión queda registrada en la auditoría. Sin confirmar ninguna, la explicación y el reporte "
+        "usan el modelo recomendado."
+    )
+    recomendado = modelo["nombre"]
+    # Sin el recomendado: elegirlo acá lo registraría como un cambio respecto de sí mismo
+    otros = [nombre for nombre in nombres if nombre != recomendado]
+    opciones = {"recomendado": f"Usar el recomendado: {recomendado}"}
+    if otros:
+        opciones["otro"] = "Usar otro modelo"
+    opcion = st.radio("Modelo a usar:", list(opciones), format_func=opciones.get, key="decision_modelo")
+
+    nombre, motivo = recomendado, ""
+    if opcion == "otro":
+        nombre = st.selectbox("Otro modelo:", options=otros)
+        motivo = st.text_area("Motivo del cambio (obligatorio):", height=100).strip()
+    if st.button(f"Confirmar {nombre}", icon=":material/check:", type="primary"):
+        _confirmar(opcion, nombre, motivo, recomendacion["criterio_usado"], resultados)
     mostrar_avisos("eleccion")
+
+
+def _confirmar(opcion: str, nombre: str, motivo: str, criterio: str, resultados: dict) -> None:
+    if opcion != "otro":
+        _seleccionar(nombre, f"Seleccionado con criterio: {criterio}", resultados, criterio)
+    elif motivo:
+        _seleccionar(nombre, motivo, resultados, "elección del usuario", alternativo=True)
+    else:
+        st.error("Para usar otro modelo hay que escribir el motivo del cambio.")
 
 
 def _elegir_a_mano(nombres: list, resultados: dict, etiqueta: str, boton: str) -> None:

@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Elegir el modelo en Recomendar (PEN-33)
+- **Contexto:** «Usar este modelo» y «Usar el modelo alternativo» eran dos botones sueltos, y el desplegable proponía el recomendado, que así quedaba registrado como «elección del usuario».
+- **Decisión:** un bloque «Decisión: qué modelo usar» con dos opciones y un solo botón que nombra el modelo. El recomendado no figura entre los otros. Para usar otro, el motivo es obligatorio.
+- **Descartado:** dos recuadros con un botón cada uno; motivo opcional, que deja sin justificar el apartarse de la recomendación.
+- **Consecuencias:** las acciones de auditoría no cambian. Cuando no hay puntajes para recomendar, se elige a mano y el comentario sigue siendo opcional.
+
 ### Fechas al entrenar y hora de las pantallas (PEN-32)
 - **Contexto:** «Mantener como están» no mantenía las fechas: se convertían igual que con «Convertir automáticamente». La fecha del entrenamiento y la del reporte usaban la hora del servidor sin zona, que en Community Cloud ya es UTC y en una PC no.
 - **Decisión:** quitar la opción; quedan «Convertir» y «Eliminar». Las fechas se guardan en UTC y se muestran como `dd/mm/aaaa HH:MM UTC` (`src/config/fechas.py`).

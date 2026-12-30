@@ -135,8 +135,9 @@ def test_el_modelo_alternativo_queda_como_modelo_final_y_descarta_lo_anterior():
     pagina.session_state["interpretabilidad"] = {"modelo_id": "Ridge"}
     pagina.session_state["reporte_generado"] = True
 
-    pagina.selectbox[0].set_value("SVR")
-    pagina = _pulsar(pagina, "Usar el modelo alternativo")
+    pagina.radio(key="decision_modelo").set_value("otro").run()
+    pagina.text_area[0].set_value("más simple")
+    pagina = _pulsar(pagina, "Confirmar SVR")
 
     assert _nombre_final(pagina) == ("SVR", "elección del usuario")
     assert pagina.session_state["modelo_recomendado"]["modelo_recomendado"]["nombre"] == "Ridge"
@@ -149,7 +150,7 @@ def test_seleccionar_el_mismo_recomendado_no_descarta_nada():
     pagina.session_state["interpretabilidad"] = {"modelo_id": "Ridge"}
     pagina.session_state["reporte_generado"] = True
 
-    pagina = _pulsar(pagina, "Usar este modelo")
+    pagina = _pulsar(pagina, "Confirmar Ridge")
 
     assert _nombre_final(pagina) == ("Ridge", "R² (validación cruzada)")
     assert "interpretabilidad" in pagina.session_state
@@ -158,7 +159,7 @@ def test_seleccionar_el_mismo_recomendado_no_descarta_nada():
 
 def test_una_recomendacion_con_otro_criterio_descarta_el_reporte_y_la_eleccion():
     pagina = _recomendar()
-    pagina = _pulsar(pagina, "Usar este modelo")
+    pagina = _pulsar(pagina, "Confirmar Ridge")
     pagina.session_state["interpretabilidad"] = {"modelo_id": "Ridge"}
     pagina.session_state["reporte_generado"] = True
 
