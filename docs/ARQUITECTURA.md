@@ -118,7 +118,7 @@ Excepciones en `entidad`: el login exitoso guarda `USUARIO`, y `04_Configurar_Da
 
 ### Fechas anteriores a #2 y #12
 
-En SQLite las filas viejas (de `auditoria` antes de #2, del resto antes de #12) tienen la hora local sin zona (`AAAA-MM-DD HH:MM:SS`) y no se modifican. Las nuevas se distinguen por el `+00:00`.
+En SQLite las filas viejas (de `auditoria` antes de #2, del resto antes de #12) tienen la hora local sin zona (`AAAA-MM-DD HH:MM:SS`) y no se modifican. Las nuevas se distinguen por el `+00:00`. Las de entrenamientos anteriores a PEN-32 tampoco tienen zona y se muestran como están.
 
 ### Filas anteriores a #1
 
@@ -151,6 +151,6 @@ Aceptados a propósito; el porqué está en [DECISIONES.md](DECISIONES.md).
 - No devolver `None` ni datos vacíos para indicar un error: lanzar `ErrorDeOperacion` (`src/errores.py`) con un mensaje que la página pueda mostrar. Vacío significa «no hay datos».
 - Un `except` que no relanza ni informa solo vale en dos casos, con comentario: fallo esperado, con tipo específico y una alternativa válida; o tarea secundaria que no debe cortar el trabajo, y entonces deja rastro.
 - Sin `st.cache_data` en funciones que auditan o leen la sesión.
-- Estimadores de scikit-learn: copias nuevas en cada entrenamiento. Fechas en UTC.
+- Estimadores de scikit-learn: copias nuevas en cada entrenamiento. Fechas en UTC: se toman con `ahora_utc` y se muestran con `legible` (`src/config/fechas.py`).
 - Ninguna función de `pages/` con complejidad mayor que 15; ningún módulo con más de 600 líneas.
 - Una dependencia nueva requiere una entrada en [DECISIONES.md](DECISIONES.md).

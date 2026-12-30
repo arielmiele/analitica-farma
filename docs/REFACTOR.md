@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-30 · PEN-32 · Fechas al entrenar, nombre del dataset y hora en UTC
+- Qué cambió: Entrenar ya no ofrece «Mantener como están»; un dataset guardado se abre con su nombre, sin el ID; el entrenamiento, el reporte y las demás marcas de hora se toman en UTC y las pantallas lo dicen.
+- Por qué: la opción no hacía lo que decía, el ID recortado se veía en el menú y en la bienvenida, y en una PC las horas no coincidían con las de `auditoria`.
+- Resultado medible: tests 594 → 599.
+- Riesgo y verificación: `ruff` y `pytest`. En Edge sobre una copia aislada (SQLite, datos sintéticos): opciones de fecha, hora en Entrenar, Evaluar y el historial, y nombre al abrir un dataset guardado.
+- Rompe: desaparece la tercera opción de fechas. El nombre del PDF usa la hora UTC. Las fechas locales anteriores se muestran como estaban.
+
 ### 2026-12-30 · PEN-31 · Textos y detalles de las demás páginas
 - Qué cambió: login con logo y un solo título; la bienvenida dice en qué está la sesión; Cargar con pestañas; Validar con el resumen arriba y una sola tabla de duplicados; Analizar, Configurar y Recomendar sin títulos ni datos repetidos; Explicar más plegado y en español; Reporte lista las secciones del PDF, sin ID ni «Cerrar sesión»; Predecir acorta las categorías; las interpretaciones de Evaluar son cortas.
 - Por qué: había texto que repetía lo que ya se veía. Además, la tabla de grupos duplicados omitía las filas con algún valor nulo.
@@ -451,9 +458,6 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 
 ## Hallazgos fuera de alcance
 
-- Al abrir un dataset guardado, el nombre del archivo queda como «nombre.csv (abcd1234...)», con el ID recortado: se ve en el menú y en la bienvenida (visto en PEN-31).
-- En Entrenar, «Mantener como están (podría causar errores)» no mantiene las fechas: se convierten igual que con «Convertir automáticamente», solo que las columnas quedan en otro orden (visto en PEN-26).
-- La fecha y hora del entrenamiento (`timestamp`) y la del reporte usan la hora local, no UTC (visto en PEN-25). La ficha de reproducibilidad usa su propia fecha en UTC.
 - Pylance marca errores de tipos en las páginas (24 en `10_Reporte`): `_Clave.__get__` de `src/state/estado.py` no declara qué devuelve. No se encontró un fallo al ejecutar. Probable arreglo, sin probar: declarar `Any`. Además, las funciones piden `usuario: str` y `estado.usuario` devuelve el id o «sistema» (visto en PEN-25).
 
 ## Verificación manual después de cada refactor
