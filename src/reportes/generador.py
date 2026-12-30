@@ -5,6 +5,7 @@ Responsabilidad: armar el reporte PDF con sus secciones y guardar sus metadatos.
 import re
 from datetime import datetime
 
+from src.config.fechas import ahora_utc, legible
 from src.database.reportes_db import guardar_reporte
 from src.reportes import ficha, secciones
 from src.reportes.pdf import _PDF
@@ -36,8 +37,9 @@ def generar_reporte_completo(
     Returns:
         dict: {'nombre_archivo': str, 'pdf_bytes': bytes}
     """
-    fecha_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-    fecha_legible = datetime.now().strftime("%d/%m/%Y %H:%M")
+    momento = ahora_utc()
+    fecha_str = datetime.fromisoformat(momento).strftime("%Y%m%d_%H%M%S")
+    fecha_legible = legible(momento)
     nombre_base = re.sub(r"\.csv$", "", nombre_dataset, flags=re.IGNORECASE)
     nombre_archivo = f"Reporte_{nombre_base}_{fecha_str}.pdf"
 

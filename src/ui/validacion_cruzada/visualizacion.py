@@ -4,6 +4,7 @@ auditó cuando se calculó.
 """
 import streamlit as st
 
+from src.config.fechas import legible
 from src.modelos import criterios, diagnostico_ajuste, graficos_validacion
 from src.ui import pestanas
 from src.ui.graficos import mostrar_figura
@@ -33,7 +34,7 @@ def mostrar_resultados_analisis(analisis: dict) -> None:
     metrica = criterios.etiqueta(cv["scoring_metric"])
     datos = analisis["datos_disponibles"]
     st.subheader(f":material/troubleshoot: Resultados de {analisis['modelo']}")
-    st.caption(f"{cv['cv_folds']} folds con los datos de {datos['origen']} ({datos['filas']} filas) · {analisis['timestamp']}")
+    st.caption(f"{cv['cv_folds']} folds con los datos de {datos['origen']} ({datos['filas']} filas) · {legible(analisis['timestamp'])}")
     pestanas.mostrar(
         {
             "Diagnóstico": lambda: _diagnostico(analisis, metrica),

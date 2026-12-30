@@ -1,6 +1,7 @@
 """Tablas comparativas de modelos, listas para mostrar."""
 import pandas as pd
 
+from src.config.fechas import legible
 from src.modelos import criterios
 
 METRICAS_CLASIFICACION = {
@@ -63,11 +64,15 @@ def tabla_benchmarkings(previos: list) -> pd.DataFrame:
         "modelos_exitosos": "Modelos exitosos", "modelos_fallidos": "Modelos fallidos",
         "mejor_modelo": "Mejor modelo", "fecha": "Fecha",
     }
-    return pd.DataFrame(previos)[list(columnas)].rename(columns=columnas)
+    tabla = pd.DataFrame(previos)[list(columnas)]
+    return tabla.assign(fecha=tabla["fecha"].map(legible)).rename(columns=columnas)
 
 
 def tabla_historial(historial: list) -> pd.DataFrame:
-    return pd.DataFrame(historial).rename(columns={
+    tabla = pd.DataFrame(historial)
+    if "timestamp" in tabla:
+        tabla["timestamp"] = tabla["timestamp"].map(legible)
+    return tabla.rename(columns={
         "id": "ID",
         "dataset_nombre": "Dataset",
         "tipo_problema": "Tipo",

@@ -7,7 +7,7 @@ from importlib.metadata import version
 from typing import Dict, Optional
 
 from src.config.ajustes import SEMILLA
-from src.database.formatos import ahora_utc
+from src.config.fechas import ahora_utc
 from src.modelos.particion import PLIEGUES_CV
 
 # Las que intervienen en el cálculo; las de interfaz y gráficos no cambian un resultado

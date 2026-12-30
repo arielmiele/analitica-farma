@@ -6,7 +6,7 @@ import bcrypt
 from typing import Callable
 from src.database.backend import elegir
 from src.database.sqlite_conn import conexion
-from src.database.formatos import ahora_utc
+from src.config.fechas import ahora_utc
 
 _CREATE_TABLES = """
 CREATE TABLE IF NOT EXISTS usuarios (

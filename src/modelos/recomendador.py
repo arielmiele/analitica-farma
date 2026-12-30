@@ -1,8 +1,8 @@
 """
 Módulo para la recomendación del mejor modelo de machine learning.
 """
-from datetime import datetime
 from typing import Dict
+from src.config.fechas import ahora_utc
 from src.audit.logger import log_audit
 from src.modelos import criterios
 
@@ -37,7 +37,7 @@ def recomendar_mejor_modelo(
             "tipo_problema": benchmarking['tipo_problema'],
             "variable_objetivo": benchmarking['variable_objetivo'],
             "total_modelos_evaluados": len(benchmarking['modelos_exitosos']),
-            "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            "timestamp": ahora_utc()
         }
     except Exception as e:
         log_audit(

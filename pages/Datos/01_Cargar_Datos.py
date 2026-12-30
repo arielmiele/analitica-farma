@@ -1,7 +1,7 @@
 import streamlit as st
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import partial
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
@@ -66,7 +66,7 @@ def cargar_csv(archivo):
         df, _, warnings, _ = procesar_archivo_csv(archivo)
     if df is None:  # el error ya quedó avisado y auditado
         return
-    estado.cargar_dataset(df, archivo.name, 'csv', datetime.now())
+    estado.cargar_dataset(df, archivo.name, 'csv', datetime.now(timezone.utc))
     estado.guardar_aviso('carga', 'success', f"Archivo '{archivo.name}' cargado exitosamente y disponible en la sesión.")
     log_audit(
         usuario=str(usuario_id),
@@ -89,7 +89,7 @@ def cargar_guardado(nombre, dataset_id):
         estado.guardar_aviso('carga', 'error', str(e))
         auditar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
         return
-    estado.cargar_dataset(df, nombre, 'existente', datetime.now())
+    estado.cargar_dataset(df, nombre, 'existente', datetime.now(timezone.utc))
     estado.guardar_aviso('carga', 'success', f"Dataset '{nombre}' cargado.")
     log_audit(
         usuario=str(usuario_id),

@@ -3,8 +3,8 @@ Caso de uso: recomendar un modelo del benchmarking y registrar el que se elige.
 
 La auditoría de la recomendación y de la elección se escribe solo aquí.
 """
-from datetime import datetime
 
+from src.config.fechas import ahora_utc
 from src.audit.logger import log_audit
 from src.database import modelos_db
 from src.modelos import recomendador
@@ -47,7 +47,7 @@ def armar_eleccion(nombre: str, benchmarking: dict, criterio: str):
         "tipo_problema": benchmarking["tipo_problema"],
         "variable_objetivo": benchmarking["variable_objetivo"],
         "total_modelos_evaluados": len(modelos),
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "timestamp": ahora_utc(),
     }
 
 

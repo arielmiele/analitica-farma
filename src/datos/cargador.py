@@ -7,6 +7,7 @@ import os
 import pandas as pd
 from datetime import datetime
 from typing import Optional
+from src.config.fechas import ahora_utc
 from src.audit.logger import log_audit
 from src.errores import ErrorDeOperacion
 
@@ -59,7 +60,7 @@ def cargar_datos_desde_csv(archivo, id_sesion: str, usuario, **kwargs):
         # Metadatos básicos
         metadatos = {
             'nombre_archivo': nombre_archivo,
-            'fecha_carga': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'fecha_carga': ahora_utc(),
             'filas': df.shape[0],
             'columnas': df.shape[1],
             'columnas_nombres': list(df.columns),
