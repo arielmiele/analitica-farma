@@ -9,6 +9,7 @@ from datetime import datetime
 from sklearn.model_selection import learning_curve, cross_val_score, StratifiedKFold, KFold
 from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
+from src.modelos import diagnostico_ajuste
 from src.modelos.modelo_serializer import nombre_estimador
 
 def verificar_datos_para_validacion(
@@ -134,6 +135,9 @@ def ejecutar_validacion_cruzada_completa(modelo, X, y, tipo_problema, id_sesion:
             scoring=scoring,
             n_jobs=-1
         )
+        # Sin esto un puntaje NaN pasaría por bueno: no es menor que ningún umbral
+        if np.isnan(cv_scores).any():
+            raise ValueError("no se pudo calcular el puntaje de alguna partición; probar con menos folds")
         log_audit(
             usuario=usuario,
             accion="VALIDACION_CRUZADA_OK",
@@ -260,131 +264,6 @@ def generar_curvas_aprendizaje_reales(
             'solucion': 'Verifique que haya suficientes datos para generar curvas de aprendizaje'
         }
 
-def generar_diagnostico_avanzado(cv_results, learning_results, metricas_originales, tipo_problema, id_sesion: str, usuario: str) -> dict:
-    """
-    Genera diagnóstico avanzado basado en validación cruzada y curvas de aprendizaje.
-    
-    Args:
-        cv_results: Resultados de validación cruzada
-        learning_results: Resultados de curvas de aprendizaje
-        metricas_originales: Métricas del benchmarking original
-        tipo_problema: Tipo de problema
-        id_sesion (str): ID de la sesión actual para trazabilidad
-        usuario (str): Usuario que ejecuta la operación
-    Returns:
-        dict: Diagnóstico completo
-    """
-    diagnostico = {
-        'overfitting': 'desconocido',
-        'underfitting': 'desconocido',
-        'varianza_cv': cv_results.get('std_score', 0),
-        'mensaje': '',
-        'nivel_confianza': 'alto',
-        'detalles': {}
-    }
-    cv_std = cv_results.get('std_score', 0)
-    cv_mean = cv_results.get('mean_score', 0)
-    final_gap = learning_results.get('final_gap', 0)
-    max_gap = learning_results.get('max_gap', 0)
-    gap_trend = learning_results.get('gap_trend', 'estable')
-    if final_gap > 0.1 or max_gap > 0.15:
-        diagnostico['overfitting'] = 'posible'
-        diagnostico['mensaje'] = f'Brecha significativa entre entrenamiento y validación (gap final: {final_gap:.3f})'
-    elif final_gap < 0.03:
-        diagnostico['overfitting'] = 'improbable'
-        diagnostico['mensaje'] = f'Brecha mínima entre entrenamiento y validación (gap final: {final_gap:.3f})'
-    else:
-        diagnostico['overfitting'] = 'normal'
-        diagnostico['mensaje'] = f'Brecha moderada entre entrenamiento y validación (gap final: {final_gap:.3f})'
-    threshold = 0.7 if tipo_problema == 'clasificacion' else 0.5
-    if cv_mean < threshold:
-        diagnostico['underfitting'] = 'posible'
-        diagnostico['mensaje'] += f' Rendimiento bajo (μ={cv_mean:.3f})'
-    else:
-        diagnostico['underfitting'] = 'improbable'
-    if cv_std > 0.1:
-        diagnostico['mensaje'] += f' Alta varianza en CV (σ={cv_std:.3f})'
-    diagnostico['detalles'] = {
-        'gap_final': final_gap,
-        'gap_maximo': max_gap,
-        'tendencia_gap': gap_trend,
-        'cv_media': cv_mean,
-        'cv_std': cv_std,
-        'scoring_metric': cv_results.get('scoring_metric', 'N/A')
-    }
-    log_audit(
-        usuario=usuario,
-        accion="DIAGNOSTICO_AVANZADO_OK",
-        entidad="validacion_cruzada",
-        id_entidad="N/A",
-        detalles=f"Diagnóstico avanzado generado. Overfitting: {diagnostico['overfitting']}, Underfitting: {diagnostico['underfitting']}",
-        id_sesion=id_sesion
-    )
-    return diagnostico
-
-def generar_recomendaciones_avanzadas(diagnostico, cv_results, learning_results, id_sesion: str, usuario: str) -> list:
-    """
-    Genera recomendaciones específicas basadas en diagnóstico y resultados.
-    
-    Args:
-        diagnostico: Diagnóstico del modelo
-        cv_results: Resultados de validación cruzada
-        learning_results: Resultados de curvas de aprendizaje
-        id_sesion (str): ID de la sesión actual para trazabilidad
-        usuario (str): Usuario que ejecuta la operación
-    Returns:
-        list: Lista de recomendaciones específicas
-    """
-    recomendaciones = []
-    overfitting = diagnostico.get('overfitting', 'desconocido')
-    final_gap = learning_results.get('final_gap', 0)
-    underfitting = diagnostico.get('underfitting', 'desconocido')
-    if overfitting == 'posible':
-        if final_gap > 0.15:
-            recomendaciones.extend([
-                "Aplicar regularización L1 o L2 más agresiva",
-                "Reducir la complejidad del modelo (menos capas/parámetros)",
-                "Implementar early stopping con paciencia reducida",
-                "Aumentar significativamente el tamaño del dataset"
-            ])
-        else:
-            recomendaciones.extend([
-                "Aplicar regularización moderada (L2, dropout)",
-                "Usar validación cruzada con más folds",
-                "Considerar ensemble methods para estabilizar"
-            ])
-    # Con brecha grande y puntaje bajo a la vez manda el sobreajuste, como en recomendador:
-    # las dos listas juntas piden reducir y aumentar la complejidad
-    elif underfitting == 'posible':
-        recomendaciones.extend([
-            "Aumentar la complejidad del modelo",
-            "Añadir más features o realizar feature engineering",
-            "Reducir la regularización si está aplicada",
-            "Entrenar por más épocas/iteraciones"
-        ])
-    cv_std = cv_results.get('std_score', 0)
-    if cv_std > 0.1:
-        recomendaciones.extend([
-            "El modelo es inconsistente - considerar ensemble methods",
-            "Aumentar el número de folds en validación cruzada",
-            "Verificar calidad y balance del dataset"
-        ])
-    if overfitting == 'improbable' and underfitting == 'improbable' and cv_std < 0.05:
-        recomendaciones.extend([
-            "Modelo con buen balance - considerar optimización de hiperparámetros",
-            "Evaluar en conjunto de datos completamente independiente",
-            "Preparar para deployment con monitoreo de drift"
-        ])
-    log_audit(
-        usuario=usuario,
-        accion="RECOMENDACIONES_AVANZADAS_OK",
-        entidad="validacion_cruzada",
-        id_entidad="N/A",
-        detalles=f"Recomendaciones avanzadas generadas. Total: {len(recomendaciones)}",
-        id_sesion=id_sesion
-    )
-    return recomendaciones
-
 def generar_analisis_completo_validacion_cruzada(
     modelo, resultados_benchmarking, id_sesion: str, usuario: str, al_avanzar=None, cv_folds=5, n_puntos=10
 ) -> dict:
@@ -437,17 +316,29 @@ def generar_analisis_completo_validacion_cruzada(
         if 'error' in learning_results:
             return learning_results
         avisar(2, 3, "Diagnóstico y recomendaciones (3 de 3)")
-        metricas_originales = modelo.get('metricas', {})
-        diagnostico = generar_diagnostico_avanzado(
-            cv_results, learning_results, metricas_originales, tipo_problema, id_sesion, usuario
+        diagnostico = diagnostico_ajuste.diagnosticar(cv_results, learning_results, tipo_problema)
+        recomendaciones = diagnostico_ajuste.recomendar(
+            diagnostico, cv_results, learning_results, modelo, resultados_benchmarking
         )
-        recomendaciones = generar_recomendaciones_avanzadas(
-            diagnostico, cv_results, learning_results, id_sesion, usuario
+        log_audit(
+            usuario=usuario,
+            accion="DIAGNOSTICO_AVANZADO_OK",
+            entidad="validacion_cruzada",
+            id_entidad=modelo['nombre'],
+            detalles=f"Veredicto: {diagnostico['veredicto']}. Brecha final: {diagnostico['brecha']:.3f}",
+            id_sesion=id_sesion
+        )
+        log_audit(
+            usuario=usuario,
+            accion="RECOMENDACIONES_AVANZADAS_OK",
+            entidad="validacion_cruzada",
+            id_entidad=modelo['nombre'],
+            detalles=f"Recomendaciones generadas: {len(recomendaciones)}",
+            id_sesion=id_sesion
         )
         resultados = {
             'modelo': modelo['nombre'],
             'tipo_problema': tipo_problema,
-            'metricas_principales': metricas_originales,
             'cv_scores': cv_results['cv_scores'],
             'cv_results_completos': cv_results,
             'learning_curves': learning_results,
@@ -456,9 +347,6 @@ def generar_analisis_completo_validacion_cruzada(
             'datos_disponibles': {
                 'origen': origen,
                 'filas': X.shape[0],
-                'columnas': X.shape[1],
-                'total_filas': resultados_benchmarking.get('total_filas', 'N/A'),
-                'porcentaje_test': resultados_benchmarking.get('porcentaje_test', 'N/A'),
             },
             'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         }

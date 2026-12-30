@@ -89,19 +89,6 @@ def barras_horizontales(nombres: list, valores: list, *, titulo: str, eje: str) 
     return fig
 
 
-def grafico_metricas(metricas: dict, etiquetas: dict, tipo_problema: str) -> go.Figure:
-    """Las métricas de prueba de un modelo; `etiquetas` dice cuáles y con qué nombre."""
-    fig = go.Figure(go.Bar(
-        x=list(etiquetas.values()), y=[metricas[clave] for clave in etiquetas], width=0.5,
-        marker_color=PALETA_COLORES["principal"], texttemplate="%{y:.4f}", textposition="outside", cliponaxis=False,
-        hovertemplate="%{x}: %{y:.4f}<extra></extra>",
-    ))
-    fig.update_layout(title="Métricas con los datos de prueba", yaxis_title="Valor", height=380)
-    if tipo_problema == "clasificacion":
-        fig.update_yaxes(range=[0, 1.1])
-    return fig
-
-
 def grafico_predicciones(datos_comparacion: dict) -> go.Figure:
     """Predicho contra real de varios modelos de regresión, con la diagonal de referencia."""
     rango = datos_comparacion["rango_referencia"]

@@ -4,7 +4,6 @@ Estado de la sesión: único lugar donde se definen las claves de negocio.
 Las páginas leen y escriben `estado.<clave>`; debajo sigue estando st.session_state,
 con el mismo nombre. Las claves de widgets quedan en cada página.
 """
-import pandas as pd
 import streamlit as st
 
 
@@ -98,7 +97,6 @@ class Estado:
     resultados_benchmarking = _Clave()
     resultados_descartados = _Clave(False)
     total_entrenamientos = _Clave(0)
-    ultimo_entrenamiento = _Clave()
     modelo_recomendado = _Clave()
     modelo_elegido = _Clave()  # el que el usuario marcó con «Seleccionar»
     interpretabilidad = _Clave()
@@ -199,7 +197,6 @@ class Estado:
         )
         self.paso_entrenamiento = None  # si no, cada recarga volvería a registrar el entrenamiento
         self.total_entrenamientos += 1
-        self.ultimo_entrenamiento = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
 
     def registrar_calidad(self, resumen):
         """Guarda el resumen de calidad. Un reporte generado antes salió sin él."""

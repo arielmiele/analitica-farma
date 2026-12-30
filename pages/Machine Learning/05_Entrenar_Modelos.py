@@ -9,7 +9,6 @@ from src.ui.flujo import abrir_paso, cerrar_paso
 
 def main():
     abrir_paso("entrenar")
-    vistas.estadisticas()
     df = estado.df
     vistas.ayuda()
     objetivo, tipo_problema = vistas.configuracion(df)

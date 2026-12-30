@@ -70,12 +70,12 @@ def _graficos(pagina):
     return len(pagina.get("plotly_chart"))
 
 
-@pytest.mark.parametrize("tipo, graficos", [("clasificacion", [2, 2, 2, 2]), ("regresion", [2, 2, 2])])
+@pytest.mark.parametrize("tipo, graficos", [("clasificacion", [1, 1, 1, 1]), ("regresion", [1, 1, 1])])
 def test_se_dibuja_todo_y_al_redibujar_no_se_repite_la_auditoria(auditoria, tipo, graficos):
     pagina = _pagina(_resultados(tipo))
 
     assert not pagina.exception and not pagina.error
-    # Las métricas del modelo y el gráfico de la pestaña que se ve
+    # Solo el gráfico de la pestaña que se ve
     assert list(_recorrer(pagina, tipo, _graficos).values()) == graficos
     assert [r["accion"] for r in auditoria].count("EVALUAR_MODELO") == 1
     assert not [r["accion"] for r in auditoria if r["accion"].startswith("ERROR")]
@@ -125,7 +125,7 @@ def test_sin_modelo_no_se_inventan_predicciones(tipo):
     pagina = _pagina(resultados)
 
     assert not pagina.exception
-    assert len(pagina.get("plotly_chart")) == 1  # solo las métricas guardadas
+    assert len(pagina.metric) == 5 and not pagina.get("plotly_chart")  # solo las métricas guardadas
     assert not pagina.tabs
     assert any("no se muestran gráficos" in w.value for w in pagina.warning)
 
@@ -228,10 +228,10 @@ def test_en_multiclase_la_pagina_no_falla_ni_ensucia_la_auditoria(auditoria, en_
     ))
     nota = [f"Sin curva para {sin_curva}: no hay casos en los datos de prueba."] if sin_curva else []
     assert leido == {
-        "Matriz de Confusión": (2, False, []),
-        "Curva ROC": (2, False, nota),
-        "Precision-Recall": (2, False, nota),
-        "Comparar Modelos": (1, True, []),
+        "Matriz de Confusión": (1, False, []),
+        "Curva ROC": (1, False, nota),
+        "Precision-Recall": (1, False, nota),
+        "Comparar Modelos": (0, True, []),
     }
     assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]
 
@@ -252,7 +252,7 @@ def test_con_una_sola_clase_en_el_test_se_avisa_en_lugar_de_dibujar(auditoria):
     leido = _recorrer(pagina, "clasificacion", lambda p: (
         _graficos(p), sum("casos de las dos clases" in w.value for w in p.warning)
     ))
-    assert list(leido.values()) == [(2, 0), (1, 1), (1, 1), (1, 1)]
+    assert list(leido.values()) == [(1, 0), (0, 1), (0, 1), (0, 1)]
     assert not [r["accion"] for r in auditoria if r["accion"].startswith(("ERROR", "WARNING"))]
 
 

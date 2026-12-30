@@ -62,6 +62,13 @@ def _pulsar(pagina, texto):
     return next(b for b in pagina.button if texto in b.label).click().run()
 
 
+def _ir_a(pagina, pestana, clave="pestana_entrenar_Mejor modelo_Tabla_Gráfico"):
+    pagina.session_state[clave] = pestana
+    pagina.run()
+    assert not pagina.exception
+    return pagina
+
+
 def _acciones(auditoria):
     return [r["accion"] for r in auditoria if r["entidad"] == "Entrenar_Modelos"]
 
@@ -87,7 +94,8 @@ def test_volver_a_dibujar_no_reentrena_ni_audita(benchmarking, auditoria):
     pagina = _pagina(resultados_benchmarking=RESULTADOS)
     auditoria.clear()
 
-    pagina.run()
+    _ir_a(pagina, "Gráfico")
+    _ir_a(pagina, "Tabla")
 
     assert not pagina.exception
     assert benchmarking.call_count == 0 and auditoria == []
@@ -187,7 +195,7 @@ def test_entrenar_guarda_la_huella_de_los_datos_sin_tratar_las_fechas(benchmarki
 
 
 def test_cada_metrica_del_ranking_arranca_con_su_orden_y_recuerda_el_elegido(benchmarking):
-    pagina = _pagina(resultados_benchmarking=RESULTADOS)
+    pagina = _ir_a(_pagina(resultados_benchmarking=RESULTADOS), "Gráfico")
     metrica = next(s for s in pagina.selectbox if s.label == "Métrica a visualizar:")
     assert metrica.value == "cv_score_media"  # la que ordena la tabla
     assert pagina.segmented_control(key="ranking_orden_cv_score_media").value == "Descendente"
@@ -198,3 +206,33 @@ def test_cada_metrica_del_ranking_arranca_con_su_orden_y_recuerda_el_elegido(ben
     pagina.segmented_control(key="ranking_orden_rmse").set_value("Descendente").run()
     assert not pagina.exception
     assert pagina.segmented_control(key="ranking_orden_rmse").value == "Descendente"
+
+
+def test_los_modelos_con_error_tienen_su_pestana_y_el_resumen_los_cuenta(benchmarking):
+    con_fallo = {**RESULTADOS, "total_modelos": 3, "modelos_fallidos": [{"nombre": "Lasso", "error": "no converge"}]}
+    pagina = _pagina(resultados_benchmarking=con_fallo)
+    assert [t.label for t in pagina.tabs] == ["Mejor modelo", "Tabla", "Gráfico", "Con errores"]
+    assert any("3 modelos, 1 con errores" in c.value for c in pagina.caption)
+
+    _ir_a(pagina, "Con errores", "pestana_entrenar_Mejor modelo_Tabla_Gráfico_Con errores")
+    assert any("no converge" in w.value for w in pagina.warning)
+
+
+def test_si_ningun_modelo_se_pudo_entrenar_solo_se_ven_los_errores(benchmarking):
+    sin_exito = {**RESULTADOS, "total_modelos": 1, "modelos_exitosos": [], "mejor_modelo": None,
+                 "modelos_fallidos": [{"nombre": "Lasso", "error": "no converge"}]}
+    pagina = _pagina(resultados_benchmarking=sin_exito)
+
+    assert not pagina.exception
+    assert [t.label for t in pagina.tabs] == ["Con errores"]
+
+
+def test_los_datos_se_dibujan_solo_al_abrir_el_desplegable(benchmarking):
+    pagina = _pagina()
+    assert not pagina.dataframe and not pagina.get("plotly_chart")
+
+    pagina.session_state["ver_los_datos"] = True
+    pagina.run()
+
+    assert not pagina.exception
+    assert len(pagina.dataframe) == 1 and len(pagina.get("plotly_chart")) == 1
