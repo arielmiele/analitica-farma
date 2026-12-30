@@ -12,7 +12,7 @@ Trabajo posterior a la versión 1.0.0. Los backlogs anteriores están en [histor
 | PEN-26 | Predecir con datos nuevos usando el modelo elegido | PEN-23 | sí | Terminado |
 | PEN-27 | Corregir los errores del recorrido de la interfaz | — | sí | Terminado |
 | PEN-28 | Barra lateral sin scroll, con más aire en ventanas altas | — | no | Terminado |
-| PEN-29 | Tema propio y gráficos, probados también en monitor grande | PEN-28 | sí | Pendiente |
+| PEN-29 | Tema propio y gráficos, probados también en monitor grande | PEN-28 | sí | Terminado |
 | PEN-30 | Simplificar Entrenar, Evaluar y Validación cruzada | PEN-27, PEN-29 | sí | Pendiente |
 | PEN-31 | Textos y detalles de las demás páginas | PEN-29 | no | Pendiente |
 

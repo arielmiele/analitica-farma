@@ -54,6 +54,7 @@ Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_a
 | `src/ui/menu.py` | Menú con el progreso, los pasos bloqueados y el botón «Continuar» siempre a la vista; la cuenta y la salida, en un desplegable con el nombre de quien está conectado. Compacto para entrar sin scroll en una notebook, con más separación en ventanas altas |
 | `src/ui/flujo.py` | `abrir_paso` (título, posición y bloqueo si falta el paso previo) y `cerrar_paso` (pie con «← anterior», «siguiente →» y «Omitir lo opcional») en cada página |
 | `src/ui/pestanas.py` | Pestañas que dibujan solo la visible. Un control dentro de una necesita `key` y `persist_state` para conservar su valor al cambiar de pestaña |
+| `src/ui/graficos.py` | Muestra los gráficos: `mostrar_figura` los de Plotly, que toman los colores del tema (`.streamlit/config.toml`), y `mostrar_imagen` los de SHAP. Las series usan la paleta de `src/modelos/estilo_graficos.py` |
 | `src/ui/progreso.py`, `src/ui/confirmacion.py` | Barra de progreso de los cálculos largos y diálogo antes de borrar o descartar |
 | `src/state/estado.py` | Claves de la sesión con nombre (`estado.df`, `estado.variables_predictoras`, …). `invalidar(desde)` descarta lo que dependía de lo que cambió |
 

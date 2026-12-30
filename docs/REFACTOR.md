@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-29 · PEN-29 · Tema propio y gráficos
+- Qué cambió: colores propios en claro y oscuro, contenido de hasta 1280 px centrado y gráficos en Plotly con una paleta común. En Analizar, un boxplot en lugar de la «densidad», sin torta y con las 20 categorías más frecuentes. El ranking de Entrenar muestra arriba al primero. Los gráficos se descargan con el botón de la cámara.
+- Por qué: los gráficos quedaban como recuadros blancos en el tema oscuro, con verde, rojo y azul puros, y en un monitor grande todo se estiraba.
+- Resultado medible: ancho del contenido a 2560 px, de 2230 a 1280; gráficos con fondo blanco fijo, de 14 a 0; una dependencia menos (`seaborn`); tests 551 → 560.
+- Riesgo y verificación: `ruff` y `pytest`. En Edge sobre copias aisladas (SQLite, CSV sintético), regresión y clasificación binaria: Analizar, Entrenar, Evaluar con sus pestañas, Validación cruzada, Recomendar, Explicar y login, repartidos entre claro y oscuro a 1366×657, 1920×960 y 2560×1300. El PDF no cambia.
+- Rompe: `generar_*`, `grafico_*` y `comparar_*` devuelven figuras de Plotly, no de matplotlib.
+
 ### 2026-12-29 · PEN-28 · Barra lateral sin scroll
 - Qué cambió: menú compacto, con «Mi cuenta», «Usuarios» y «Cerrar sesión» en un desplegable; 320 px de ancho; más separación en ventanas de 860 px de alto o más.
 - Por qué: no entraba en una ventana de notebook y había que desplazarlo para ver los últimos pasos.

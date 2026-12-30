@@ -4,6 +4,18 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Tema propio, ancho máximo y gráficos en Plotly (PEN-29)
+- **Contexto:** el acento de fábrica es rojo y se confunde con un error. En una ventana de 2560 px el contenido medía 2230 px. Los gráficos de matplotlib eran imágenes con fondo blanco, también en el tema oscuro, y su estilo era global: dependía de qué páginas se habían visitado.
+- **Decisión:**
+  - Acento azul petróleo y colores definidos por separado en `[theme.light]` y `[theme.dark]`.
+  - Una sola paleta de seis colores, elegida con un validador: se distinguen con daltonismo y contrastan 3:1 o más con los dos fondos. Está en `config.toml` y en `estilo_graficos.SERIES`; un test comprueba que coincidan.
+  - Contenido de hasta 1280 px, centrado, con un `st.container` en `app.py`.
+  - Gráficos en Plotly. El resumen de SHAP sigue como imagen, porque lo dibuja la librería, con el fondo del tema.
+  - Los siete botones «Descargar gráfico» se reemplazan por la cámara del gráfico, que genera el PNG en el navegador.
+  - En Analizar, un boxplot sobre el histograma reemplaza la «densidad», que cruzaba la variable con el número de fila; se quita la torta y las barras muestran las 20 categorías más frecuentes.
+- **Descartado:** repintar las figuras de matplotlib (no cambian de tema hasta el siguiente redibujo); contenido a la izquierda o de 1600 px; `kaleido` para generar el PNG en el servidor (dependencia nueva que necesita Chrome); acento azul o verde (se confunden con los avisos).
+- **Consecuencias:** se quita `seaborn`; `matplotlib` queda para el PDF y SHAP. Si se cambia de tema con la página abierta, el resumen de SHAP y la escala de la matriz de confusión se actualizan en la siguiente interacción. En el tema oscuro, el texto de la pestaña activa contrasta 4:1 y no 4,5:1: con un tono más claro no se leería el texto blanco de los botones.
+
 ### Barra lateral sin scroll (PEN-28)
 - **Contexto:** el menú medía 1135 px y no entraba en una ventana de 657 px.
 - **Decisión:**
