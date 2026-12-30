@@ -1,7 +1,7 @@
 """
 Módulo para la evaluación detallada de modelos de machine learning.
 """
-from typing import Dict, Optional
+from typing import Optional
 import numpy as np
 import pandas as pd
 from src.audit.logger import log_audit
@@ -50,84 +50,6 @@ def obtener_ultimos_benchmarkings(
             id_sesion=id_sesion
         )
         raise ErrorDeOperacion(f"No se pudieron obtener los benchmarkings anteriores: {e}") from e
-
-def diagnosticar_visualizaciones(resultados_benchmarking: Dict, modelo: Dict) -> Dict:
-    """
-    Diagnostica si se cumplen los requisitos para generar visualizaciones avanzadas
-    y proporciona recomendaciones si hay problemas.
-    
-    Args:
-        resultados_benchmarking: Resultados completos del benchmarking
-        modelo: Diccionario con información del modelo seleccionado
-        
-    Returns:
-        Dict: Diccionario con estado de cada requisito y recomendaciones
-    """
-    diagnostico = {
-        "requisitos": {},
-        "recomendaciones": [],
-        "puede_visualizar": True
-    }
-    
-    # Verificar disponibilidad de datos de prueba
-    if 'X_test' not in resultados_benchmarking or 'y_test' not in resultados_benchmarking:
-        diagnostico["requisitos"]["datos_prueba"] = False
-        diagnostico["recomendaciones"].append(
-            "No se encontraron datos de prueba (X_test, y_test). Ejecute un nuevo benchmarking para generar visualizaciones avanzadas."
-        )
-        diagnostico["puede_visualizar"] = False
-    else:
-        diagnostico["requisitos"]["datos_prueba"] = True
-    
-    # Verificar disponibilidad del objeto modelo
-    if 'modelo_objeto' not in modelo:
-        diagnostico["requisitos"]["modelo_objeto"] = False
-        diagnostico["recomendaciones"].append(
-            "El objeto del modelo no está disponible. Esto puede ocurrir cuando los modelos no se deserializan correctamente. "
-            "Si ha cargado datos nuevos, ejecute un nuevo benchmarking para garantizar que los modelos estén disponibles."
-        )
-        diagnostico["puede_visualizar"] = False
-    else:
-        diagnostico["requisitos"]["modelo_objeto"] = True
-    
-    # Verificar que el modelo sea compatible con predict_proba (para clasificación)
-    if resultados_benchmarking.get('tipo_problema') == 'clasificacion' and diagnostico["requisitos"].get("modelo_objeto", False):
-        try:
-            # Comprobar si el modelo tiene el método predict_proba
-            if hasattr(modelo['modelo_objeto'], 'predict_proba'):
-                diagnostico["requisitos"]["predict_proba"] = True
-            else:
-                diagnostico["requisitos"]["predict_proba"] = False
-                diagnostico["recomendaciones"].append(
-                    f"El modelo {modelo['nombre']} no admite el cálculo de probabilidades (predict_proba). "
-                    "Algunas visualizaciones como curvas ROC pueden no estar disponibles o ser limitadas."
-                )
-        except Exception as e:
-            diagnostico["requisitos"]["predict_proba"] = False
-            diagnostico["recomendaciones"].append(
-                f"Error al verificar compatibilidad con predict_proba: {str(e)}"
-            )
-    
-    # Verificar que haya suficientes métricas calculadas
-    if not modelo.get('metricas'):
-        diagnostico["requisitos"]["metricas"] = False
-        diagnostico["recomendaciones"].append(
-            "No se encontraron métricas para el modelo. Algunas visualizaciones pueden no estar disponibles."
-        )
-    else:
-        diagnostico["requisitos"]["metricas"] = True
-    
-    # Verificar tipo de problema compatible
-    if resultados_benchmarking.get('tipo_problema') not in ['clasificacion', 'regresion']:
-        diagnostico["requisitos"]["tipo_problema"] = False
-        diagnostico["recomendaciones"].append(
-            f"El tipo de problema '{resultados_benchmarking.get('tipo_problema')}' no es compatible con las visualizaciones avanzadas disponibles."
-        )
-        diagnostico["puede_visualizar"] = False
-    else:
-        diagnostico["requisitos"]["tipo_problema"] = True
-    
-    return diagnostico
 
 def comparar_metricas_regresion(modelos_dict, X_test, y_test, *, id_sesion, usuario):
     """

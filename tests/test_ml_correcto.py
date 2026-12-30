@@ -211,16 +211,6 @@ def test_las_curvas_mezclan_las_filas_antes_de_recortar(datos, ids, auditoria):
     assert not np.isnan(curvas["validation_scores_mean"] + [curvas["max_gap"]]).any()
 
 
-@pytest.mark.parametrize("sobreajuste, reducir, aumentar", [("posible", True, False), ("improbable", False, True)])
-def test_no_se_pide_a_la_vez_reducir_y_aumentar_la_complejidad(ids, sobreajuste, reducir, aumentar):
-    textos = " ".join(validacion_cruzada.generar_recomendaciones_avanzadas(
-        {"overfitting": sobreajuste, "underfitting": "posible"}, {}, {"final_gap": 0.3}, **ids
-    ))
-
-    assert ("Reducir la complejidad" in textos) is reducir
-    assert ("Aumentar la complejidad" in textos) is aumentar
-
-
 def test_shap_explica_el_estimador_con_los_datos_escalados(datos, ids, monkeypatch, auditoria):
     X, y = datos
     modelo = make_pipeline(StandardScaler(), LogisticRegression()).fit(X.to_numpy(), y)
@@ -329,5 +319,5 @@ def test_la_pagina_avisa_cuando_solo_puede_validar_con_la_prueba(monkeypatch, ex
 
     assert not pagina.exception
     assert any("anterior y se valida con los datos de prueba" in i.value for i in pagina.info) is avisa
-    assert [s.label for s in pagina.slider] == ["**Número de folds para CV:**", "**Puntos en curva de aprendizaje:**"]
+    assert [s.label for s in pagina.slider] == ["Folds (particiones):", "Puntos de la curva de aprendizaje:"]
     assert not pagina.selectbox or all("Métrica" not in s.label for s in pagina.selectbox)

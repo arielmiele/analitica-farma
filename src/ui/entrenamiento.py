@@ -5,7 +5,7 @@ from src.modelos import criterios, graficos_comparacion, preprocesamiento, tabla
 from src.services import entrenamiento, recomendacion
 from src.state import flujo
 from src.state.estado import estado
-from src.ui import etiquetas
+from src.ui import etiquetas, pestanas
 from src.ui.avisos_modelos import mostrar_entrenamiento_anterior, mostrar_modelos_con_error
 from src.ui.graficos import mostrar_figura
 from src.ui.progreso import barra_de_progreso
@@ -20,6 +20,7 @@ Entrena y compara automáticamente varios algoritmos de machine learning para en
 - Muestra las métricas de cada uno
 - Identifica el mejor por validación cruzada, sin usar los datos de prueba
 - Sigue adelante aunque algunos modelos fallen
+- Solo entrena al pulsar «Iniciar entrenamiento»; al volver, muestra los resultados del último
 
 **Requisitos previos:**
 - Haber cargado un dataset
@@ -36,19 +37,6 @@ _OPCIONES_FECHA = [
 
 # ── Antes de entrenar ────────────────────────────────────────────────────────
 
-def estadisticas() -> None:
-    if not estado.resultados_benchmarking:
-        return
-    with st.expander("Estadísticas de entrenamiento", icon=":material/monitoring:", expanded=False):
-        col1, col2 = st.columns(2)
-        with col1:
-            st.write(f"**Total de entrenamientos:** {estado.total_entrenamientos}")
-            st.write(f"**Último entrenamiento:** {estado.ultimo_entrenamiento or 'No disponible'}")
-        with col2:
-            if "id" in estado.resultados_benchmarking:
-                st.write(f"**ID del último benchmarking:** {estado.resultados_benchmarking['id']}")
-
-
 def ayuda() -> None:
     with st.expander("Acerca de esta página", icon=":material/info:", expanded=False):
         st.markdown(_AYUDA)
@@ -56,43 +44,38 @@ def ayuda() -> None:
 
 def configuracion(df):
     """
-    Muestra el dataset y la configuración ya confirmada en «Configurar datos», sin volver a pedirla.
+    Muestra la configuración ya confirmada en «Configurar datos», sin volver a pedirla.
 
     Returns:
         tuple: (variable objetivo, tipo de problema)
     """
     objetivo, tipo = estado.variable_objetivo, estado.tipo_problema
-    col1, col2 = st.columns(2)
-    with col1:
-        st.subheader(":material/dataset: Información del dataset")
-        st.write(f"**Filas:** {df.shape[0]}")
-        st.write(f"**Columnas:** {df.shape[1]}")
-        if st.checkbox("Ver primeras filas del dataset", value=False):
+    y = df[objetivo]
+    detalle = f"{y.nunique()} clases" if tipo == "clasificacion" else f"de {y.min():.6g} a {y.max():.6g}"
+    texto, boton = st.columns([3, 1], vertical_alignment="center")
+    texto.markdown(
+        f"**Objetivo:** `{objetivo}` ({detalle}) · **Tipo:** {etiquetas.problema(tipo)} · "
+        f"**Predictoras:** {len(estado.variables_predictoras)} · **Filas:** {df.shape[0]}"
+    )
+    if boton.button("Cambiar la configuración", icon=":material/edit:", width="stretch"):
+        st.switch_page(flujo.paso("configurar").pagina)
+    datos = st.expander("Ver los datos", icon=":material/dataset:", key="ver_los_datos", on_change="rerun")
+    if datos.open:  # cerrado no calcula el gráfico
+        with datos:
             st.dataframe(df.head(), hide_index=True, alt="Primeras filas del dataset")
-    with col2:
-        st.subheader(":material/tune: Configuración del modelo")
-        st.write(f"**Variable objetivo:** `{objetivo}`")
-        st.write(f"**Tipo de problema:** {etiquetas.problema(tipo)}")
-        st.write(f"**Variables predictoras:** {len(estado.variables_predictoras)}")
-        _distribucion(df[objetivo], objetivo, tipo)
-        if st.button("Cambiar la configuración", icon=":material/edit:"):
-            st.switch_page(flujo.paso("configurar").pagina)
+            _distribucion(y, objetivo, tipo)
     return objetivo, tipo
 
 
 def _distribucion(y, objetivo: str, tipo: str) -> None:
     if tipo == "clasificacion":
-        st.write(f"**Clases únicas:** {len(y.unique())}")
-        if st.checkbox("Ver distribución de clases", value=False):
-            mostrar_figura(
-                graficos_comparacion.grafico_clases(y, objetivo), alt=f"Cuántos casos hay de cada clase de {objetivo}"
-            )
+        mostrar_figura(
+            graficos_comparacion.grafico_clases(y, objetivo), alt=f"Cuántos casos hay de cada clase de {objetivo}"
+        )
     else:
-        st.write(f"**Rango de valores:** {y.min()} a {y.max()}")
-        if st.checkbox("Ver distribución de valores", value=False):
-            mostrar_figura(
-                graficos_comparacion.grafico_valores(y, objetivo), alt=f"Cómo se distribuyen los valores de {objetivo}"
-            )
+        mostrar_figura(
+            graficos_comparacion.grafico_valores(y, objetivo), alt=f"Cómo se distribuyen los valores de {objetivo}"
+        )
 
 
 def opciones_avanzadas():
@@ -100,10 +83,7 @@ def opciones_avanzadas():
     Returns:
         tuple: (proporción de test, métrica para elegir el mejor modelo)
     """
-    st.subheader(":material/model_training: Entrenar y comparar modelos")
-    st.info("**Nota:** el entrenamiento solo corre al pulsar «Iniciar entrenamiento». "
-            "Al volver a esta página se muestran los resultados del último entrenamiento, sin volver a entrenar.")
-    with st.expander("Opciones avanzadas"):
+    with st.expander("Opciones avanzadas", icon=":material/tune:"):
         test_size = st.slider(
             "Porcentaje de datos para prueba (test):",
             min_value=0.1, max_value=0.5, value=0.2, step=0.05, format="%.2f",
@@ -199,7 +179,7 @@ def ejecutar(df, plan: dict) -> None:
         return
     estado.registrar_resultados(resultados, plan["config"])
     _avisar_fechas(fechas)
-    st.success("Entrenamiento completado. Resultados a continuación.")
+    st.success("Entrenamiento completado.")
     resumen(resultados)
 
 
@@ -215,11 +195,6 @@ def _avisar_fechas(fechas: dict) -> None:
 def resultados_anteriores() -> None:
     """Los de la sesión o, si no hay, los últimos que este usuario guardó en la base."""
     if estado.resultados_benchmarking:
-        # Los de la base se recuperan y app.py redibuja la página (cambió el progreso): este es el
-        # mensaje que queda, así que dice de cuándo son en lugar de si son de esta sesión o de antes
-        fecha = estado.resultados_benchmarking.get("timestamp")
-        st.success(f"Resultados del entrenamiento del {fecha}." if fecha else "Resultados del último entrenamiento.")
-        st.markdown("---")
         resumen(estado.resultados_benchmarking)
         return
     if estado.resultados_descartados:
@@ -262,42 +237,56 @@ def resumen(resultados: dict) -> None:
     if not resultados:
         st.warning("No hay resultados disponibles.")
         return
-    st.subheader(":material/assessment: Resumen de resultados")
+    st.subheader(":material/assessment: Resultados")
+    st.caption(_origen(resultados))
+    # Los avisos van fuera de las pestañas: tienen que verse en cualquiera
     mostrar_modelos_con_error(resultados)
     mostrar_entrenamiento_anterior(resultados)
     for aviso in resultados.get("avisos", []):
         st.warning(f"{aviso}")
 
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Total de modelos evaluados", f"{resultados['total_modelos']}")
-    col2.metric("Modelos exitosos", f"{len(resultados['modelos_exitosos'])}")
-    col3.metric("Modelos fallidos", f"{len(resultados['modelos_fallidos'])}")
-
+    vistas = {}
     if resultados["mejor_modelo"]:
-        _mejor_modelo(resultados)
-
-    st.subheader(":material/table_view: Comparación de modelos")
+        vistas["Mejor modelo"] = lambda: _mejor_modelo(resultados)
     if resultados["modelos_exitosos"]:
-        _comparacion(resultados)
-
+        vistas["Tabla"] = lambda: _tabla(resultados)
+        vistas["Gráfico"] = lambda: _grafico(resultados)
     if resultados["modelos_fallidos"]:
-        with st.expander("Modelos con errores", icon=":material/warning:"):
-            for modelo in resultados["modelos_fallidos"]:
-                st.warning(f"**{modelo['nombre']}**: {modelo['error']}")
+        vistas["Con errores"] = lambda: _con_errores(resultados)
+    if vistas:
+        # Otra clave si cambian las pestañas: la elegida puede no existir en el entrenamiento nuevo
+        pestanas.mostrar(vistas, clave="pestana_entrenar_" + "_".join(vistas))
+
+
+def _origen(resultados: dict) -> str:
+    """De cuándo es el entrenamiento y cómo salió, en un renglón."""
+    fallidos = len(resultados["modelos_fallidos"])
+    partes = [
+        f"Entrenamiento del {resultados['timestamp']}" if resultados.get("timestamp") else "Último entrenamiento",
+        f"ID {resultados['id']}" if resultados.get("id") else None,
+        etiquetas.contar(resultados["total_modelos"], "modelo", "modelos")
+        + (f", {fallidos} con errores" if fallidos else ", sin errores"),
+        f"entrenamientos en esta sesión: {estado.total_entrenamientos}" if estado.total_entrenamientos else None,
+    ]
+    return " · ".join(p for p in partes if p)
+
+
+def _con_errores(resultados: dict) -> None:
+    for modelo in resultados["modelos_fallidos"]:
+        st.warning(f"**{modelo['nombre']}**: {modelo['error']}")
 
 
 def _mejor_modelo(resultados: dict) -> None:
-    st.subheader(":material/trophy: Mejor modelo")
     mejor = resultados["mejor_modelo"]
-    col1, col2 = st.columns(2)
-    with col1:
-        st.write(f"**Modelo:** {mejor['nombre']}")
-        st.write(f"**Elegido por:** {criterios.nombre_de_la_regla(resultados)}")
-        st.write(f"**Tiempo de entrenamiento:** {mejor['tiempo_entrenamiento']:.4f} segundos")
-    with col2:
-        metrica = criterios.metrica_del_entrenamiento(resultados)
-        for etiqueta, valor in tablas.resumen_de_modelo(mejor, metrica, resultados).items():
-            st.metric(etiqueta, valor)
+    st.subheader(f":material/trophy: {mejor['nombre']}")
+    metrica = criterios.metrica_del_entrenamiento(resultados)
+    resumen_del_mejor = tablas.resumen_de_modelo(mejor, metrica, resultados)
+    for columna, (etiqueta, valor) in zip(st.columns(len(resumen_del_mejor)), resumen_del_mejor.items(), strict=True):
+        columna.metric(etiqueta, valor)
+    st.write(
+        f"**Elegido por:** {criterios.nombre_de_la_regla(resultados)} · "
+        f"**Tiempo de entrenamiento:** {mejor['tiempo_entrenamiento']:.4f} segundos"
+    )
     if not criterios.es_anterior(resultados):
         st.caption(
             "Los datos de prueba no intervienen en la elección: muestran cómo le va con datos que no vio. "
@@ -305,7 +294,7 @@ def _mejor_modelo(resultados: dict) -> None:
         )
 
 
-def _comparacion(resultados: dict) -> None:
+def _tabla(resultados: dict) -> None:
     metrica_cv = criterios.etiqueta(criterios.metrica_del_entrenamiento(resultados))
     st.caption(
         f"Orden: {criterios.nombre_de_la_regla(resultados)}. «Validación cruzada» es {metrica_cv} con los datos "
@@ -315,7 +304,9 @@ def _comparacion(resultados: dict) -> None:
         tablas.tabla_benchmarking(resultados), hide_index=True, alt="Métricas y tiempo de cada modelo entrenado"
     )
 
-    st.subheader(":material/bar_chart: Visualización de resultados")
+
+def _grafico(resultados: dict) -> None:
+    metrica_cv = criterios.etiqueta(criterios.metrica_del_entrenamiento(resultados))
     opciones = {
         "cv_score_media": f"{metrica_cv} (validación cruzada)",
         **{clave: f"{etiqueta} (prueba)" for clave, etiqueta in tablas.metricas_de(resultados).items()},

@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-30 · PEN-30 · Entrenar, Evaluar y Validación cruzada más cortas
+- Qué cambió: resultados en pestañas en Entrenar y Validación cruzada; los datos del dataset en un renglón; Evaluar sin el gráfico de métricas ni la lista de requisitos; un solo diagnóstico de ajuste, con consejos según los resultados, y nombres legibles.
+- Por qué: había que recorrer hasta 7,5 ventanas, y Validación cruzada se contradecía y repetía la brecha tres veces.
+- Resultado medible: alto a 1366×657: Entrenar, de unos 2900-3000 px a 1250-1550 según la pestaña; Evaluar, de 2850-3050 a 2000-2200; Validación cruzada, de 4900 a 1250-1500. `src/ui/validacion_cruzada/`, de 1002 a 234 líneas. Tests 560 → 589.
+- Riesgo y verificación: `ruff` y `pytest`. En Edge sobre una copia aislada (SQLite, datos sintéticos), las tres páginas con todas las pestañas de Entrenar y Validación cruzada, con regresión, binaria y tres clases, en los dos temas, a 1366×657 y 2560×1300. Entrenar desde la página y cambiar de pestaña no reentrena ni repite la auditoría.
+- Rompe: cambia el diagnóstico de Validación cruzada: un modelo que antes salía con sobreajuste puede salir equilibrado o con subajuste. Ya no se escribe `GENERAR_RECOMENDACIONES` en `auditoria`.
+
 ### 2026-12-29 · PEN-29 · Tema propio y gráficos
 - Qué cambió: colores propios en claro y oscuro, contenido de hasta 1280 px centrado y gráficos en Plotly con una paleta común. En Analizar, un boxplot en lugar de la «densidad», sin torta y con las 20 categorías más frecuentes. El ranking de Entrenar muestra arriba al primero. Los gráficos se descargan con el botón de la cámara.
 - Por qué: los gráficos quedaban como recuadros blancos en el tema oscuro, con verde, rojo y azul puros, y en un monitor grande todo se estiraba.

@@ -188,13 +188,12 @@ def test_validacion_cruzada_se_calcula_una_vez_y_se_dibuja_desde_el_estado(monke
 
     def calcular(*_, **__):
         llamadas["calculo"] += 1
-        return {"diagnostico": {}, "recomendaciones": []}
+        return {"modelo": "m"}
 
     def dibujar(*_):
         llamadas["dibujo"] += 1
 
     monkeypatch.setattr(analisis, "generar_analisis_completo_validacion_cruzada", calcular)
-    monkeypatch.setattr(analisis, "generar_recomendaciones_completas", lambda *_: {"tipo_diagnostico": "balanceado"})
     monkeypatch.setattr(visualizacion, "mostrar_resultados_analisis", dibujar)
     modelo = {"nombre": "m", "modelo_objeto": object()}
     resultados = {
@@ -210,7 +209,6 @@ def test_validacion_cruzada_se_calcula_una_vez_y_se_dibuja_desde_el_estado(monke
     assert not pagina.exception
     assert llamadas == {"calculo": 1, "dibujo": 3}
     assert _acciones(auditoria).count("DATOS_VALIDACION_OK") == 1
-    assert _acciones(auditoria).count("GENERAR_RECOMENDACIONES") == 0  # la función real está reemplazada
     assert "validacion_cruzada" in pagina.session_state and "m" in pagina.session_state["validacion_cruzada"]
 
 

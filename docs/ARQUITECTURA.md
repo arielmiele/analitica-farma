@@ -58,6 +58,8 @@ Los cálculos largos (benchmarking, validación cruzada y SHAP) reciben un `al_a
 | `src/ui/progreso.py`, `src/ui/confirmacion.py` | Barra de progreso de los cálculos largos y diálogo antes de borrar o descartar |
 | `src/state/estado.py` | Claves de la sesión con nombre (`estado.df`, `estado.variables_predictoras`, …). `invalidar(desde)` descarta lo que dependía de lo que cambió |
 
+Si un modelo está sobreajustado o subajustado lo decide `src/modelos/diagnostico_ajuste.py`, con sus umbrales; Validación cruzada solo lo muestra.
+
 Como `app.py` redibuja cuando cambia el menú, un mensaje que tenga que verse se deja con `estado.guardar_aviso` y se dibuja con `mostrar_avisos` (`src/ui/avisos.py`): lo mostrado se repone antes de ese redibujo.
 
 Orden de dependencias de `invalidar`: `datos` → `configuracion` → `entrenamiento` → `modelo` → `explicacion`; cada nivel borra lo suyo y lo de los siguientes.
@@ -107,7 +109,7 @@ La tabla solo admite altas: unos triggers impiden `UPDATE` y `DELETE` en ambos b
 | `services/evaluacion` (como `Evaluar_Modelos`), `evaluador`, `graficos_clasificacion`, `graficos_regresion` | `CARGAR_BENCHMARKING`, `EVALUAR_MODELO` (una vez por modelo), `ERROR_*`, `WARNING_*` |
 | `07_Validacion_Cruzada`, `validacion_cruzada`, `diagnostico_modelo`, `src/ui/validacion_cruzada` | validación cruzada y diagnóstico |
 | `services/recomendacion` (como `Recomendar_Modelo`) | `RECOMENDACION_MODELO`, `SELECCION_MODELO*`, sus errores |
-| `recomendador` | recomendaciones del diagnóstico y `ERROR_RECOMENDAR_MODELO` |
+| `recomendador` | `ERROR_RECOMENDAR_MODELO`; hasta PEN-30, también `GENERAR_RECOMENDACIONES` |
 | `09_Explicar_Modelo`, `explicador` | explicación SHAP |
 | `services/prediccion` (como `Predecir`) | `PREDECIR_DATOS_NUEVOS`, `ERROR_PREDICCION`; no copian valores del archivo |
 | `10_Reporte`, `reportes/pdf` | `GENERAR_REPORTE`, `ERROR_REPORTE`, `ERROR_GUARDAR_REPORTE`, `ERROR_GRAFICO_REPORTE` |

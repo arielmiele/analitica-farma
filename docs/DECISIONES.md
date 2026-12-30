@@ -4,6 +4,16 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Páginas largas: qué se muestra y cómo se diagnostica el ajuste (PEN-30)
+- **Contexto:** Validación cruzada medía 4900 px y se contradecía: el mismo modelo salía con «Posible overfitting» y «Excelente generalización». Alcanzaba con que la brecha máxima de la curva superara 0,15, y la máxima casi siempre es la de entrenar con pocas filas: en una prueba con datos sintéticos marcó 25 de 26 modelos, 9 solo por eso. Los consejos eran listas fijas, con técnicas que estos modelos no tienen (dropout, épocas).
+- **Decisión:**
+  - Un solo veredicto (`src/modelos/diagnostico_ajuste.py`), según la brecha con todas las filas: más de 0,10 es sobreajuste moderado y más de 0,15, alto. Si la brecha es aceptable y el puntaje bajo, subajuste. Con las dos cosas manda la brecha.
+  - De uno a cuatro consejos con los números del análisis y algo que se pueda hacer en la app: comparar un modelo parecido, quitar predictoras, cargar más filas o revisar los datos.
+  - La teoría, en un solo «Acerca de esta página»; sin la «Checklist de Compliance», que mostraba como cumplido lo que la app no comprueba.
+  - En Evaluar se quita el gráfico de métricas, también en clasificación: repetía los números de arriba.
+- **Descartado:** mantener el criterio y unificar solo los textos; una lista fija corregida; una pestaña «Teoría»; quitar el gráfico solo en regresión.
+- **Consecuencias:** en la misma prueba quedan marcados 16 de 26. Los umbrales son orientativos y la página lo dice; están en un solo lugar y el gráfico usa el mismo. Si una partición no se puede calcular, el análisis lo informa en lugar de diagnosticar. Cada análisis deja una fila de recomendaciones en `auditoria`, no dos.
+
 ### Tema propio, ancho máximo y gráficos en Plotly (PEN-29)
 - **Contexto:** el acento de fábrica es rojo y se confunde con un error. En una ventana de 2560 px el contenido medía 2230 px. Los gráficos de matplotlib eran imágenes con fondo blanco, también en el tema oscuro, y su estilo era global: dependía de qué páginas se habían visitado.
 - **Decisión:**

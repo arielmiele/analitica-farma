@@ -1,7 +1,7 @@
 """Gráficos de un modelo de clasificación."""
 import streamlit as st
 
-from src.modelos import evaluador, graficos_clasificacion, graficos_comparacion, interpretaciones, tablas
+from src.modelos import evaluador, graficos_clasificacion, interpretaciones
 from src.state.estado import estado
 from src.ui import pestanas
 from src.ui.evaluacion import general
@@ -16,11 +16,6 @@ _NORMALIZACIONES = {
 
 
 def mostrar(resultados: dict, modelo: dict) -> None:
-    mostrar_figura(
-        graficos_comparacion.grafico_metricas(modelo["metricas"], tablas.metricas_de(resultados), "clasificacion"),
-        alt=f"Métricas principales de {modelo['nombre']}",
-    )
-    general.requisitos(resultados, modelo)
     datos = general.datos_para_graficar(resultados, modelo)
     if datos is None:
         return
