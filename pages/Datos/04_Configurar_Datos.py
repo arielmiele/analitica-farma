@@ -1,12 +1,12 @@
 import streamlit as st
 import os
 import sys
-from datetime import datetime
 
 # Agregar el directorio src al path para poder importar los módulos
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 # Importar módulos de la aplicación
+from src.config.fechas import ahora_utc
 from src.audit.logger import log_audit
 from src.datos.validador import identificadores_de_texto, validar_estructura, validar_variable_objetivo
 from src.modelos.configurador import guardar_configuracion_modelo
@@ -34,7 +34,7 @@ def confirmar_seleccion():
         "tipo_problema": estado.borrador_tipo,
         "variable_objetivo": estado.borrador_objetivo,
         "variables_predictoras": estado.borrador_predictoras,
-        "fecha_configuracion": datetime.now().isoformat()
+        "fecha_configuracion": ahora_utc()
     }
     estructura_valida, mensaje_estructura = validar_estructura(
         estado.df,

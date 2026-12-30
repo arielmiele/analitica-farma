@@ -12,7 +12,7 @@ import pytest
 from src.database.formatos import a_json
 from src.errores import ErrorDeOperacion
 from src.modelos import codificacion, preprocesamiento
-from src.modelos.preprocesamiento import FECHAS_CONVERTIR, FECHAS_ELIMINAR, FECHAS_MANTENER
+from src.modelos.preprocesamiento import FECHAS_CONVERTIR, FECHAS_ELIMINAR
 
 FILAS = 90
 
@@ -59,7 +59,7 @@ def _aplicar(entrenado, csv):
     return codificacion.aplicar(aprendida, matriz.columns.tolist(), matriz.to_numpy(float), _leer(csv, dtype=str))
 
 
-@pytest.mark.parametrize("opcion", [FECHAS_CONVERTIR, FECHAS_ELIMINAR, FECHAS_MANTENER])
+@pytest.mark.parametrize("opcion", [FECHAS_CONVERTIR, FECHAS_ELIMINAR])
 def test_los_datos_del_entrenamiento_dan_la_misma_matriz(ids, opcion):
     csv = _csv(_datos())
     X = _leer(csv)

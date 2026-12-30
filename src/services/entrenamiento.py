@@ -4,6 +4,7 @@ Entrena solo cuando se lo llaman: no hay caché, así que redibujar una página 
 """
 import pandas as pd
 
+from src.config.fechas import ahora_utc
 from src.audit.logger import log_audit
 from src.modelos import codificacion, configurador, entrenador, preprocesamiento
 from src.modelos.modelo_serializer import huella_datos
@@ -37,7 +38,7 @@ def plan_de_entrenamiento(
             "variables_predictoras": columnas,
             "test_size": test_size,
             "metrica_cv": metrica_cv,
-            "timestamp": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "timestamp": ahora_utc(),
         },
         "columnas_fecha": preprocesamiento.detectar_columnas_fecha(df[columnas]),
     }
@@ -71,7 +72,7 @@ def entrenar(
         X = df[config["variables_predictoras"]].copy()
         y = df[objetivo]
         columnas_fecha = plan.get("columnas_fecha", [])
-        opcion_fecha = plan.get("opcion_fecha", preprocesamiento.FECHAS_MANTENER)
+        opcion_fecha = plan.get("opcion_fecha", preprocesamiento.FECHAS_CONVERTIR)
         # Antes de tratar las fechas: tiene que describir las columnas como vienen en el archivo
         codificada = codificacion.aprender(
             X, sin_usar=columnas_fecha if opcion_fecha == preprocesamiento.FECHAS_ELIMINAR else ()

@@ -323,3 +323,16 @@ def test_los_desplegables_de_carga_no_se_mueven_cuando_se_van_los_avisos(monkeyp
 
     assert not pagina.success
     assert con_avisos and _lugar_de_los_desplegables(pagina) == con_avisos
+
+
+def test_un_dataset_guardado_se_abre_con_su_nombre_sin_el_id(monkeypatch, auditoria):
+    monkeypatch.setattr(datasets_db, "listar_datasets",
+                        lambda **_: [{"nombre": "lotes.csv", "id_dataset": "abcdefgh123", "descripcion": ""}])
+    monkeypatch.setattr(datasets_db, "cargar_dataset_fisico", lambda _: DF)
+    pagina = _pagina("Datos/01_Cargar_Datos.py")
+    pagina.session_state["pestana_carga"] = ":material/folder_open: Dataset guardado"
+    pagina.run()
+
+    next(b for b in pagina.button if b.label == "Cargar dataset seleccionado").click().run()
+
+    assert pagina.session_state["filename"] == "lotes.csv"

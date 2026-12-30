@@ -17,7 +17,7 @@ import sklearn
 from sklearn.pipeline import Pipeline
 from src.audit.logger import log_audit
 from src.config import ajustes
-from src.database.formatos import ahora_utc
+from src.config.fechas import ahora_utc
 from src.errores import ErrorDeOperacion
 
 

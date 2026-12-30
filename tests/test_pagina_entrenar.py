@@ -76,7 +76,6 @@ def _acciones(auditoria):
 @pytest.mark.parametrize("opcion, columnas", [
     ("Convertir automáticamente", ["peso", "fecha_año", "fecha_mes", "fecha_dia"]),
     ("Eliminar columnas de fecha", ["peso"]),
-    ("Mantener como están (podría causar errores)", ["fecha", "peso"]),
 ])
 def test_las_fechas_se_tratan_como_se_eligio(benchmarking, auditoria, opcion, columnas):
     pagina = _pulsar(_pagina(), "Iniciar entrenamiento")

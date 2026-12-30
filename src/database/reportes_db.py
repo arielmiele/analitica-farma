@@ -7,7 +7,8 @@ import uuid
 from typing import Optional, Dict
 from src.database.backend import elegir
 from src.database.sqlite_conn import conexion
-from src.database.formatos import a_json, ahora_utc
+from src.config.fechas import ahora_utc
+from src.database.formatos import a_json
 
 
 def guardar_reporte(

@@ -58,7 +58,7 @@ def _pdf(benchmarking, seleccion):
 
 
 @pytest.mark.parametrize("opcion", [
-    preprocesamiento.FECHAS_CONVERTIR, preprocesamiento.FECHAS_ELIMINAR, preprocesamiento.FECHAS_MANTENER,
+    preprocesamiento.FECHAS_CONVERTIR, preprocesamiento.FECHAS_ELIMINAR,
 ])
 def test_la_ficha_se_guarda_con_el_entrenamiento(ids, guardados, opcion):
     resultados = _entrenar(ids, opcion)

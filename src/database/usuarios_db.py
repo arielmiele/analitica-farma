@@ -4,7 +4,7 @@ Soporta SQLite (local) y Supabase (cloud) según DB_BACKEND.
 """
 from typing import Optional, Dict
 from src.database.backend import elegir
-from src.database.formatos import ahora_utc
+from src.config.fechas import ahora_utc
 from src.database.sqlite_conn import conexion
 
 # Sin hash_password: el listado llega hasta la pantalla

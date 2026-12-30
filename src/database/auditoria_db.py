@@ -5,7 +5,7 @@ Soporta SQLite (local) y Supabase (cloud) según DB_BACKEND.
 from typing import Optional
 from src.database.backend import elegir
 from src.database.sqlite_conn import conexion
-from src.database.formatos import ahora_utc
+from src.config.fechas import ahora_utc
 
 
 def registrar_auditoria(

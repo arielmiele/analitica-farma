@@ -5,8 +5,8 @@ Separado de la UI para mantener la arquitectura Model-View.
 """
 
 import numpy as np
-from datetime import datetime
 from sklearn.model_selection import learning_curve, cross_val_score, StratifiedKFold, KFold
+from src.config.fechas import ahora_utc
 from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
 from src.modelos import diagnostico_ajuste
@@ -348,7 +348,7 @@ def generar_analisis_completo_validacion_cruzada(
                 'origen': origen,
                 'filas': X.shape[0],
             },
-            'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            'timestamp': ahora_utc()
         }
         avisar(3, 3, "Listo")
         log_audit(

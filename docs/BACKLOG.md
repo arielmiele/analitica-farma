@@ -15,6 +15,7 @@ Trabajo posterior a la versión 1.0.0. Los backlogs anteriores están en [histor
 | PEN-29 | Tema propio y gráficos, probados también en monitor grande | PEN-28 | sí | Terminado |
 | PEN-30 | Simplificar Entrenar, Evaluar y Validación cruzada | PEN-27, PEN-29 | sí | Terminado |
 | PEN-31 | Textos y detalles de las demás páginas | PEN-29 | no | Terminado |
+| PEN-32 | Corregir tres hallazgos: fechas al entrenar, nombre del dataset guardado y hora en UTC | — | sí | Terminado |
 
 PEN-25 y PEN-26 son funcionalidades nuevas, pedidas como excepción a «no agregar funcionalidades».
 
@@ -69,3 +70,11 @@ Tema propio en `config.toml` y gráficos acordes (hoy con fondo blanco sobre tem
 - Explicar: plegar la información del dataset y traducir `feature` e `importance`.
 - Reporte: sin ID largo, agradecimiento ni segundo «Cerrar sesión»; listar lo que incluye el PDF.
 - Predecir: acortar la lista de categorías permitidas.
+
+## PEN-32 — Hallazgos corregidos
+
+- En Entrenar, «Mantener como están» convertía las fechas igual que «Convertir automáticamente».
+- Al abrir un dataset guardado, el nombre quedaba con el ID recortado.
+- La fecha del entrenamiento y la del reporte usaban la hora local.
+
+Decidir: qué hacer con la opción de fechas y cómo mostrar la hora.

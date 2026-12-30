@@ -4,6 +4,12 @@ Un solo archivo, la más reciente arriba. Cada entrada: contexto, decisión, alt
 
 ## Tomadas
 
+### Fechas al entrenar y hora de las pantallas (PEN-32)
+- **Contexto:** «Mantener como están» no mantenía las fechas: se convertían igual que con «Convertir automáticamente». La fecha del entrenamiento y la del reporte usaban la hora del servidor sin zona, que en Community Cloud ya es UTC y en una PC no.
+- **Decisión:** quitar la opción; quedan «Convertir» y «Eliminar». Las fechas se guardan en UTC y se muestran como `dd/mm/aaaa HH:MM UTC` (`src/config/fechas.py`).
+- **Descartado:** renombrar la opción o hacer que los modelos reciban la fecha sin convertir (no la admiten); mostrar la hora del navegador, que no coincidiría con la de `auditoria`.
+- **Consecuencias:** las fechas locales ya guardadas se muestran como están, porque no dicen su zona. El nombre del PDF pasa a usar la hora UTC.
+
 ### Interpretaciones cortas en Evaluar y logo del login (PEN-31)
 - **Contexto:** la interpretación de la matriz de confusión era más alta que el gráfico y repetía cifras; el backlog pedía el login «con logo» y no había ninguno.
 - **Decisión:** matriz, ROC y residuos se explican en 2 a 4 frases con números propios y algo que se pueda hacer en la app; las cifras por clase van en una tabla. El logo es un SVG propio (`src/ui/imagenes/logo.svg`) de un solo color, legible en los dos temas, y solo se usa en el login.

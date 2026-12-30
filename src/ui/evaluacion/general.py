@@ -1,6 +1,7 @@
 """Lo común a clasificación y regresión: modelo elegido, métricas e historial."""
 import streamlit as st
 
+from src.config.fechas import legible
 from src.modelos import criterios, tablas
 from src.services import evaluacion
 from src.state.estado import estado
@@ -41,7 +42,7 @@ def informacion(resultados: dict, modelo: dict) -> None:
         st.success(f"Es el mejor modelo: se eligió por {criterios.nombre_de_la_regla(resultados)}.")
     st.caption(
         f"{etiquetas.problema(resultados['tipo_problema'])} · objetivo: {resultados['variable_objetivo']} · "
-        f"entrenado el {resultados['timestamp']} en {modelo['tiempo_entrenamiento']:.4f} segundos"
+        f"entrenado el {legible(resultados['timestamp'])} en {modelo['tiempo_entrenamiento']:.4f} segundos"
     )
 
 

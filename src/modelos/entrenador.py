@@ -6,9 +6,9 @@ import pandas as pd
 import numpy as np
 import time
 import scipy.sparse as sp
-from datetime import datetime
 from typing import Dict, List, Optional
 from .modelo_serializer import huella_datos, serializar_modelos_benchmarking, deserializar_modelos_benchmarking
+from src.config.fechas import ahora_utc
 from src.audit.logger import log_audit
 from src.config.ajustes import SEMILLA
 from src.modelos import criterios
@@ -269,7 +269,7 @@ def ejecutar_benchmarking(
         'modelos_exitosos': [],
         'modelos_fallidos': [],
         'mejor_modelo': None,
-        'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'timestamp': ahora_utc(),
         'total_modelos': len(modelos),
         'variable_objetivo': y.name,
         'id_dataset': huella_datos(X, y),

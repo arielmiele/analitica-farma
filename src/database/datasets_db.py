@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional, Dict, List
 from src.database.backend import elegir
 from src.database.sqlite_conn import conexion
-from src.database.formatos import ahora_utc
+from src.config.fechas import ahora_utc
 from src.database.sqlite_conn import DB_PATH
 from src.errores import ErrorDeOperacion, al_fallar
 

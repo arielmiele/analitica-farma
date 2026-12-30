@@ -1,6 +1,7 @@
 """Vistas de la página de entrenamiento. Solo presentación: el cálculo está en servicios y dominio."""
 import streamlit as st
 
+from src.config.fechas import legible
 from src.modelos import criterios, graficos_comparacion, preprocesamiento, tablas
 from src.services import entrenamiento, recomendacion
 from src.state import flujo
@@ -31,7 +32,6 @@ Entrena y compara automáticamente varios algoritmos de machine learning para en
 _OPCIONES_FECHA = [
     preprocesamiento.FECHAS_CONVERTIR,
     preprocesamiento.FECHAS_ELIMINAR,
-    preprocesamiento.FECHAS_MANTENER,
 ]
 
 
@@ -211,7 +211,7 @@ def resultados_anteriores() -> None:
         ultimo, estado.df, estado.variable_objetivo, estado.tipo_problema, estado.variables_predictoras
     ):
         st.info(
-            f"Entrenamiento anterior ({ultimo.get('timestamp', 'sin fecha')}) con esta misma configuración. "
+            f"Entrenamiento anterior ({legible(ultimo.get('timestamp', 'sin fecha'))}) con esta misma configuración. "
             "Se puede usar o entrenar de nuevo."
         )
         estado.resultados_benchmarking = ultimo
@@ -262,7 +262,7 @@ def _origen(resultados: dict) -> str:
     """De cuándo es el entrenamiento y cómo salió, en un renglón."""
     fallidos = len(resultados["modelos_fallidos"])
     partes = [
-        f"Entrenamiento del {resultados['timestamp']}" if resultados.get("timestamp") else "Último entrenamiento",
+        f"Entrenamiento del {legible(resultados['timestamp'])}" if resultados.get("timestamp") else "Último entrenamiento",
         f"ID {resultados['id']}" if resultados.get("id") else None,
         etiquetas.contar(resultados["total_modelos"], "modelo", "modelos")
         + (f", {fallidos} con errores" if fallidos else ", sin errores"),
