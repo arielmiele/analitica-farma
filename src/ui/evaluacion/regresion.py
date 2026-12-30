@@ -38,8 +38,8 @@ def _residuos(datos: dict, modelo: dict) -> None:
             datos["y_test"], datos["y_pred"],
             titulo=f"Análisis de Residuos - {modelo['nombre']}", **_contexto(),
         )
-        general.mostrar_y_descargar(
-            figura, "Descargar gráfico de residuos", f"residuos_{modelo['nombre']}.png",
+        mostrar_figura(
+            figura, archivo=f"residuos_{modelo['nombre']}",
             alt=f"Errores de {modelo['nombre']}: diferencia entre lo real y lo predicho",
         )
     with col2:
@@ -57,8 +57,8 @@ def _distribuciones(datos: dict, modelo: dict) -> None:
             datos["y_test"], datos["y_pred"],
             titulo=f"Comparación de Distribuciones - {modelo['nombre']}", **_contexto(),
         )
-        general.mostrar_y_descargar(
-            figura, "Descargar comparación de distribuciones", f"distribuciones_{modelo['nombre']}.png",
+        mostrar_figura(
+            figura, archivo=f"distribuciones_{modelo['nombre']}",
             alt=f"Valores reales frente a los predichos por {modelo['nombre']}",
         )
     except Exception as e:
@@ -75,9 +75,9 @@ def _comparacion(resultados: dict, datos: dict, modelo: dict) -> None:
         comparacion = evaluador.generar_datos_grafico_comparacion_regresion(
             modelos, datos["X_test"], datos["y_test"], **_contexto()
         )
-        general.mostrar_y_descargar(
+        mostrar_figura(
             graficos_comparacion.grafico_predicciones(comparacion),
-            "Descargar comparación", "comparacion_modelos_regresion.png",
+            archivo="comparacion_modelos_regresion",
             alt="Qué tan cerca de los valores reales predice cada modelo elegido",
         )
         st.subheader("Métricas comparativas")

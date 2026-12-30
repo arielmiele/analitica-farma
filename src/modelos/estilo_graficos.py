@@ -1,46 +1,52 @@
 """
-Colores y estilo común de los gráficos de evaluación.
+Colores y piezas comunes de los gráficos.
+
+El fondo, los textos y la grilla no se definen acá: Streamlit los toma del tema activo
+(`.streamlit/config.toml`), así cada gráfico acompaña al claro y al oscuro.
 """
-import matplotlib.pyplot as plt
-import seaborn as sns
+import plotly.graph_objects as go
 
-# Configuración global para visualizaciones
+# Los mismos de `chartCategoricalColors` en config.toml, donde los toman los gráficos que no fijan
+# color; un test comprueba que coincidan. El orden importa: separa los tonos vecinos para que se
+# distingan también con daltonismo, y todos contrastan al menos 3:1 con los dos fondos.
+SERIES = ["#1a8fa6", "#cc7722", "#c9487a", "#b8860b", "#6f63d2", "#5b9a4a"]
+
 PALETA_COLORES = {
-    "principal": "#4e79a7",
-    "secundario": "#f28e2c",
-    "terciario": "#e15759",
-    "cuaternario": "#76b7b2",
-    "complementario": "#59a14f",
-    "neutral": "#edc949",
-    "acento": "#af7aa1",
-    "gris": "#9c9c9c"
+    "principal": SERIES[0],
+    "secundario": SERIES[1],
+    "terciario": SERIES[2],
+    "gris": "#80868b",  # líneas de referencia
 }
 
+# A partir de acá los puntos se dibujan con WebGL: en SVG el navegador se vuelve lento
+_PUNTOS_EN_SVG = 1000
 
-# Estilos para plots
-ESTILO_PLOT = {
-    "figsize": (10, 6),
-    "dpi": 100,
-    "fontsize": 10,
-    "titulo_fontsize": 14,
-    "etiqueta_fontsize": 12,
-    "grid": True,
-    "style": "whitegrid"
-}
+_TRAZOS = ["solid", "dash", "dot"]
 
 
-def configurar_estilo_plots():
-    """
-    Configura el estilo global para los plots.
-    """
-    sns.set(style=ESTILO_PLOT["style"])
-    plt.rcParams.update({
-        'font.size': ESTILO_PLOT["fontsize"],
-        'axes.titlesize': ESTILO_PLOT["titulo_fontsize"],
-        'axes.labelsize': ESTILO_PLOT["etiqueta_fontsize"],
-        'xtick.labelsize': ESTILO_PLOT["fontsize"],
-        'ytick.labelsize': ESTILO_PLOT["fontsize"],
-        'legend.fontsize': ESTILO_PLOT["fontsize"],
-        'figure.figsize': ESTILO_PLOT["figsize"],
-        'figure.dpi': ESTILO_PLOT["dpi"]
-    })
+def estilo_de_serie(posicion: int) -> dict:
+    """Color y trazo de una curva. Si hay más curvas que colores, cambia el trazo y no se confunden."""
+    vuelta, indice = divmod(posicion, len(SERIES))
+    return {"color": SERIES[indice], "dash": _TRAZOS[vuelta % len(_TRAZOS)]}
+
+
+def dispersion(x, y, **opciones):
+    """Puntos o líneas, con WebGL si son muchos."""
+    clase = go.Scattergl if len(x) > _PUNTOS_EN_SVG else go.Scatter
+    return clase(x=x, y=y, **opciones)
+
+
+def referencia(x, y, nombre: str, **opciones) -> go.Scatter:
+    """Línea punteada gris contra la que se compara."""
+    return go.Scatter(
+        x=x, y=y, mode="lines", name=nombre, line={"color": PALETA_COLORES["gris"], "dash": "dash"}, **opciones
+    )
+
+
+def figura_de_error(mensaje: str) -> go.Figure:
+    """Lo que se muestra en lugar de un gráfico que no se pudo generar."""
+    figura = go.Figure()
+    figura.add_annotation(text=mensaje.replace("\n", "<br>"), showarrow=False, x=0.5, y=0.5, xref="paper", yref="paper")
+    figura.update_xaxes(visible=False)
+    figura.update_yaxes(visible=False)
+    return figura

@@ -54,8 +54,8 @@ def _matriz(datos: dict, modelo: dict) -> None:
             datos["y_test"], datos["y_pred"], clases=clases, normalizar=normalizar,
             etiquetas=etiquetas, titulo=f"Matriz de Confusión - {modelo['nombre']}", **_contexto(),
         )
-        general.mostrar_y_descargar(
-            figura, "Descargar matriz de confusión", f"matriz_confusion_{modelo['nombre']}.png",
+        mostrar_figura(
+            figura, archivo=f"matriz_confusion_{modelo['nombre']}",
             alt=f"Aciertos y errores de {modelo['nombre']} en cada clase",
         )
     with col2:
@@ -98,8 +98,8 @@ def _curva_roc(datos: dict, modelo: dict) -> None:
             datos["y_test"], datos["y_prob"], etiquetas=datos["clases"], clases=datos["nombres"],
             titulo=f"Curva ROC - {modelo['nombre']}", **_contexto(),
         )
-        general.mostrar_y_descargar(
-            figura, "Descargar curva ROC", f"curva_roc_{modelo['nombre']}.png",
+        mostrar_figura(
+            figura, archivo=f"curva_roc_{modelo['nombre']}",
             alt=f"Cuánto separa {modelo['nombre']} las clases según el umbral",
         )
     with col2:
@@ -117,8 +117,8 @@ def _curva_precision_recall(datos: dict, modelo: dict) -> None:
         datos["y_test"], datos["y_prob"], etiquetas=datos["clases"], clases=datos["nombres"],
         titulo=f"Curva Precision-Recall - {modelo['nombre']}", **_contexto(),
     )
-    general.mostrar_y_descargar(
-        figura, "Descargar curva Precision-Recall", f"curva_pr_{modelo['nombre']}.png",
+    mostrar_figura(
+        figura, archivo=f"curva_pr_{modelo['nombre']}",
         alt=f"Precisión de {modelo['nombre']} a medida que detecta más casos",
     )
 
@@ -137,7 +137,7 @@ def _comparacion(resultados: dict, datos: dict, modelo: dict) -> None:
         modelos, datos["X_test"], datos["y_test"],
         titulo="Comparación de Modelos - Curva ROC", **_contexto(),
     )
-    general.mostrar_y_descargar(
-        figura, "Descargar comparación", "comparacion_modelos_roc.png",
+    mostrar_figura(
+        figura, archivo="comparacion_modelos_roc",
         alt="Cuánto separa las clases cada modelo elegido",
     )

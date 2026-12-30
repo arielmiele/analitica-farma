@@ -2,10 +2,34 @@
 # En MB. El dataset entero queda en memoria (docs/DECISIONES.md)
 maxUploadSize = 200
 
-# Sin el margen inferior de fábrica (6rem), que le daba scroll al menú en una notebook.
-# Se repite por tema: con [theme.sidebar] solo, la app queda fija en el tema claro.
+# Todo va por tema, claro y oscuro: con [theme] o [theme.sidebar] solos, la app queda fija en uno.
+# Las series de los gráficos son las de src/modelos/estilo_graficos.py; la escala continua
+# (matriz de confusión) arranca en cada tema por el tono más cercano al fondo.
+[theme.light]
+primaryColor = "#0f6e84"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef3f5"
+textColor = "#1f2d38"
+linkColor = "#0f6e84"
+chartCategoricalColors = ["#1a8fa6", "#cc7722", "#c9487a", "#b8860b", "#6f63d2", "#5b9a4a"]
+chartSequentialColors = ["#e3f1f4", "#c9e4ea", "#abd4de", "#8bc3d0", "#69b1c2", "#469eb2", "#288aa0", "#17758b", "#0f6075", "#0a4b5d"]
+
 [theme.light.sidebar]
+backgroundColor = "#f4f7f8"
+secondaryBackgroundColor = "#e4ebee"
+# Sin el margen inferior de fábrica (6rem), que le daba scroll al menú en una notebook
 paddingBottom = "1rem"
 
+[theme.dark]
+primaryColor = "#1c8198"
+backgroundColor = "#0f1419"
+secondaryBackgroundColor = "#1c252c"
+textColor = "#e6ebef"
+linkColor = "#5fb8cb"
+chartCategoricalColors = ["#1a8fa6", "#cc7722", "#c9487a", "#b8860b", "#6f63d2", "#5b9a4a"]
+chartSequentialColors = ["#17303a", "#193c48", "#1b4a58", "#1c5969", "#1d697b", "#20798e", "#2b8ca2", "#4aa3b7", "#75bccc", "#a6d7e2"]
+
 [theme.dark.sidebar]
+backgroundColor = "#151c22"
+secondaryBackgroundColor = "#26313a"
 paddingBottom = "1rem"

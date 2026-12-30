@@ -7,6 +7,9 @@ import streamlit as st
 from src.state.estado import estado
 from src.ui import etiquetas, pestanas
 
+# Una columna como el lote tiene cientos: las barras no se leerían
+CATEGORIAS_EN_EL_GRAFICO = 20
+
 
 def mostrar(df: pd.DataFrame) -> None:
     pestanas.mostrar(
@@ -91,29 +94,39 @@ def _distribuciones(df: pd.DataFrame) -> None:
     if numericas:
         columna = st.selectbox("Variable numérica", numericas, key="distribucion_num", persist_state="session")
         st.plotly_chart(
-            px.histogram(df, x=columna, nbins=30, title=f"Histograma de {columna}"), width="stretch",
-            alt=f"Cómo se distribuye {columna}",
+            _histograma(df, columna), width="stretch", alt=f"Cómo se distribuye {columna} y qué valores son extremos",
         )
         st.caption("Distribuciones sesgadas o multimodales pueden requerir transformaciones o segmentación adicional.")
-        st.plotly_chart(
-            px.density_contour(df, x=columna, title=f"Densidad de {columna}"), width="stretch",
-            alt=f"Dónde se concentran los valores de {columna}",
-        )
     else:
         st.info("No hay variables numéricas.")
     if categoricas:
         columna = st.selectbox("Variable categórica", categoricas, key="distribucion_cat", persist_state="session")
-        frecuencias = df[columna].value_counts().reset_index()
-        frecuencias.columns = [columna, "count"]
+        frecuencias = df[columna].value_counts()
         st.plotly_chart(
-            px.bar(frecuencias, x=columna, y="count", title=f"Frecuencia de {columna}"), width="stretch",
+            _frecuencias(frecuencias.head(CATEGORIAS_EN_EL_GRAFICO), columna), width="stretch",
             alt=f"Frecuencia de cada categoría de {columna}",
         )
+        if len(frecuencias) > CATEGORIAS_EN_EL_GRAFICO:
+            st.caption(f"Se muestran las {CATEGORIAS_EN_EL_GRAFICO} categorías más frecuentes de {len(frecuencias)}.")
         st.caption("Categorías dominantes pueden indicar desbalance o necesidad de agrupar valores poco frecuentes.")
-        st.plotly_chart(
-            px.pie(df, names=columna, title=f"Distribución de {columna}"), width="stretch",
-            alt=f"Proporción de cada categoría de {columna}",
-        )
+
+
+def _histograma(df: pd.DataFrame, columna: str):
+    """El boxplot de arriba muestra la mediana, los cuartiles y los valores extremos."""
+    figura = px.histogram(df, x=columna, nbins=30, marginal="box", title=f"Distribución de {columna}")
+    figura.update_traces(notched=False, selector={"type": "box"})
+    figura.update_yaxes(title_text="Frecuencia", row=1, col=1)
+    figura.update_layout(height=480)
+    return figura
+
+
+def _frecuencias(frecuencias: pd.Series, columna: str):
+    figura = px.bar(
+        x=frecuencias.index.astype(str), y=frecuencias.to_numpy(), title=f"Frecuencia de {columna}",
+        labels={"x": columna, "y": "Frecuencia"},
+    )
+    figura.update_xaxes(type="category")
+    return figura
 
 
 def _contra_objetivo(df: pd.DataFrame) -> None:
@@ -189,17 +202,17 @@ def _comparar_con_clases(df: pd.DataFrame, objetivo: str, numericas: list, categ
     for columna in categoricas:
         cruce = pd.crosstab(df[columna], df[objetivo])
         st.plotly_chart(
-            px.bar(cruce, barmode="group", title=f"{columna} vs {objetivo}"), width="stretch",
+            px.bar(cruce, barmode="group", title=f"{columna} vs {objetivo}", labels={"value": "Casos"}), width="stretch",
             alt=f"Casos de cada clase de {objetivo} en cada categoría de {columna}",
         )
 
 
 def _comparar_con_valores(df: pd.DataFrame, objetivo: str, numericas: list, categoricas: list) -> None:
-    st.markdown("### Scatter plots de variables numéricas coloreados por la variable objetivo")
+    st.markdown("### Variables numéricas frente a la variable objetivo")
     if numericas:
         columnas = st.columns(2)
         for i, columna in enumerate(numericas):
-            figura = px.scatter(df, x=columna, y=objetivo, color=objetivo, title=f"{columna} vs {objetivo}")
+            figura = px.scatter(df, x=columna, y=objetivo, title=f"{columna} vs {objetivo}")
             columnas[i % 2].plotly_chart(figura, width="stretch", alt=f"Relación entre {columna} y {objetivo}")
     st.markdown("### Boxplot de la variable objetivo por categorías")
     if not categoricas:

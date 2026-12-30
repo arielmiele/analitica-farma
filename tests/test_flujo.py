@@ -280,4 +280,7 @@ def test_ajustar_el_menu_no_fija_la_app_en_un_solo_tema():
 
     tema = config["theme"]
     assert set(tema) == {"light", "dark"}
-    assert tema["light"]["sidebar"] == tema["dark"]["sidebar"]
+    # Los colores cambian, pero ninguno puede faltar en uno de los dos
+    assert set(tema["light"]) == set(tema["dark"])
+    assert set(tema["light"]["sidebar"]) == set(tema["dark"]["sidebar"])
+    assert tema["light"]["sidebar"]["paddingBottom"] == tema["dark"]["sidebar"]["paddingBottom"]

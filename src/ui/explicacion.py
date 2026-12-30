@@ -6,8 +6,13 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import shap
 from src.config.ajustes import SEMILLA
+from src.modelos.graficos_comparacion import barras_horizontales
 from src.ui import pestanas
-from src.ui.graficos import mostrar_figura
+from src.ui.graficos import mostrar_figura, mostrar_imagen
+
+# Las mismas que muestra el resumen de SHAP; la tabla las tiene todas
+_VARIABLES_EN_EL_GRAFICO = 20
+
 
 def _resumen(valores, shap_values, clase=None):
     """Summary plot de una matriz filas x variables."""
@@ -23,13 +28,13 @@ def _resumen(valores, shap_values, clase=None):
         if puntos.get_array() is None:
             puntos.set_zorder(4)
     de_la_clase = "" if clase is None else f" para la clase «{clase}»"
-    mostrar_figura(figura, alt=f"Cómo empuja cada variable las predicciones{de_la_clase}")
+    mostrar_imagen(figura, alt=f"Cómo empuja cada variable las predicciones{de_la_clase}")
     plt.close(figura)
 
 
 def mostrar_grafico_importancias(importancias, shap_values, clases=None, minoritaria=0):
     """
-    Muestra gráficos de importancia de features usando SHAP y matplotlib en Streamlit.
+    Muestra gráficos de importancia de features usando SHAP.
     Args:
         importancias: DataFrame con importancia media de cada feature
         shap_values: Objeto SHAP values, con los datos explicados
@@ -40,14 +45,17 @@ def mostrar_grafico_importancias(importancias, shap_values, clases=None, minorit
     st.dataframe(importancias, hide_index=True, alt="Importancia media de cada variable")
 
     # Gráfico de barras de importancias
-    fig, ax = plt.subplots(figsize=(8, 4))
-    importancias.plot.bar(x='feature', y='importance', ax=ax, legend=False)
-    ax.set_ylabel('Importancia media (|SHAP|)')
-    ax.set_xlabel('Variable')
-    ax.set_title('Importancia de variables según SHAP')
-    plt.xticks(rotation=45, ha='right')
-    mostrar_figura(fig, alt="Variables ordenadas por cuánto influyen en las predicciones")
-    plt.close(fig)
+    primeras = importancias.head(_VARIABLES_EN_EL_GRAFICO)
+    titulo = "Importancia de variables según SHAP"
+    if len(importancias) > len(primeras):
+        titulo += f" (las {len(primeras)} mayores)"
+    mostrar_figura(
+        barras_horizontales(
+            primeras["feature"].tolist(), primeras["importance"].tolist(),
+            titulo=titulo, eje="Importancia media (|SHAP|)",
+        ),
+        alt="Variables ordenadas por cuánto influyen en las predicciones",
+    )
 
     # Gráfico summary plot de SHAP
     st.subheader("SHAP Summary Plot")
