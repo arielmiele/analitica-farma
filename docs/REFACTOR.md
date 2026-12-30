@@ -71,6 +71,13 @@ Al cerrar un issue se agrega una entrada, la más reciente arriba, y se actualiz
 - Rompe: … (solo si altera resultados guardados o funciones públicas)
 ```
 
+### 2026-12-30 · PEN-33 · La elección del modelo como una sola decisión
+- Qué cambió: en Recomendar, un bloque «Decisión: qué modelo usar» con dos opciones y un solo botón; el recomendado no figura entre los otros y cambiarlo exige un motivo.
+- Por qué: dos botones sueltos no dejaban ver que había que decidir, y el recomendado podía quedar registrado como «elección del usuario».
+- Resultado medible: tests 599 → 600.
+- Riesgo y verificación: `ruff` y `pytest`. Las acciones de auditoría no cambian.
+- Rompe: no se puede usar otro modelo sin escribir el motivo.
+
 ### 2026-12-30 · PEN-32 · Fechas al entrenar, nombre del dataset y hora en UTC
 - Qué cambió: Entrenar ya no ofrece «Mantener como están»; un dataset guardado se abre con su nombre, sin el ID; el entrenamiento, el reporte y las demás marcas de hora se toman en UTC y las pantallas lo dicen.
 - Por qué: la opción no hacía lo que decía, el ID recortado se veía en el menú y en la bienvenida, y en una PC las horas no coincidían con las de `auditoria`.

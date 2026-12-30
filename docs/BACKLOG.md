@@ -16,6 +16,7 @@ Trabajo posterior a la versión 1.0.0. Los backlogs anteriores están en [histor
 | PEN-30 | Simplificar Entrenar, Evaluar y Validación cruzada | PEN-27, PEN-29 | sí | Terminado |
 | PEN-31 | Textos y detalles de las demás páginas | PEN-29 | no | Terminado |
 | PEN-32 | Corregir tres hallazgos: fechas al entrenar, nombre del dataset guardado y hora en UTC | — | sí | Terminado |
+| PEN-33 | Recomendar: presentar la elección del modelo como una sola decisión | — | sí | Terminado |
 
 PEN-25 y PEN-26 son funcionalidades nuevas, pedidas como excepción a «no agregar funcionalidades».
 
@@ -78,3 +79,9 @@ Tema propio en `config.toml` y gráficos acordes (hoy con fondo blanco sobre tem
 - La fecha del entrenamiento y la del reporte usaban la hora local.
 
 Decidir: qué hacer con la opción de fechas y cómo mostrar la hora.
+
+## PEN-33 — Decisión del modelo en Recomendar
+
+Dos botones sueltos no dejaban ver que hay que decidir entre el recomendado y otro, y el desplegable de «otro modelo» proponía el recomendado.
+
+Decidir: si el motivo para usar otro modelo es obligatorio.
