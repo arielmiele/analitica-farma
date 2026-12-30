@@ -15,7 +15,6 @@ from sklearn.preprocessing import LabelEncoder
 # Qué hacer con las columnas de fecha; el texto es el que ve el usuario
 FECHAS_CONVERTIR = "Convertir automáticamente"
 FECHAS_ELIMINAR = "Eliminar columnas de fecha"
-FECHAS_MANTENER = "Mantener como están (podría causar errores)"
 
 # Con más categorías que estas, las menos frecuentes se agrupan
 MAX_CATEGORIAS = 10
@@ -42,7 +41,7 @@ def tratar_fechas(X: pd.DataFrame, columnas: List[str], opcion: str) -> Tuple[pd
         Tuple: el DataFrame resultante y {'convertidas', 'eliminadas', 'errores': {columna: motivo}}
     """
     hecho = {"convertidas": [], "eliminadas": [], "errores": {}}
-    if not columnas or opcion == FECHAS_MANTENER:
+    if not columnas:
         return X, hecho
     if opcion == FECHAS_ELIMINAR:
         hecho["eliminadas"] = list(columnas)

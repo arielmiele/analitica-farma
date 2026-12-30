@@ -71,7 +71,7 @@ def entrenar(
         X = df[config["variables_predictoras"]].copy()
         y = df[objetivo]
         columnas_fecha = plan.get("columnas_fecha", [])
-        opcion_fecha = plan.get("opcion_fecha", preprocesamiento.FECHAS_MANTENER)
+        opcion_fecha = plan.get("opcion_fecha", preprocesamiento.FECHAS_CONVERTIR)
         # Antes de tratar las fechas: tiene que describir las columnas como vienen en el archivo
         codificada = codificacion.aprender(
             X, sin_usar=columnas_fecha if opcion_fecha == preprocesamiento.FECHAS_ELIMINAR else ()

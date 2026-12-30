@@ -31,7 +31,6 @@ Entrena y compara automáticamente varios algoritmos de machine learning para en
 _OPCIONES_FECHA = [
     preprocesamiento.FECHAS_CONVERTIR,
     preprocesamiento.FECHAS_ELIMINAR,
-    preprocesamiento.FECHAS_MANTENER,
 ]
 
 
