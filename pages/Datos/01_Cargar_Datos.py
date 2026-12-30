@@ -82,21 +82,21 @@ def cargar_csv(archivo):
         estado.guardar_aviso('carga', 'info', "Validación básica completada. Los datos parecen correctos.")
 
 
-def cargar_guardado(seleccion, dataset_id):
+def cargar_guardado(nombre, dataset_id):
     try:
         df = cargar_dataset_fisico(dataset_id)
     except ErrorDeOperacion as e:
         estado.guardar_aviso('carga', 'error', str(e))
         auditar_fallo("ERROR_CARGA_LOCAL", dataset_id, e)
         return
-    estado.cargar_dataset(df, seleccion, 'existente', datetime.now())
-    estado.guardar_aviso('carga', 'success', f"Dataset '{seleccion}' cargado.")
+    estado.cargar_dataset(df, nombre, 'existente', datetime.now())
+    estado.guardar_aviso('carga', 'success', f"Dataset '{nombre}' cargado.")
     log_audit(
         usuario=str(usuario_id),
         accion="CARGA_LOCAL",
         entidad="carga_datos",
         id_entidad=str(dataset_id),
-        detalles=f"Dataset '{seleccion}' cargado desde los guardados.",
+        detalles=f"Dataset '{nombre}' cargado desde los guardados.",
         id_sesion=id_sesion
     )
 
@@ -176,13 +176,14 @@ def abrir_guardado():
     if not datasets:
         st.info("No hay datasets guardados para este usuario.")
         return
-    opciones = {f"{ds['nombre']} ({ds['id_dataset'][:8]}...)": ds['id_dataset'] for ds in datasets}
+    # El ID distingue en la lista a dos con el mismo nombre; no es parte del nombre
+    opciones = {f"{ds['nombre']} ({ds['id_dataset'][:8]}...)": ds for ds in datasets}
     seleccion = st.selectbox(
         "Dataset guardado:", options=list(opciones), key="dataset_guardado", persist_state="session"
     )
     confirmar_reemplazo(
         "Cargar dataset seleccionado", "cargar_guardado", "Cargar este dataset",
-        partial(cargar_guardado, seleccion, opciones[seleccion]), width="stretch",
+        partial(cargar_guardado, opciones[seleccion]['nombre'], opciones[seleccion]['id_dataset']), width="stretch",
     )
 
 
