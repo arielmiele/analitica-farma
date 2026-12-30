@@ -46,13 +46,17 @@ def _pulsar(pagina, texto):
     return next(b for b in pagina.button if b.label == texto).click().run()
 
 
+def _elegir_otro(pagina):
+    return pagina.radio(key="decision_modelo").set_value("otro").run()
+
+
 def _acciones(auditoria):
     return [r["accion"] for r in auditoria if r["entidad"] == "Recomendar_Modelo"]
 
 
 def test_recomendar_ordena_por_el_criterio_y_audita_una_vez(auditoria):
     pagina = _pagina()
-    next(r for r in pagina.radio).set_value("rmse")
+    pagina.radio[0].set_value("rmse")
     pagina = _pulsar(pagina, "Obtener recomendación")
     pagina.run()
 
@@ -64,14 +68,25 @@ def test_recomendar_ordena_por_el_criterio_y_audita_una_vez(auditoria):
 
 def test_seleccionar_el_recomendado_y_uno_alternativo(auditoria, seleccion):
     pagina = _pulsar(_pagina(), "Obtener recomendación")
-    pagina = _pulsar(pagina, "Usar este modelo")
-    next(s for s in pagina.selectbox).set_value("SVR")
-    next(t for t in pagina.text_area).set_value("más simple")
-    pagina = _pulsar(pagina, "Usar el modelo alternativo")
+    pagina = _pulsar(pagina, "Confirmar Ridge")
+    pagina = _elegir_otro(pagina)
+    pagina.text_area[0].set_value("más simple")
+    pagina = _pulsar(pagina, "Confirmar SVR")
 
     assert not pagina.exception
     assert seleccion == [("Ridge", "Seleccionado con criterio: R² (validación cruzada)"), ("SVR", "más simple")]
     assert _acciones(auditoria) == ["RECOMENDACION_MODELO", "SELECCION_MODELO", "SELECCION_MODELO_ALTERNATIVO"]
+
+
+def test_otro_modelo_sin_motivo_no_se_registra(auditoria, seleccion):
+    pagina = _elegir_otro(_pulsar(_pagina(), "Obtener recomendación"))
+    assert pagina.selectbox[0].options == ["SVR"]  # el recomendado no se ofrece como cambio
+    pagina.text_area[0].set_value("   ")
+    pagina = _pulsar(pagina, "Confirmar SVR")
+
+    assert any("motivo del cambio" in e.value for e in pagina.error)
+    assert seleccion == []
+    assert _acciones(auditoria) == ["RECOMENDACION_MODELO"]
 
 
 def test_se_puede_seleccionar_el_mejor_sin_pedir_recomendacion(auditoria, seleccion):
@@ -82,7 +97,7 @@ def test_se_puede_seleccionar_el_mejor_sin_pedir_recomendacion(auditoria, selecc
 
 
 def test_recomendar_y_elegir_dejan_una_sola_fila_cada_uno(auditoria, seleccion):
-    _pulsar(_pulsar(_pagina(), "Obtener recomendación"), "Usar este modelo")
+    _pulsar(_pulsar(_pagina(), "Obtener recomendación"), "Confirmar Ridge")
 
     filas = [r for r in auditoria if r["accion"] in ("RECOMENDACION_MODELO", "SELECCION_MODELO")]
     assert [(r["accion"], r["id_entidad"], r["usuario"], r["id_sesion"]) for r in filas] == [
@@ -108,7 +123,7 @@ def test_la_pagina_dice_cual_es_el_elegido_aunque_muestre_el_mejor():
 
 def test_la_linea_del_elegido_no_queda_atrasada_al_cambiar_de_criterio(seleccion):
     pagina = _pulsar(_pagina(), "Usar este modelo")  # el mejor: mismo nombre que el recomendado
-    pagina = _pulsar(_pulsar(pagina, "Obtener recomendación"), "Usar este modelo")
+    pagina = _pulsar(_pulsar(pagina, "Obtener recomendación"), "Confirmar Ridge")
 
     assert _linea_del_elegido(pagina) == ["Modelo elegido: **Ridge** · criterio: R² (validación cruzada)"]
 
