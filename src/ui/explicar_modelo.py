@@ -19,9 +19,7 @@ from src.ui.evaluacion.carga import asegurar_modelos
 from src.ui.explicacion import mostrar_grafico_importancias
 from src.ui.progreso import barra_de_progreso
 
-_INTERPRETACION = """
-**Interpretación de los resultados:**
-
+_COMO_LEER = """
 - Las variables en la parte superior del gráfico son las más influyentes.
 - El summary plot muestra cómo los valores de cada variable afectan la predicción (color azul: valores bajos, rojo: altos).
 - Los puntos grises son filas donde faltaba ese valor: el modelo lo completa con la media de los datos de entrenamiento.
@@ -151,5 +149,5 @@ def mostrar(modelo_id):
     mostrar_grafico_importancias(
         vista["importancias"], vista["shap_values"], vista["clases"], vista["minoritaria"]
     )
-    st.success("Explicación generada correctamente.")
-    st.info(_INTERPRETACION, icon=":material/search:")
+    with st.expander("Cómo leer los resultados", icon=":material/info:"):
+        st.markdown(_COMO_LEER)

@@ -117,29 +117,13 @@ def extraer_variables(columna, variables):
 # Título y descripción de la página
 abrir_paso("validar")
 
-st.markdown("""
-Validación automática de los tipos de datos y los formatos de fecha, para detectar errores de forma temprana.
-""")
+st.write("Revisión automática de tipos de datos, formatos de fecha y filas duplicadas.")
 
 usuario = estado.usuario
 id_sesion = estado.sesion
 # Lo que descarta modificar los datos. Desde «validar»: la validación se repite sola, no se pierde
 perdido = flujo.trabajo_hecho_desde("validar")
-# === SECCIÓN 1: Información del dataset ===
-st.subheader("Información del dataset")
-st.success(f"Archivo: {estado.filename}")
-st.write(f"Dimensiones: {estado.df.shape[0]} filas × {estado.df.shape[1]} columnas")
-st.divider()
-
-# === SECCIÓN 2: Explicación y validación ===
-st.subheader("Validación automática de datos")
-st.markdown("""
-La validación corre sola al entrar a la página:
-1. **Tipos de datos**: que las columnas tengan tipos coherentes.
-2. **Formatos de fecha**: que no haya fechas inconsistentes.
-Sirve para detectar problemas que podrían afectar el rendimiento de los modelos.
-""")
-# Ejecutar validación automática al cargar la página o al cambiar el DataFrame
+# La validación y los duplicados se calculan antes de dibujar, para resumirlos arriba
 if (
     not estado.validacion_realizada
     and estado.df is not None
@@ -151,23 +135,48 @@ if (
         estado.validacion_realizada = True
         # No st.rerun() aquí para evitar bucles infinitos
 
+if estado.duplicados_info is None:
+    with st.spinner("Analizando duplicados..."):
+        columnas_seleccionadas = estado.df.columns.tolist()
+        estado.duplicados_info = detectar_duplicados(
+            estado.df, id_sesion=id_sesion, usuario=usuario, columnas=columnas_seleccionadas
+        )
+        log_audit(
+            usuario=usuario,
+            accion="DETECCION_DUPLICADOS",
+            entidad="validacion_datos",
+            id_entidad=estado.filename,
+            detalles="Detección de duplicados en todas las columnas",
+            id_sesion=id_sesion
+        )
+info = estado.duplicados_info
+
+total_errores = len(problemas(estado.errores_tipo + estado.errores_fecha))
+pendientes = []
+if total_errores:
+    pendientes.append(contar(total_errores, 'problema de validación', 'problemas de validación'))
+else:
+    estado.validacion_completa = True
+if info.get('cantidad', 0):
+    pendientes.append(
+        f"{contar(info['cantidad'], 'fila duplicada', 'filas duplicadas')} ({info['porcentaje']:.1f} %)"
+    )
+if pendientes:
+    st.warning(
+        f"Para revisar: {' y '.join(pendientes)}. Se puede continuar igualmente, pero conviene "
+        "resolverlo antes de configurar el modelo."
+    )
+else:
+    st.success("La validación es correcta: sin problemas ni filas duplicadas.")
+
 # === SECCIÓN 3: Resultados de validación ===
 if estado.validacion_realizada:
-    st.divider()
-    st.subheader("Resultados de validación")
     mostrar_avisos('correcciones')
-    total_errores = len(problemas(estado.errores_tipo + estado.errores_fecha))
-    if total_errores == 0:
-        st.success("No se detectaron problemas en la estructura de los datos. La validación es correcta.")
-        estado.validacion_completa = True
-    else:
-        st.error(f"Hay {contar(total_errores, 'problema', 'problemas')} para revisar.")
     # Mostrar detalles de errores por tipo
     with st.expander("Problemas de tipos de datos", expanded=len(estado.errores_tipo) > 0):
         if len(estado.errores_tipo) == 0:
             st.info("No se detectaron problemas en los tipos de datos.")
         else:
-            st.write(f"{contar(len(estado.errores_tipo), 'problema', 'problemas')}:")
             for error in estado.errores_tipo:
                 st.warning(f"**{error['columna']}**: {error['mensaje']}")
                 if 'sugerencia' in error:
@@ -176,9 +185,6 @@ if estado.validacion_realizada:
         if len(estado.errores_fecha) == 0:
             st.info("No se detectaron problemas en las columnas de fecha.")
         else:
-            advertencias = problemas(estado.errores_fecha)
-            if advertencias:
-                st.write(f"{contar(len(advertencias), 'advertencia', 'advertencias')}:")
             for error in estado.errores_fecha:
                 if error.get('informativo'):
                     st.info(f"**{error['columna']}**: {error['mensaje']}")
@@ -191,7 +197,6 @@ if estado.validacion_realizada:
 
     # === SECCIÓN 4: Corrección de errores ===
     if total_errores > 0:
-        st.divider()
         st.subheader("Corrección automática de problemas")
         with st.form(key="form_correcciones"):
             # Correcciones de tipos de datos
@@ -243,69 +248,35 @@ if estado.validacion_realizada:
             pedir=bool(perdido),
         )
 
-# === SECCIÓN 5: Análisis automático de duplicados ===
-st.divider()
-st.subheader("Análisis automático de duplicados")
-st.markdown("""
-Se buscan registros duplicados considerando todas las columnas del dataset.
-""")
+# === SECCIÓN 5: Filas duplicadas ===
 mostrar_avisos('duplicados')
-if estado.duplicados_info is None:
-    with st.spinner("Analizando duplicados..."):
-        columnas_seleccionadas = estado.df.columns.tolist()
-        estado.duplicados_info = detectar_duplicados(
-            estado.df, id_sesion=id_sesion, usuario=usuario, columnas=columnas_seleccionadas
-        )
-        log_audit(
-            usuario=usuario,
-            accion="DETECCION_DUPLICADOS",
-            entidad="validacion_datos",
-            id_entidad=estado.filename,
-            detalles="Detección de duplicados en todas las columnas",
-            id_sesion=id_sesion
-        )
-info = estado.duplicados_info
-if info is not None and 'error' in info and info['error']:
+if info.get('error'):
     st.error(f"Error al detectar duplicados: {info['error']}")
-else:
-    st.write("#### Resumen de duplicados encontrados")
-    if info is not None and info.get('cantidad', 0) == 0:
-        st.success("No se detectaron registros duplicados en el dataset.")
-    else:
-        col1, col2 = st.columns(2)
-        with col1:
-            cantidad_duplicados = info['cantidad'] if info is not None and 'cantidad' in info else 0
-            st.metric("Registros duplicados", f"{cantidad_duplicados} filas")
-        with col2:
-            porcentaje_duplicados = info['porcentaje'] if info is not None and 'porcentaje' in info else 0
-            st.metric("Porcentaje del total", f"{porcentaje_duplicados:.2f}%")
-        if info is not None and 'grupos_duplicados' in info and info['grupos_duplicados'] is not None and not info['grupos_duplicados'].empty:
-            st.write("#### Grupos de registros duplicados")
-            st.write(f"Se encontraron {len(info['grupos_duplicados'])} grupos con registros duplicados:")
-            st.dataframe(info['grupos_duplicados'], hide_index=True, alt="Valores repetidos y cuántas veces aparece cada grupo")
-        st.write("#### Ejemplos de registros duplicados")
-        if info is not None and 'indices' in info and info['indices'] is not None and len(info['indices']) > 0:
-            muestra_indices = info['indices'][:min(5, len(info['indices']))]
-            df_duplicados = estado.df.loc[muestra_indices]
-            st.write(f"Mostrando {len(df_duplicados)} ejemplos de registros duplicados:")
-            st.dataframe(df_duplicados, alt="Ejemplos de filas duplicadas, con su número de fila")
-        repetidas = int(estado.df.duplicated().sum())
-        mensaje = (
-            f"Se van a eliminar **{repetidas} filas** repetidas de **{estado.filename}**: queda una de "
-            f"cada grupo, {len(estado.df) - repetidas} en total. Para recuperarlas hay que volver a "
-            "cargar el dataset."
-        )
-        if perdido:
-            mensaje += "\n\n" + mensaje_de_descarte("Además, eliminar duplicados", perdido)
-        boton_con_confirmacion(
-            "Eliminar duplicados",
-            key="eliminar_duplicados",
-            titulo="Eliminar duplicados",
-            mensaje=mensaje,
-            confirmar="Eliminar",
-            al_confirmar=eliminar_duplicados,
-            width="stretch",
-        )
+elif info.get('cantidad', 0):
+    st.subheader("Filas duplicadas")
+    grupos = info['grupos_duplicados'].rename(columns={'conteo': 'Veces'})
+    st.caption(f"Cada fila repetida aparece una vez, con la cantidad de veces que está ({len(grupos)} en total).")
+    st.dataframe(
+        grupos[['Veces', *grupos.columns.drop('Veces')]], hide_index=True,
+        alt="Filas repetidas y cuántas veces aparece cada una",
+    )
+    repetidas = int(estado.df.duplicated().sum())
+    mensaje = (
+        f"Se van a eliminar **{repetidas} filas** repetidas de **{estado.filename}**: queda una de "
+        f"cada grupo, {len(estado.df) - repetidas} en total. Para recuperarlas hay que volver a "
+        "cargar el dataset."
+    )
+    if perdido:
+        mensaje += "\n\n" + mensaje_de_descarte("Además, eliminar duplicados", perdido)
+    boton_con_confirmacion(
+        "Eliminar duplicados",
+        key="eliminar_duplicados",
+        titulo="Eliminar duplicados",
+        mensaje=mensaje,
+        confirmar="Eliminar",
+        al_confirmar=eliminar_duplicados,
+        width="stretch",
+    )
 
 # === SECCIÓN: Extracción de variables derivadas de fechas ===
 # Buscar columnas de fecha válidas para extracción
@@ -343,14 +314,5 @@ if columnas_fecha_validas:
     )
     mostrar_avisos('extraccion')
 
-# === Continuar: siempre disponible; los problemas pendientes no impiden seguir ===
-st.divider()
-duplicadas = (estado.duplicados_info or {}).get("cantidad", 0)
-avisos = len(problemas(estado.errores_tipo + estado.errores_fecha))
-if avisos or duplicadas:
-    st.warning(
-        f"Pendiente de revisar: {contar(avisos, 'aviso', 'avisos')} de validación y "
-        f"{contar(duplicadas, 'fila duplicada', 'filas duplicadas')}. "
-        "Se puede continuar igualmente, pero conviene revisarlos antes de configurar el modelo."
-    )
+# Los problemas pendientes no impiden seguir
 cerrar_paso("validar")

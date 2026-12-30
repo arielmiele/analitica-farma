@@ -11,13 +11,13 @@ from src.datos import analizador
 from src.ui import explicacion
 
 PAGINA = str(Path(__file__).parent.parent / "pages" / "Datos" / "03_Analizar_Calidad.py")
-PESTANAS = {
-    ":material/table_view: Vista general": "Vista general",
-    ":material/functions: Estadísticas": "Estadísticas descriptivas",
-    ":material/search: Nulos y Duplicados": "Valores nulos y duplicados",
-    ":material/bar_chart: Distribuciones": "Distribución de variables",
-    ":material/target: vs Objetivo": "Comparativa con la variable objetivo",
-}
+PESTANAS = (
+    ":material/table_view: Vista general",
+    ":material/functions: Estadísticas",
+    ":material/search: Nulos y Duplicados",
+    ":material/bar_chart: Distribuciones",
+    ":material/target: vs Objetivo",
+)
 BOTON = "Mostrar análisis comparativo y avanzado"
 DF = pd.DataFrame({
     "ph": np.linspace(5, 7, 40), "temperatura": np.linspace(20, 30, 40),
@@ -82,7 +82,7 @@ def test_las_metricas_se_calculan_una_vez_por_dataset(monkeypatch, auditoria):
 @pytest.mark.parametrize("columnas", [list(DF.columns), ["ph", "temperatura"], ["linea", "estado"]])
 def test_cada_pestana_se_dibuja_sola(columnas):
     """Ninguna depende de algo definido en otra, haya o no columnas numéricas y categóricas."""
-    for pestana, titulo in PESTANAS.items():
+    for pestana in PESTANAS:
         pagina = AppTest.from_file(PAGINA, default_timeout=60)
         pagina.session_state["pestana_calidad"] = pestana
         for clave, valor in {"df": DF[columnas], "filename": "x.csv", "validacion_realizada": True,
@@ -90,8 +90,8 @@ def test_cada_pestana_se_dibuja_sola(columnas):
             pagina.session_state[clave] = valor
         _correr(pagina)
 
-        titulos = [h.value for h in pagina.header]
-        assert [t for t in titulos if t in PESTANAS.values()] == [titulo]
+        dibujadas = [p.label for p in pagina.tabs if p.children]
+        assert dibujadas == [pestana]
 
 
 def test_lo_elegido_y_el_comparativo_siguen_al_volver_a_la_pestana():

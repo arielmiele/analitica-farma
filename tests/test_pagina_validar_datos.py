@@ -83,10 +83,9 @@ def test_las_notas_y_sugerencias_de_fecha_no_cuentan_como_problemas(auditoria):
     # Ambigua y con valores repetidos: lleva la nota de formato y la sugerencia de extraer variables
     pagina = _abrir(pd.DataFrame({"alta": pd.to_datetime(["2024-01-01", "2024-02-01", "2024-03-01"] * 4)}))
 
-    assert any("La validación es correcta" in s.value for s in pagina.success)
     assert not pagina.error
-    assert not [w for w in pagina.warning if "alta" in w.value or "1 aviso" in w.value]
-    assert any("0 avisos" in w.value for w in pagina.warning)  # solo por las filas repetidas
+    # El resumen solo cuenta las filas repetidas
+    assert [w.value.split(". ")[0] for w in pagina.warning] == ["Para revisar: 9 filas duplicadas (75.0 %)"]
     assert any("se recomienda extraer" in i.value for i in pagina.info)
     assert any("Extraer variables" in b.label for b in pagina.button)
 
@@ -185,3 +184,10 @@ def test_al_extraer_variables_se_informan_las_columnas_creadas(auditoria):
     assert "Columnas extraídas: fecha_anio, fecha_mes" in _mensajes(pagina.success)
     pagina.run()
     assert "Columnas extraídas" not in _mensajes(pagina.success)
+
+
+def test_la_tabla_de_duplicados_incluye_las_filas_con_nulos(auditoria):
+    pagina = _abrir(pd.DataFrame({"a": [1, 1, 2, 2], "b": [None, None, 3.0, 3.0]}))
+
+    tabla = next(d.value for d in pagina.dataframe if "Veces" in d.value.columns)
+    assert sorted(tabla["a"]) == [1, 2] and list(tabla["Veces"]) == [2, 2]

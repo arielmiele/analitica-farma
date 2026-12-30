@@ -9,13 +9,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 from streamlit.testing.v1 import AppTest
 
 from src.database.formatos import a_json
 from src.errores import ErrorDeOperacion
-from src.modelos import entrenador
+from src.modelos import codificacion, entrenador
 from src.modelos.modelo_serializer import deserializar_modelos_benchmarking
 from src.services import entrenamiento, prediccion
 
@@ -242,3 +243,10 @@ def test_en_la_app_el_error_sobrevive_al_redibujo_del_menu(entrenar, monkeypatch
     assert not app.exception
     assert any("linea" in e.value for e in app.error)
     assert icono() != ":material/check_circle:"
+
+
+@pytest.mark.parametrize("cantidad, final", [(5, "e"), (8, "e y 3 más")])
+def test_con_muchas_categorias_solo_se_listan_las_primeras(cantidad, final):
+    descripcion = {"tipo": "categoria", "principales": [], "conocidas": list("abcdefgh")[:cantidad]}
+
+    assert codificacion.que_se_espera(descripcion) == f"Categoría: a, b, c, d, {final}"

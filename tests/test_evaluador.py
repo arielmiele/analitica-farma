@@ -96,12 +96,26 @@ def test_la_comparacion_de_regresion_omite_el_modelo_que_no_predice(auditoria):
     assert [r["accion"] for r in auditoria] == ["ERROR_PREDICCION_MODELO_REGRESION"]
 
 
-def test_la_interpretacion_de_la_matriz_calcula_exactitud_y_precision():
+def test_la_interpretacion_de_la_matriz_dice_lo_que_mas_cuesta():
     texto = interpretaciones.generar_interpretacion_matriz_confusion(np.array([[1, 1], [0, 2]]), ["ok", "falla"])
 
-    assert "**Exactitud Global**: 0.75" in texto
-    assert "Mejor precisión: ok (1.00)" in texto
-    assert "ok confundido con falla: 1 veces" in texto
+    assert "**3 de 4** casos (0.75)" in texto
+    assert "**ok**: reconoce 1 de 2 (recall 0.50)" in texto
+    assert "**ok** predicho como **falla** (1)" in texto
+
+
+def test_las_metricas_por_clase_no_dividen_por_cero():
+    tabla = interpretaciones.metricas_por_clase(np.array([[2, 0, 0], [1, 0, 0], [0, 0, 0]]), ["a", "b", "c"])
+
+    assert list(tabla["Casos"]) == [2, 1, 0]
+    assert list(tabla["Precisión"].round(2)) == [0.67, 0.0, 0.0]
+    assert list(tabla["Recall"]) == [1.0, 0.0, 0.0]
+
+
+def test_sin_errores_la_interpretacion_no_inventa_una_confusion():
+    texto = interpretaciones.generar_interpretacion_matriz_confusion(np.array([[2, 0], [0, 3]]), ["ok", "falla"])
+
+    assert "**5 de 5**" in texto and "No confunde" in texto
 
 
 @pytest.mark.parametrize("auc, calificacion", [(0.95, "excelente"), (0.75, "aceptable"), (0.5, "deficiente")])

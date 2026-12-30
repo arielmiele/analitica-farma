@@ -13,15 +13,7 @@ from src.state.estado import estado
 
 USUARIO_ANONIMO = "anonimo"
 
-st.title(":material/lock: Iniciar sesión")
-st.markdown("**Bienvenido a Analítica Farma**")
-st.info(
-    "Esta aplicación está diseñada para ayudar a empresas industriales, especialmente del sector farmacéutico, "
-    "a analizar, validar y transformar datos de producción, entrenar y comparar modelos de machine learning, "
-    "y generar reportes de manera segura y centralizada.\n\n"
-    "Se pueden cargar datos desde archivos CSV, hacer limpieza y transformación, evaluar modelos, "
-    "obtener recomendaciones y exportar resultados, todo con trazabilidad y control de acceso."
-)
+_LOGO = os.path.join(os.path.dirname(__file__), "..", "src", "ui", "imagenes", "logo.svg")
 
 # Redirección automática si ya está logueado
 if SessionManager.is_logged_in():
@@ -61,8 +53,8 @@ if st.session_state.get("authentication_status") is False:
 
 col1, col2, col3 = st.columns([1, 2, 1])
 with col2:
-    st.subheader("Acceso con correo y contraseña", divider="rainbow")
-    st.write("Solo usuarios autorizados pueden acceder.")
+    st.image(_LOGO, width=320, alt="Analítica Farma")
+    st.write("Análisis de datos de procesos farmacéuticos. Acceso solo para usuarios autorizados.")
     authenticator.login(
         location="main",
         fields={"Form name": "Iniciar sesión", "Username": "Correo electrónico", "Password": "Contraseña", "Login": "Ingresar"},

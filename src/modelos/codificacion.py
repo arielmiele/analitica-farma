@@ -109,6 +109,10 @@ def _columnas_que_produce(descripcion: Dict) -> List[str]:
     return [nombre]
 
 
+# Con decenas de categorías la tabla de columnas no se lee
+_CATEGORIAS_A_LA_VISTA = 5
+
+
 def que_se_espera(descripcion: Dict) -> str:
     """El contenido de la columna, para mostrar."""
     tipo = descripcion["tipo"]
@@ -119,7 +123,10 @@ def que_se_espera(descripcion: Dict) -> str:
     if tipo == NUMERO:
         return "Número"
     conocidas = descripcion["principales"] or descripcion["conocidas"]
-    return f"Categoría: {', '.join(conocidas)}" + (" u otra poco frecuente" if descripcion["principales"] else "")
+    texto = f"Categoría: {', '.join(conocidas[:_CATEGORIAS_A_LA_VISTA])}"
+    if len(conocidas) > _CATEGORIAS_A_LA_VISTA:
+        texto += f" y {len(conocidas) - _CATEGORIAS_A_LA_VISTA} más"
+    return texto + (" u otra poco frecuente" if descripcion["principales"] else "")
 
 
 def formato_legible(formato: str) -> str:

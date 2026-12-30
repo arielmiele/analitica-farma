@@ -92,7 +92,8 @@ def test_el_mensaje_de_dataset_cargado_sigue_visible(monkeypatch, auditoria):
                         lambda **_: [{"nombre": "uno", "id_dataset": "abcdefgh123", "descripcion": ""}])
     monkeypatch.setattr(datasets_db, "cargar_dataset_fisico", lambda _: DF)
     pagina = _pagina("Datos/01_Cargar_Datos.py")
-    pagina.selectbox[0].select("Seleccionar dataset guardado").run()
+    pagina.session_state["pestana_carga"] = ":material/folder_open: Dataset guardado"
+    pagina.run()
 
     next(b for b in pagina.button if b.label == "Cargar dataset seleccionado").click().run()
 
@@ -168,7 +169,6 @@ def test_un_dataset_guardado_solo_se_borra_al_confirmar(monkeypatch, auditoria, 
 def test_cada_carga_de_un_csv_se_audita_y_muestra_sus_avisos(monkeypatch, auditoria):
     monkeypatch.setattr(datasets_db, "listar_datasets", lambda **_: [])
     pagina = _pagina("Datos/01_Cargar_Datos.py")
-    pagina.selectbox[0].select("Subir archivo CSV").run()
     # Una columna vacía genera una advertencia de validación
     pagina.file_uploader[0].upload("x.csv", b"a,b\n1,\n2,\n3,\n", "text/csv").run()
 

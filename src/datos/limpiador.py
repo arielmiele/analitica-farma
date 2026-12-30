@@ -56,7 +56,8 @@ def detectar_duplicados(df: pd.DataFrame, id_sesion: str, usuario: str, columnas
         
         if cantidad_duplicados > 0:
             # Agrupar por las columnas seleccionadas y contar ocurrencias
-            conteo_grupo = df.groupby(columnas_existentes, observed=True).size().reset_index(name='conteo')
+            # dropna=False: sin él, las filas repetidas que tienen algún nulo no aparecen en los grupos
+            conteo_grupo = df.groupby(columnas_existentes, observed=True, dropna=False).size().reset_index(name='conteo')
             # Filtrar solo los grupos con más de una ocurrencia
             grupos = conteo_grupo[conteo_grupo['conteo'] > 1].sort_values('conteo', ascending=False)
             log_audit(
